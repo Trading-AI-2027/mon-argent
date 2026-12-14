@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='34';
+window.__APPV='35';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -701,7 +701,7 @@ async function pSeries(iv,lim){
   return out;
 }
 function fictif(){
-  return `${fTabs()}`+(fTab==='robot'?robotView():fictifMe());
+  return `${fTabs()}`+(fTab==='robot'?robotView():fictifMe()+botMini());
 }
 function fictifMe(){
   if(!S.paper)return `<h1>Argent fictif</h1>
@@ -820,7 +820,7 @@ function render(){
   if(view==='home')drawChart();
   if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()});else if(mkSort==='int'&&market&&!histLoading&&Date.now()-histAt>=1800000)getHist().then(()=>{if(view==='marche'&&mkSort==='int'&&!coinSel)render()})}
   if(view==='reports'){if(repMode==='fictif')drawPReports();else drawReports();drawAuto()}
-  if(view==='fictif'&&fTab==='robot'){const c=botCfg();if(c.on&&!botBusy&&(!botData||botData.key!==botKey(c)||Date.now()-botAt>300000))botLoad().then(()=>{if(view==='fictif'&&fTab==='robot'&&!document.activeElement.matches('input,select'))render()})}
+  if(view==='fictif'){const c=botCfg();if(c.on&&!botBusy&&(!botData||botData.key!==botKey(c)||Date.now()-botAt>300000))botLoad().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()})}
   if(view==='fictif'&&fTab!=='robot'){if(S.paper){drawPChart();pPreview()}if(!market&&!marketLoading)getMarket().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()});if(!allPAt)getAllP().then(()=>{if(view==='fictif')render()})}
   if(view==='add'){const f=document.getElementById('f');f.elements.ts.value=localInput(Date.now());syncForm(f)}
 }
@@ -1202,7 +1202,7 @@ function botRun(){
       ops.push({t:t+36e5,type:'achat',coin,price:k.c,eur:size,why:pct(ch)+' en 24 h'});
     }
   }
-  let inCrypto=0;const open=Object.entries(pos).map(([coin,p])=>{const a=D[coin];const px=pPrice(coin)||a[a.length-1].c;const v=p.q*px;inCrypto+=v;return {coin,...p,cur:px,val:v,gain:v-p.cost}});
+  let inCrypto=0;const open=Object.entries(pos).map(([coin,p])=>{const a=D[coin];const lc=a[a.length-1].c,lp=pPrice(coin),px=lp&&Math.abs(lp/lc-1)<0.3?lp:lc;const v=p.q*px;inCrypto+=v;return {coin,...p,cur:px,val:v,gain:v-p.cost}});
   return {cash,open,ops:ops.reverse(),realized,stopped,val:cash+inCrypto,inCrypto,cfg:c};
 }
 function botForm(c){
@@ -1215,6 +1215,18 @@ function botForm(c){
    <div class="muted" style="font-size:12px">Règles fixes, comme les tiennes : 1 % de risque par trade, 3 positions maximum, arrêt si le robot perd 15 €, frais 0,25 %.</div>
    <div class="warn no" id="botwarn" style="display:none"></div>
    <button class="main">${c.on?'Enregistrer et recalculer':'Lancer le robot'}</button></form>`;
+}
+function botMini(){
+  const c=botCfg();if(!c.on)return '';
+  const R=botRun();
+  if(!R)return `<section class="card"><h2 style="margin:0">🤖 Suivi du robot</h2><p class="muted">${botErr?esc(botErr):'Calcul en cours…'}</p></section>`;
+  const g=R.val-c.cap,last=R.ops[0];
+  return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🤖 Suivi du robot</h2><button data-ftab="robot" style="min-height:36px">Voir tout →</button></div>
+   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><span class="big">${eur(R.val)}</span>${arrowPill(g,g/c.cap*100)}</div>
+   <div class="muted" style="font-size:13px;margin-top:6px">Départ ${eur(c.cap)} · ${R.open.length} position${R.open.length>1?'s':''} ouverte${R.open.length>1?'s':''} · ${R.ops.length} opération${R.ops.length>1?'s':''}</div>
+   ${R.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px">${icon(o.coin)}<b>${esc(nameOf(o.coin))}</b></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.val)}</b><br>${arrowPill(o.gain,o.gain/o.cost*100)}</div></div>`).join('')}
+   ${last?`<div class="muted" style="font-size:13px;margin-top:8px">Dernière opération : <b class="${last.type==='achat'?'up':'down'}">${last.type==='achat'?'▲ Achat':'▼ Vente'}</b> ${esc(nameOf(last.coin))} le ${esc(shortDT(last.t))}</div>`:'<div class="muted" style="font-size:13px;margin-top:8px">Pas encore d’opération : il attend un signal.</div>'}
+  </section>`;
 }
 function robotView(){
   const c=botCfg();
