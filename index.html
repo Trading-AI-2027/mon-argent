@@ -62,7 +62,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 </style>
 </head>
 <body>
-<script src="intro.js?v=3"></script>
+<script src="intro.js?v=4"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <div id="shade"></div>
@@ -498,7 +498,7 @@ document.getElementById('app').addEventListener('submit',e=>{
 function alertBox(t){const f=document.getElementById('f');let w=document.getElementById('ferr');if(!w){w=document.createElement('div');w.id='ferr';w.className='warn no';f.prepend(w)}w.textContent=t;w.scrollIntoView({block:'center'})}
 
 // ---------- mises à jour ----------
-const APP_VERSION='7';
+const APP_VERSION='8';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&j.version&&String(j.version)!==APP_VERSION&&!document.getElementById('upd')){
@@ -531,8 +531,7 @@ setInterval(checkUpdate,600000);
    <div style="font-size:13px;color:#a1a1aa;margin-top:4px">Mise à jour vers la version ${esc(q)}</div>
    <div style="height:6px;background:#1c1c20;border-radius:99px;margin-top:28px;overflow:hidden"><i id="majbar" style="display:block;height:100%;width:0;background:#22c55e;border-radius:99px;box-shadow:0 0 12px #22c55e"></i></div>
    <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:13px"><span id="majstep" style="color:#a1a1aa">Connexion…</span><b id="majpct">0 %</b></div>
-  </div>
-  <button id="majskip" style="position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:transparent;color:#a1a1aa;border:1px solid #27272a;font-size:13px;min-height:36px;padding:0 14px">Passer</button>`;
+  </div>`;
   document.body.appendChild(o);document.body.classList.add('intro-on');
   const cv=o.querySelector('canvas'),cx=cv.getContext('2d'),bar=o.querySelector('#majbar'),pc=o.querySelector('#majpct'),st=o.querySelector('#majstep'),logo=o.querySelector('#majlogo');
   const steps=[[0,'Connexion au serveur…'],[12,'Téléchargement de la nouvelle version…'],[38,'Installation des nouveautés…'],[62,'Vérification de tes données…'],[80,'Connexion aux prix Bitvavo…'],[96,nb?`Prêt ! Tes ${nb} opérations sont gardées.`:'Prêt !']];
@@ -565,7 +564,6 @@ setInterval(checkUpdate,600000);
     if(t<1)raf=requestAnimationFrame(frame);else setTimeout(end,700);
   }
   function end(){if(done)return;done=true;cancelAnimationFrame(raf);o.style.opacity='0';setTimeout(()=>{o.remove();document.body.classList.remove('intro-on');removeEventListener('resize',resize)},600)}
-  o.querySelector('#majskip').addEventListener('click',end);
   raf=requestAnimationFrame(frame);
   setTimeout(end,DUR+3000);
 })();

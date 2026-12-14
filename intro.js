@@ -27,8 +27,8 @@
   var box = document.createElement('div'); box.id = 'intro';
   var veil = document.createElement('div'); veil.className = 'veil';
   var skip = document.createElement('button'); skip.className = 'skip'; skip.type = 'button'; skip.textContent = 'Passer l’intro';
-    box.appendChild(veil); box.appendChild(skip);
-  function mount() { document.body.appendChild(box); document.body.classList.add('intro-on'); skip.focus({ preventScroll: true }); }
+    box.appendChild(veil);
+  function mount() { document.body.appendChild(box); document.body.classList.add('intro-on'); }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
   skip.addEventListener('click', finish);
   document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { document.removeEventListener('keydown', k); finish(); } });
