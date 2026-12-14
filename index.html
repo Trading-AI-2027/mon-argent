@@ -498,7 +498,7 @@ document.getElementById('app').addEventListener('submit',e=>{
 function alertBox(t){const f=document.getElementById('f');let w=document.getElementById('ferr');if(!w){w=document.createElement('div');w.id='ferr';w.className='warn no';f.prepend(w)}w.textContent=t;w.scrollIntoView({block:'center'})}
 
 // ---------- mises à jour ----------
-const APP_VERSION='5';
+const APP_VERSION='6';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&j.version&&String(j.version)!==APP_VERSION&&!document.getElementById('upd')){
@@ -513,6 +513,61 @@ async function checkUpdate(){
 checkUpdate();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setInterval(checkUpdate,600000);
+
+// ---------- cinématique de mise à jour ----------
+(function(){
+  const q=new URLSearchParams(location.search).get('v');
+  if(!q||q!==APP_VERSION)return;
+  try{if(sessionStorage.getItem('majVue')===q)return;sessionStorage.setItem('majVue',q)}catch(e){}
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches, DUR=reduce?3000:12000;
+  const nb=S.tx.length;
+  const o=document.createElement('div');o.id='maj';o.setAttribute('role','status');
+  o.style.cssText='position:fixed;inset:0;z-index:100;background:#000;color:#f4f4f5;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s';
+  o.innerHTML=`<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+  <div style="position:relative;text-align:center;width:min(320px,82vw)">
+   <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style="filter:drop-shadow(0 0 14px rgba(34,197,94,.6))"><rect x="2" y="2" width="60" height="60" rx="16" fill="#0b0b0d" stroke="#22c55e" stroke-width="2"/><polyline id="majlogo" points="12,44 24,34 32,38 44,22 52,26" fill="none" stroke="#22c55e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60"/></svg>
+   <div style="font-size:26px;font-weight:800;letter-spacing:.5px;margin-top:14px">Trading <span style="color:#22c55e">-</span> AI</div>
+   <div style="font-size:13px;color:#a1a1aa;margin-top:4px">Mise à jour vers la version ${esc(q)}</div>
+   <div style="height:6px;background:#1c1c20;border-radius:99px;margin-top:28px;overflow:hidden"><i id="majbar" style="display:block;height:100%;width:0;background:#22c55e;border-radius:99px;box-shadow:0 0 12px #22c55e"></i></div>
+   <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:13px"><span id="majstep" style="color:#a1a1aa">Connexion…</span><b id="majpct">0 %</b></div>
+  </div>
+  <button id="majskip" style="position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:transparent;color:#a1a1aa;border:1px solid #27272a;font-size:13px;min-height:36px;padding:0 14px">Passer</button>`;
+  document.body.appendChild(o);document.body.classList.add('intro-on');
+  const cv=o.querySelector('canvas'),cx=cv.getContext('2d'),bar=o.querySelector('#majbar'),pc=o.querySelector('#majpct'),st=o.querySelector('#majstep'),logo=o.querySelector('#majlogo');
+  const steps=[[0,'Connexion au serveur…'],[12,'Téléchargement de la nouvelle version…'],[38,'Installation des nouveautés…'],[62,'Vérification de tes données…'],[80,'Connexion aux prix Bitvavo…'],[96,nb?`Prêt ! Tes ${nb} opérations sont gardées.`:'Prêt !']];
+  // progression avec de petites pauses, pour un rendu naturel
+  const prog=t=>{const k=[[0,0],[.1,9],[.18,12],[.38,40],[.45,42],[.62,63],[.7,66],[.85,86],[.9,90],[1,100]];for(let i=1;i<k.length;i++)if(t<=k[i][0]){const a=k[i-1],b=k[i],u=(t-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*(u*u*(3-2*u))}return 100};
+  // bougies décoratives (aucun vrai prix)
+  let W=0,H=0,dpr=1;const C=[];let y=0.5;
+  function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;if(cx)cx.setTransform(dpr,0,0,dpr,0,0)}
+  resize();addEventListener('resize',resize);
+  for(let i=0;i<80;i++){const o2=y;y=Math.min(.8,Math.max(.2,y+(Math.random()-.47)*.06));C.push([o2,y])}
+  let t0=performance.now(),done=false,raf;
+  function frame(now){
+    const t=Math.min(1,(now-t0)/DUR),p=prog(t);
+    if(cx){cx.clearRect(0,0,W,H);
+    cx.strokeStyle='rgba(255,255,255,.04)';cx.lineWidth=1;
+    for(let gy=0;gy<H;gy+=48){cx.beginPath();cx.moveTo(0,gy);cx.lineTo(W,gy);cx.stroke()}
+    const cw=Math.max(10,W/40),off=((now-t0)/40)%cw,base=H*.15,hh=H*.7;
+    cx.globalAlpha=.22;
+    for(let i=0;i<C.length;i++){const x=i*cw-off-cw;if(x>W)break;const [a,b]=C[(i+Math.floor((now-t0)/40/cw))%C.length];
+      const up=b<a;cx.fillStyle=up?'#22c55e':'#ef4444';cx.strokeStyle=cx.fillStyle;
+      const ya=base+a*hh,yb=base+b*hh;cx.beginPath();cx.moveTo(x+cw/2,Math.min(ya,yb)-cw*.6);cx.lineTo(x+cw/2,Math.max(ya,yb)+cw*.6);cx.stroke();
+      cx.fillRect(x+cw*.2,Math.min(ya,yb),cw*.6,Math.max(2,Math.abs(yb-ya)))}
+    cx.globalAlpha=1;
+    const g=cx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.6);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.45,'rgba(0,0,0,.85)');g.addColorStop(1,'#000');cx.fillStyle=g;cx.fillRect(0,0,W,H);}
+    bar.style.width=p.toFixed(1)+'%';pc.textContent=Math.floor(p)+' %';
+    logo.style.strokeDashoffset=String(60-60*Math.min(1,t*4));
+    let s=steps[0][1];for(const [k,l] of steps)if(p>=k)s=l;if(st.textContent!==s)st.textContent=s;
+    if(p>=96){st.style.color='#22c55e'}
+    if(t<1)raf=requestAnimationFrame(frame);else setTimeout(end,700);
+  }
+  function end(){if(done)return;done=true;cancelAnimationFrame(raf);o.style.opacity='0';setTimeout(()=>{o.remove();document.body.classList.remove('intro-on');removeEventListener('resize',resize)},600)}
+  o.querySelector('#majskip').addEventListener('click',end);
+  raf=requestAnimationFrame(frame);
+  setTimeout(end,DUR+3000);
+})();
 
 // ---------- démarrage ----------
 render();
