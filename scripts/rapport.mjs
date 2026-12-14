@@ -111,10 +111,22 @@ for (const x of res.filter((x) => x.top && !MEME.has(x.c)).sort((a, b) => b.vq -
 st.up = res.filter((x) => x.top).map((x) => x.c);
 
 // ---------- portefeuille perso (secret GitHub, jamais affiché) ----------
-let S = null;
-try {
+let S = null, source = 'aucune';
+// 1) d'abord la sauvegarde automatique (dépôt privé), lue avec la clé SAUVEGARDE_CLE
+const cle = (process.env.SAUVEGARDE_CLE || '').trim();
+if (cle) {
+  try {
+    const r = await fetch('https://api.github.com/repos/Trading-AI-2027/mon-argent-sauvegarde/contents/sauvegarde.json', {
+      headers: { Authorization: 'Bearer ' + cle, Accept: 'application/vnd.github.raw+json', 'User-Agent': 'mon-argent-alertes' },
+    });
+    if (r.ok) { const j = await r.json(); if (j && j.data) { S = j.data; source = 'sauvegarde auto'; } }
+    else console.log('Sauvegarde auto illisible (HTTP ' + r.status + ') : clé expirée ou mauvaise ?');
+  } catch (e) { console.log('Sauvegarde auto injoignable.'); }
+}
+// 2) sinon l'ancien secret PORTEFEUILLE copié à la main
+if (!S) try {
   const raw = (process.env.PORTEFEUILLE || '').trim().replace(/^MONARGENT1:/, '');
-  if (raw.length > 20) S = JSON.parse(Buffer.from(raw, 'base64').toString('utf8'));
+  if (raw.length > 20) { S = JSON.parse(Buffer.from(raw, 'base64').toString('utf8')); source = 'PORTEFEUILLE'; }
 } catch (e) { console.log('Portefeuille illisible : recopie-le depuis l’appli.'); }
 let perso = null;
 if (S && Array.isArray(S.tx) && S.tx.length) {
@@ -213,4 +225,4 @@ if (evening) {
 
 fs.mkdirSync('etat', { recursive: true });
 fs.writeFileSync(STATE, JSON.stringify(st));
-console.log(`Passage terminé (${hour} h à Bruxelles). Alertes marché : ${nTop}. Portefeuille : ${perso ? 'oui' : 'non'}.`);
+console.log(`Passage terminé (${hour} h à Bruxelles). Alertes marché : ${nTop}. Portefeuille : ${perso ? 'oui' : 'non'} (source : ${source}).`);

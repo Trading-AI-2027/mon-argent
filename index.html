@@ -89,7 +89,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='24';
+window.__APPV='25';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -256,7 +256,7 @@ function split(st,p,cash){
 // ---------- écrans ----------
 const alertSig=()=>S.tx.length+':'+(S.tx.length?S.tx[S.tx.length-1].id:'')+':'+(S.settings.capital||0)+':'+JSON.stringify((S.palerts||[]).filter(a=>a.on!==false).map(a=>a.id));
 const pub=()=>{const o={...S};delete o.lock;return o};
-const banner=()=>(S.alertsOn&&S.alertsSig!==alertSig()?'<div class="banner" style="background:#3a0d0d;color:#fecaca">Tes alertes ne sont pas à jour. <button id="alertcopy" style="min-height:30px;padding:0 10px;font-size:13px;margin-left:6px">Copier</button> puis colle dans GitHub (Réglages).</div>':'')+(S.demo?'<div class="banner" style="background:#e8f0ff;color:#0a3fa8">Exemple : achats fictifs. Tout effacer dans Réglages.</div>':'')+(S.settings.mode==='fictif'?`<div class="banner">Argent fictif · jour ${Math.max(1,Math.floor((Date.parse(dayKey(Date.now()))-Date.parse(S.settings.start))/864e5)+1)} sur 30</div>`:'');
+const banner=()=>(!S.alertsAuto&&false&&S.alertsOn&&S.alertsSig!==alertSig()?'<div class="banner" style="background:#3a0d0d;color:#fecaca">Tes alertes ne sont pas à jour. <button id="alertcopy" style="min-height:30px;padding:0 10px;font-size:13px;margin-left:6px">Copier</button> puis colle dans GitHub (Réglages).</div>':'')+(S.demo?'<div class="banner" style="background:#e8f0ff;color:#0a3fa8">Exemple : achats fictifs. Tout effacer dans Réglages.</div>':'')+(S.settings.mode==='fictif'?`<div class="banner">Argent fictif · jour ${Math.max(1,Math.floor((Date.parse(dayKey(Date.now()))-Date.parse(S.settings.start))/864e5)+1)} sur 30</div>`:'');
 function home(){
   const p=prices, s=summary(Date.now(),p), cap=S.settings.capital||0, cash=Math.max(0,cap-s.inv);
   const sp=split(s,p,cash);
@@ -449,10 +449,14 @@ function more(){
   </section>
   <section class="card form"><h2 style="margin:0">Alertes sur ton téléphone</h2>
    <div class="muted">Notification quand ton stop ou ton objectif est touché, quand ton portefeuille bouge de 5 %, quand une de tes alertes de prix se déclenche, et ton bilan perso dans le rapport de 20 h.</div>
-   <div class="muted">${S.alertsOn?(S.alertsSig===alertSig()?'<b class="up">Alertes à jour.</b>':'<b class="down">Pas à jour : refais les 2 étapes.</b>'):'Pas encore activées.'} À refaire après chaque achat, vente ou nouvelle alerte de prix.</div>
-   <button id="alertcopy">1. Copier mes données pour les alertes</button>
-   <a href="https://github.com/Trading-AI-2027/mon-argent/settings/secrets/actions" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);text-decoration:none;font-weight:600">2. Ouvrir GitHub et coller dans « PORTEFEUILLE »</a>
-   <div class="muted">Sur GitHub : touche le crayon à côté de « PORTEFEUILLE », efface l'ancien texte, colle, puis « Update secret ». Tes données restent privées : seul le service des alertes peut les lire.</div>
+   ${S.alertsAuto?`<div class="muted"><b class="up">Automatique.</b> Les alertes lisent ta sauvegarde GitHub chaque heure : rien à refaire après un achat, une vente ou une nouvelle alerte.</div>
+   <button id="autooff">Je dois refaire l’installation</button>`
+   :ghOn()?`<div class="muted">À faire <b>une seule fois</b> pour que les alertes suivent toutes seules tes achats et ventes :</div>
+   <button id="clecopy">1. Copier la clé pour les alertes</button>
+   <a href="https://github.com/Trading-AI-2027/mon-argent/settings/secrets/actions/new" target="_blank" rel="noopener" class="linkbtn">2. Ouvrir GitHub (nouveau secret)</a>
+   <div class="muted">Sur GitHub : dans <b>Name</b> écris <b>SAUVEGARDE_CLE</b>, dans <b>Secret</b> colle, puis « Add secret ».</div>
+   <button id="autook" class="main">3. C’est fait</button>`
+   :`<div class="muted">Active d’abord la sauvegarde automatique GitHub (plus haut) : ensuite les alertes suivront toutes seules.</div>`}
   </section>
   <section class="card form"><h2 style="margin:0">Essayer</h2><button id="demo">Charger un exemple (achats fictifs)</button><button id="wipe">Tout effacer</button></section>
   <p class="muted" style="margin:4px">Prix : API publique de Bitvavo, sans compte ni clé. Aucun conseil d'achat, aucune promesse de gain.</p>`;
@@ -530,7 +534,7 @@ function fiche(){
     <label>Prix (€)<input name="price" inputmode="decimal" placeholder="${p?esc(eurP(paDir==='down'?p*0.95:p*1.05).replace(' €','')):''}" autocomplete="off"></label>
     <button class="main">Créer l’alerte</button></form>
    ${pa.length?pa.map(a=>`<div class="row"><div><b>${a.dir==='down'?'Sous':'Au-dessus de'} ${eurP(a.price)}</b><div class="s">${a.on===false?'Déclenchée le '+esc(shortDT(a.hit||Date.now())):'Active'}</div></div><button data-padel="${esc(a.id)}" style="min-height:36px">Supprimer</button></div>`).join(''):''}
-   <div class="muted" style="font-size:12px;margin-top:8px">Dans l’appli : vérifiée toutes les 20 s quand elle est ouverte. Sur ton téléphone : vérifiée chaque heure, après avoir mis à jour « PORTEFEUILLE » (Réglages).</div></section>`;
+   <div class="muted" style="font-size:12px;margin-top:8px">Dans l’appli : vérifiée toutes les 20 s quand elle est ouverte. Sur ton téléphone : vérifiée chaque heure (installation unique dans Réglages).</div></section>`;
 }
 // bougies : ouverture, plus haut, plus bas, clôture (vrais prix journaliers Bitvavo)
 const ohlcCache={};
@@ -811,6 +815,9 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.id==='more'){repMore=true;if(repMode==='fictif')drawPReports();else drawReports();return}
   if(b.id==='stopmail'){const s=summary(Date.now(),prices);
     mail('Arrêt du trading : perte de 15 € atteinte',`Mon trading a atteint la limite de perte.\n\nRésultat du trading : ${sgn(s.trRes)}\nArgent investi au total : ${eur(s.inv)}\nValeur actuelle : ${eur(s.val)} (prix Bitvavo de ${new Date(priceAt).toLocaleString('fr-BE',{timeZone:TZ})})\nPositions de trading ouvertes : ${s.open}\n\nTransactions de trading :\n`+S.tx.filter(x=>x.pocket==='Trading').map(x=>`- ${shortDT(x.ts)} : ${x.type} ${x.coin}, ${eur(x.eur)} à ${eur(x.price)}`).join('\n')+`\n\nRègle : on arrête le trading et on fait le point.`);return}
+  if(b.id==='clecopy'){navigator.clipboard.writeText(GH.token||'').then(()=>{msg='Clé copiée. Ouvre GitHub, nom SAUVEGARDE_CLE, colle, puis Add secret.';render()}).catch(()=>{msg='Copie impossible.';render()});return}
+  if(b.id==='autook'){S.alertsAuto=true;save();msg='Parfait : les alertes suivent maintenant ta sauvegarde toutes seules.';render();return}
+  if(b.id==='autooff'){S.alertsAuto=false;save();render();return}
   if(b.id==='alertcopy'){S.alertsOn=true;S.alertsSig=alertSig();save();const t='MONARGENT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(pub()))));
     navigator.clipboard.writeText(t).then(()=>{msg='Copié. Maintenant ouvre GitHub et colle-le dans PORTEFEUILLE.';view='more';render()}).catch(()=>{view='more';render();const pa=document.getElementById('paste');if(pa){pa.value=t;pa.select()}msg='';});return}
   if(b.id==='copy'){const t='MONARGENT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(pub()))));

@@ -24,6 +24,7 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           PORTEFEUILLE: ${{ secrets.PORTEFEUILLE }}
+          SAUVEGARDE_CLE: ${{ secrets.SAUVEGARDE_CLE }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: node scripts/rapport.mjs
       - name: Garder l'état des alertes
