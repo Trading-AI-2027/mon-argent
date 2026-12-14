@@ -33,9 +33,12 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:14px;font-weight:600}
 .pill.up{background:rgba(34,197,94,.16);color:var(--up)}.pill.down{background:rgba(239,68,68,.16);color:var(--down)}
 .up{color:var(--up)}.down{color:var(--down)}
-.tabs{display:flex;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px}.tabs button{flex:1;border:0;background:transparent;min-height:38px;color:var(--soft)}.tabs button.sel{background:var(--ink);color:#000}
+.tabs{display:flex;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px}.tabs button{flex:1;border:0;background:transparent;min-height:38px;color:var(--soft)}.tabs button.sel{background:var(--ink);color:#000}.mtabs button{white-space:nowrap;font-size:14px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card2);margin-top:8px}
 .row .s{font-size:12px;color:var(--soft)}
+.arw{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--card2);color:var(--soft)}.arw.up{background:rgba(34,197,94,.16);color:var(--up)}.arw.down{background:rgba(239,68,68,.16);color:var(--down)}
+.chg{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--soft)}.chg.up{background:rgba(34,197,94,.16);color:var(--up)}.chg.down{background:rgba(239,68,68,.16);color:var(--down)}
+.row.coin>.r{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:8px}.row.coin>div:first-child{flex:1;min-width:0}.row.coin .s{white-space:nowrap}.vd{font-weight:700}.vd.up{color:var(--up)}.vd.down{color:var(--down)}.vd.mid{color:var(--ink)}
 .row.coin{width:100%;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:0}.row.coin:active{border-color:#3f3f46}
 .why{list-style:none;padding:0;margin:10px 0 0}.why li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);line-height:1.45}.why li:first-child{border-top:0}.why i{font-style:normal;flex:none;width:18px;text-align:center}
 .verdict{font-size:26px;font-weight:800;margin:4px 0}
@@ -86,7 +89,7 @@ const blank=()=>({v:1,settings:{capital:0,mode:'fictif',start:dayKey(Date.now())
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tx)return s}catch(e){}return blank()}
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-let market=null, marketAt=0, marketErr='', marketLoading=false, names={}, coinSel=null, mkSort='prix', ficheHtml={};
+let market=null, marketAt=0, marketErr='', marketLoading=false, names={}, coinSel=null, mkSort='vol', hist={}, histAt=0, histLoading=false, ficheHtml={};
 let prices={}, priceAt=0, priceErr='', view='home', range='1j', candleCache={}, msg='';
 
 // ---------- outils ----------
@@ -362,17 +365,29 @@ async function getMarket(){
   }catch(e){marketErr='Marché indisponible pour le moment ('+e.message+'). Rien n’est inventé : réessaie plus tard.'}
   marketLoading=false;
 }
+async function getHist(){
+  if(histLoading||!market||Date.now()-histAt<1800000)return;histLoading=true;
+  const todo=market.map(o=>o.c).filter(c=>!MEME.has(c));let i=0;
+  const work=async()=>{while(i<todo.length){const c=todo[i++];try{hist[c]=(await candles(c,'1d',210)).map(x=>x[1]).filter(v=>v>0)}catch(e){}}};
+  await Promise.all([work(),work(),work(),work()]);
+  histAt=Date.now();histLoading=false;
+}
 function marche(){
   if(coinSel)return fiche();
-  const L=market?[...market]:[];
-  if(mkSort==='prix')L.sort((a,b)=>b.p-a.p);else if(mkSort==='var')L.sort((a,b)=>(b.ch??-1e9)-(a.ch??-1e9));
+  let L=market?[...market]:[];
+  const VC={up:['up','Bon signal'],mid:['mid','À vérifier'],down:['down','Mauvais signal']};
+  if(mkSort==='int'){
+    L=L.filter(o=>!MEME.has(o.c)&&hist[o.c]&&hist[o.c].length>=2).map(o=>{const e=evalCoin(o.c,hist[o.c],o.p,o);return {...o,sc:e.sc,vd:e.v[0]}});
+    L.sort((a,b)=>b.sc-a.sc||(b.ch??-1e9)-(a.ch??-1e9));
+  }
+  const arrow=ch=>`<span class="arw ${ch>0?'up':ch<0?'down':''}">${ch>0?'▲':ch<0?'▼':'■'}</span>`;
   const t=marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
   return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Marché crypto</h1><span class="muted"><span class="dot" style="${marketErr?'background:#ef4444;box-shadow:none':''}"></span>${t?'Bitvavo '+t:'Chargement…'}</span></div>
-  <p class="muted" style="margin:6px 4px 0">Les 50 cryptos les plus échangées en euros sur Bitvavo. Prix réels, mis à jour toutes les 20 secondes. Touche une crypto pour voir l’analyse.</p>
+  <p class="muted" style="margin:6px 4px 0">${mkSort==='int'?'Classées de la plus intéressante à la moins intéressante, selon l’analyse sur les vrais prix (memecoins exclus).':'Les 50 cryptos les plus échangées en euros sur Bitvavo ces dernières 24 h.'} Prix réels, mis à jour toutes les 20 secondes. Touche une crypto pour voir l’analyse.</p>
   ${marketErr?`<div class="stop">${esc(marketErr)}</div>`:''}
   <section class="card">
-   <div class="tabs">${[['prix','Plus cher'],['var','Variation 24 h'],['vol','Plus échangées']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
-   ${L.length?L.map(o=>`<button class="row coin" data-coin="${esc(o.c)}"><div><b>${esc(nameOf(o.c))}</b> <span class="s">${esc(o.c)}</span>${MEME.has(o.c)?'<span class="tag">memecoin · exclu</span>':''}<div class="s">${Math.round(o.vq).toLocaleString('fr-BE')} € échangés en 24 h</div></div><div class="r"><b>${eurP(o.p)}</b><div class="s ${cls(o.ch)}">${o.ch==null?'—':pct(o.ch)+' 24 h'}</div></div></button>`).join(''):'<p class="muted" style="margin-top:12px">Chargement des prix…</p>'}
+   <div class="tabs mtabs">${[['vol','Plus échangées'],['int','Plus intéressantes']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
+   ${L.length?L.map(o=>`<button class="row coin" data-coin="${esc(o.c)}"><div style="display:flex;align-items:center;gap:10px;min-width:0">${arrow(o.ch)}<div style="min-width:0"><b>${esc(nameOf(o.c))}</b> <span class="s">${esc(o.c)}</span>${MEME.has(o.c)?'<span class="tag">memecoin · exclu</span>':''}<div class="s">${mkSort==='int'?`<span class="vd ${VC[o.vd][0]}">${VC[o.vd][1]}</span>`:(o.vq>=1e6?(o.vq/1e6).toLocaleString('fr-BE',{maximumFractionDigits:1})+' M€':o.vq>=1e3?Math.round(o.vq/1e3)+' k€':Math.round(o.vq)+' €')+' échangés'}</div></div></div><div class="r"><b>${eurP(o.p)}</b><div class="chg ${cls(o.ch)}">${o.ch==null?'—':(o.ch>0?'▲ ':o.ch<0?'▼ ':'')+pct(o.ch)}</div></div></button>`).join(''):`<p class="muted" style="margin-top:12px">${mkSort==='int'&&market?'Analyse des cryptos en cours… (quelques secondes)':'Chargement des prix…'}</p>`}
   </section>`;
 }
 function fiche(){
@@ -389,10 +404,9 @@ async function drawFiche(){
   catch(e){if(coinSel!==c)return;ficheHtml[c]=`<section class="card"><div class="stop">Historique indisponible (${esc(e.message)}). Pas d’analyse sans vraies données.</div></section>`}
   const el=document.getElementById('fiche');if(el&&coinSel===c)el.innerHTML=ficheHtml[c];
 }
-function analyse(c,d){
-  const o=(market||[]).find(x=>x.c===c),cl=d.map(x=>x[1]).filter(v=>v>0),n=cl.length;
-  if(n<2)return '<section class="card"><p class="muted">Pas assez d’historique pour analyser cette crypto.</p></section>';
-  const last=o?o.p:cl[n-1];
+// calcule les points positifs/négatifs et le verdict avec le prix en direct
+function evalCoin(c,cl,last,o){
+  const n=cl.length;
   const chg=k=>n>k?(last-cl[n-1-k])/cl[n-1-k]*100:null;
   const ma=k=>n>=k?cl.slice(-k).reduce((a,b)=>a+b,0)/k:null;
   const m50=ma(50),m200=ma(200),c30=chg(30);
@@ -419,6 +433,13 @@ function analyse(c,d){
   else if(sc>=2)v=['up','Plutôt bon signal'];
   else if(sc<=-2)v=['down','Plutôt mauvais signal'];
   else v=['mid','À vérifier'];
+  return {sc,P,N,v,chg,c30};
+}
+function analyse(c,d){
+  const o=(market||[]).find(x=>x.c===c),cl=d.map(x=>x[1]).filter(v=>v>0),n=cl.length;
+  if(n<2)return '<section class="card"><p class="muted">Pas assez d’historique pour analyser cette crypto.</p></section>';
+  const last=o?o.p:cl[n-1];
+  const {P,N,v,chg,c30}=evalCoin(c,cl,last,o);
   const bg={up:'rgba(34,197,94,.14)',down:'rgba(239,68,68,.14)',mid:'#1c1c20'}[v[0]],bd={up:'#22c55e',down:'#ef4444',mid:'#3f3f46'}[v[0]];
   const ic={up:'↗',down:'↘',mid:'•'}[v[0]];
   const pts=d.slice(-90).map(x=>[x[0],x[1],null]);
@@ -465,7 +486,7 @@ function render(){
   for(const b of document.querySelectorAll('#nav button[data-v]'))b.classList.toggle('on',b.dataset.v===view);
   msg='';
   if(view==='home')drawChart();
-  if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()})}
+  if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()});else if(mkSort==='int'&&market&&!histLoading&&Date.now()-histAt>=1800000)getHist().then(()=>{if(view==='marche'&&mkSort==='int'&&!coinSel)render()})}
   if(view==='reports'){drawReports();drawAuto()}
   if(view==='add'){const f=document.getElementById('f');f.elements.ts.value=localInput(Date.now());syncForm(f)}
 }
@@ -532,7 +553,7 @@ document.getElementById('app').addEventListener('submit',e=>{
 function alertBox(t){const f=document.getElementById('f');let w=document.getElementById('ferr');if(!w){w=document.createElement('div');w.id='ferr';w.className='warn no';f.prepend(w)}w.textContent=t;w.scrollIntoView({block:'center'})}
 
 // ---------- mises à jour ----------
-const APP_VERSION='10';
+const APP_VERSION='11';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&j.version&&String(j.version)!==APP_VERSION&&!document.getElementById('upd')){
