@@ -1,10 +1,10 @@
 /* Intro immersive « Trading - AI ».
    Les chiffres affichés sont décoratifs : aucun gain ni rendement.
    Les prix BTC/ETH/SOL viennent de Bitvavo si disponibles, sinon « — ». */
-(function () {
+window.__introMain = function () {
   var KEY = 'introVue';
-  try { if (sessionStorage.getItem(KEY)) return; } catch (e) {}
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try { if (sessionStorage.getItem(KEY)) { window.__introEnd(); return; } } catch (e) {}
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { window.__introEnd(); return; }
   try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
 
   var DUR = 6.2; // secondes
@@ -40,6 +40,7 @@
     document.body.classList.remove('intro-on');
     box.style.opacity = '0';
     setTimeout(function () { box.remove(); document.body.classList.remove('intro-off'); if (window.__introGL) window.__introGL(); }, 750);
+    setTimeout(window.__introEnd, 500);
   }
 
   // vrais prix si Bitvavo répond vite, sinon tirets
@@ -373,4 +374,13 @@
     window.__introGL = function () { removeEventListener('resize', size); };
     frame();
   }
+};
+
+/* Ordre au lancement : 1) code (si verrou)  2) intro  3) mise à jour (s'il y en a une vraie) */
+window.__introEnd = function () { if (window.__introDone) return; window.__introDone = true; try { dispatchEvent(new Event('introdone')); } catch (e) {} };
+(function () {
+  var pend = false;
+  try { var d = JSON.parse(localStorage.getItem('monargent_v1') || '{}'); pend = !!(d && d.lock && d.lock.hash) && !sessionStorage.getItem('unlocked'); } catch (e) {}
+  if (pend) { window.__introGo = function () { window.__introGo = null; window.__introMain(); }; return; }
+  window.__introMain();
 })();

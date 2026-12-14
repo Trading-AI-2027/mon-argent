@@ -109,12 +109,14 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='30';
+window.__APPV='31';
 (function(){try{
-  var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
-  var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
-  localStorage.setItem('versionVue',window.__APPV);
-  if(show){window.__maj=1;sessionStorage.setItem('introVue','1')}
+  var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
+  /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
+  if(vu&&A<vu&&sessionStorage.getItem('staleTry')!==String(vu)){sessionStorage.setItem('staleTry',String(vu));location.replace(location.pathname+'?v='+vu+'&r='+Date.now());return}
+  /* la cinématique ne joue que pour une vraie nouvelle version, une seule fois */
+  if(vu&&A>vu)window.__maj=1;
+  if(A>vu)localStorage.setItem('versionVue',String(A));
 }catch(e){}})();
 </script>
 <script>
@@ -124,7 +126,7 @@ document.addEventListener('gesturestart',no,{passive:false});document.addEventLi
 document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});})();
 </script>
-<script src="intro.js?v=5"></script>
+<script src="intro.js?v=6"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button id="setbtn" data-v="more" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></button>
@@ -904,7 +906,12 @@ checkUpdate(true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')updHiddenAt=Date.now();else if(updHiddenAt&&Date.now()-updHiddenAt>60000)checkUpdate(true)});
 
 // ---------- cinématique de mise à jour ----------
-(function(){
+function majWhenReady(fn){
+  const locked=()=>document.body.classList.contains('locked');
+  const go=()=>{if(locked()){addEventListener('unlocked',()=>setTimeout(go,50),{once:true});return}if(!window.__introDone){addEventListener('introdone',go,{once:true});return}fn()};
+  setTimeout(go,0);
+}
+majWhenReady(function(){
   if(!window.__maj)return;
   try{sessionStorage.setItem('majVue',APP_VERSION)}catch(e){}
   if(location.search)try{history.replaceState(null,'',location.pathname)}catch(e){}
@@ -954,7 +961,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   function end(){if(done)return;done=true;cancelAnimationFrame(raf);o.style.opacity='0';setTimeout(()=>{o.remove();document.body.classList.remove('intro-on');removeEventListener('resize',resize)},600)}
   raf=requestAnimationFrame(frame);
   setTimeout(end,DUR+3000);
-})();
+});
 
 // ---------- alertes de prix (dans l'appli) ----------
 let paDir='down';
@@ -1028,7 +1035,7 @@ function lockShow(){
       if(h===S.lock.hash)unlock();else{lkPin='';const dd=document.getElementById('lkdots');dd.classList.add('shake');setTimeout(()=>{dd.classList.remove('shake');dd.querySelectorAll('i').forEach(d=>d.classList.remove('on'))},450);document.getElementById('lkmsg').textContent='Code incorrect';try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}}
   });
 }
-function unlock(){const o=document.getElementById('lock');if(o){o.classList.add('out');setTimeout(()=>o.remove(),250)}document.body.classList.remove('locked');try{sessionStorage.setItem('unlocked','1')}catch(e){}}
+function unlock(){const o=document.getElementById('lock');if(o){o.classList.add('out');setTimeout(()=>o.remove(),250)}document.body.classList.remove('locked');try{sessionStorage.setItem('unlocked','1')}catch(e){}if(window.__introGo)setTimeout(window.__introGo,260);try{dispatchEvent(new Event('unlocked'))}catch(e){}}
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hiddenAt=Date.now();else if(S.lock&&hiddenAt&&Date.now()-hiddenAt>60000){try{sessionStorage.removeItem('unlocked')}catch(e){}lockShow()}});
 if(S.lock&&!sessionStorage.getItem('unlocked'))lockShow();
