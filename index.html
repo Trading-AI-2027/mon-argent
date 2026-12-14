@@ -39,7 +39,7 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .chartbox{position:relative;touch-action:none;-webkit-touch-callout:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;cursor:crosshair;padding-top:4px}.ctip{display:none;position:absolute;top:-6px;z-index:5;pointer-events:none;background:#f4f4f5;color:#000;border-radius:12px;padding:6px 10px;box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap;transform:translateY(-100%)}.ctip b{display:block;font-size:16px}.ctip span{display:block;font-size:12px;font-weight:700}.ctip span.up{color:#15803d}.ctip span.down{color:#b91c1c}.ctip small{display:block;font-size:11px;color:#52525b}
 .arw{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--card2);color:var(--soft)}.arw.up{background:rgba(34,197,94,.16);color:var(--up)}.arw.down{background:rgba(239,68,68,.16);color:var(--down)}
 .chg{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--soft)}.chg.up{background:rgba(34,197,94,.16);color:var(--up)}.chg.down{background:rgba(239,68,68,.16);color:var(--down)}
-.row.coin>.r{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:8px}.row.coin>div:first-child{flex:1;min-width:0}.row.coin .s{white-space:nowrap}.vd{font-weight:700}.vd.up{color:var(--up)}.vd.down{color:var(--down)}.vd.mid{color:var(--ink)}
+.row.coin>.r{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:8px}.row.coin>div:first-child{flex:1;min-width:0}.row.coin .s{white-space:nowrap}.row .r b{white-space:nowrap}.quick{flex-wrap:nowrap!important}.quick button{flex:1;min-width:0;padding:0 6px}.vd{font-weight:700}.vd.up{color:var(--up)}.vd.down{color:var(--down)}.vd.mid{color:var(--ink)}
 .row.coin{width:100%;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:0}.row.coin:active{border-color:#3f3f46}
 .why{list-style:none;padding:0;margin:10px 0 0}.why li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);line-height:1.45}.why li:first-child{border-top:0}.why i{font-style:normal;flex:none;width:18px;text-align:center}
 .verdict{font-size:26px;font-weight:800;margin:4px 0}
@@ -68,7 +68,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='14';
+window.__APPV='15';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -84,6 +84,7 @@ window.__APPV='14';
 <div class="brand">Mon argent<button id="closebtn" aria-label="Fermer le menu" style="width:44px;padding:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <button data-v="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
 <button data-v="marche"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Marché crypto</button>
+<button data-v="fictif"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg>Argent fictif</button>
 <button data-v="reports"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Rapports quotidiens</button>
 <button data-v="add"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter un achat ou une vente</button>
 <button data-v="more"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Réglages et transfert</button>
@@ -290,7 +291,7 @@ async function buildReports(){
 let repCache=null, repMore=false;
 function reports(){
   const now=new Date();
-  return `${banner()}<h1>Rapports</h1><div class="muted" style="margin:0 4px">Un rapport chaque soir à 20 h, avec les prix Bitvavo de 20 h. Il est calculé quand tu ouvres l'appli, donc il est juste même si tu l'ouvres le lendemain. Les 60 derniers jours sont disponibles.</div><section class="card" id="autorep"><h2>Rapport du marché (20 h, automatique)</h2><p class="muted">Chargement…</p></section><div id="reps" style="display:flex;flex-direction:column;gap:12px"><p class="muted">Calcul des rapports…</p></div>`;
+  return `${banner()}<h1>Rapports</h1><div class="muted" style="margin:0 4px">Un rapport chaque soir à 20 h, avec les prix Bitvavo de 20 h. Il est calculé quand tu ouvres l'appli, donc il est juste même si tu l'ouvres le lendemain. Les 60 derniers jours sont disponibles.</div><section class="card" id="autorep"><h2>Rapport du marché (20 h, automatique)</h2><p class="muted">Chargement…</p></section><div class="tabs mtabs"><button class="${repMode==='reel'?'sel':''}" data-rmode="reel">Argent réel</button><button class="${repMode==='fictif'?'sel':''}" data-rmode="fictif">Argent fictif</button></div><div id="reps" style="display:flex;flex-direction:column;gap:12px"><p class="muted">Calcul des rapports…</p></div>`;
 }
 function reportText(r){
   return `Rapport du ${longDay(r.end)} à 20 h\n\nGagné ou perdu aujourd'hui : ${sgn(r.dayGain)}\nArgent investi : ${eur(r.s.inv)}\nValeur à 20 h : ${eur(r.s.val)}\nGain ou perte total : ${sgn(r.s.gain)} (${pct(r.s.gp)})\nRésultat du trading : ${sgn(r.s.trRes)} (arrêt à −15 €)\nPositions ouvertes : ${r.s.open} sur 3\nTrades du jour : ${r.dayTx.length||'aucun'}\n\nPrix utilisés : Bitvavo, bougie horaire de 20 h.`;
@@ -519,16 +520,158 @@ async function drawAuto(){
   }catch(e){const el3=document.getElementById('autorep');if(el3)el3.innerHTML='<h2>Rapport du marché (20 h, automatique)</h2><p class="muted">Indisponible pour le moment ('+esc(e.message)+').</p>'}
 }
 
+// ---------- argent fictif : portefeuille d'entraînement aux vrais prix Bitvavo ----------
+let pRange='7j', pCoin='BTC', pSide='achat', pAmt='', allP={}, allPAt=0, allPErr='', repMode='reel', pRepCache=null;
+async function getAllP(){
+  try{const r=await fetch(API+'/ticker/price');if(!r.ok)throw new Error('HTTP '+r.status);const p={};
+    for(const o of await r.json()){const m=/^([A-Z0-9]+)-EUR$/.exec(o.market);if(m&&+o.price>0)p[m[1]]=+o.price}
+    allP=p;allPAt=Date.now();allPErr='';
+    for(const c in COINS)if(p[c])prices[c]=p[c];
+  }catch(e){allPErr='Prix indisponibles pour le moment ('+e.message+'). Rien n’est inventé : réessaie plus tard.'}
+}
+const pPrice=c=>allP[c]||((market||[]).find(x=>x.c===c)||{}).p;
+// état du portefeuille fictif à l'instant t
+function pState(t){
+  const q={},cost={};let cash=S.paper.capital;
+  for(const x of S.paper.tx){if(x.ts>t)continue;
+    if(x.type==='achat'){q[x.coin]=(q[x.coin]||0)+x.qty;cost[x.coin]=(cost[x.coin]||0)+x.eur;cash-=x.eur}
+    else{const had=q[x.coin]||0,f=had>0?Math.min(1,x.qty/had):1;cost[x.coin]=(cost[x.coin]||0)*(1-f);q[x.coin]=Math.max(0,had-x.qty);cash+=x.eur}}
+  for(const c in q)if(q[c]<1e-12){delete q[c];delete cost[c]}
+  return {q,cost,cash};
+}
+function pSum(p){const st=pState(Date.now());let cv=0,miss=false;for(const c in st.q){const v=p(c);if(v)cv+=st.q[c]*v;else miss=true}
+  const val=st.cash+cv,gain=val-S.paper.capital;return {...st,cv,val,gain,gp:gain/S.paper.capital*100,miss}}
+const pCoinsUsed=()=>[...new Set(S.paper.tx.map(x=>x.coin))];
+const qtyF=v=>v.toLocaleString('fr-BE',{maximumSignificantDigits:6});
+async function pSeries(iv,lim){
+  const cs=pCoinsUsed();if(!cs.length)return [];
+  const data={};for(const c of cs)data[c]=new Map(await candles(c,iv,lim));
+  const times=[...data[cs[0]].keys()].sort((a,b)=>a-b),out=[];
+  for(const t of times){const end=t+IV[iv],st=pState(end);let v=st.cash,ok=true;
+    for(const c in st.q){const pr=data[c].get(t);if(pr===undefined){ok=false;break}v+=st.q[c]*pr}
+    if(ok)out.push([end,v,S.paper.capital])}
+  return out;
+}
+function fictif(){
+  if(!S.paper)return `<h1>Argent fictif</h1>
+  <section class="card"><h2>Entraîne-toi sans risque</h2><p class="muted">Tu reçois un capital fictif. Tu achètes et vends la crypto que tu veux, au <b>vrai prix Bitvavo</b> du moment (frais 0,25 % comme en vrai). Tu vois ensuite si tu aurais gagné ou perdu. Aucun vrai argent n’est utilisé.</p>
+  <form id="pstart" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"><label>Avec combien veux-tu commencer ? (€)<input name="cap" inputmode="decimal" value="200"></label><button class="main">Commencer avec cet argent fictif</button></form></section>`;
+  const s=pSum(pPrice),g=s.gain>=0?'up':'down';
+  const mk=(market||[]).filter(o=>!STABLE.has(o.c));
+  const held=Object.keys(s.q);
+  if(pSide==='vente'&&!held.includes(pCoin))pCoin=held[0]||'';
+  if(pSide==='achat'&&!pCoin)pCoin='BTC';
+  const opts=(pSide==='achat'?[...new Set(['BTC','ETH',...mk.map(o=>o.c),...held])]:held).map(c=>`<option value="${esc(c)}" ${c===pCoin?'selected':''}>${esc(nameOf(c))} (${esc(c)})${MEME.has(c)?' · memecoin':''}</option>`).join('');
+  const quick=(pSide==='achat'?[10,25,50,100]:[]).map(v=>`<button type="button" data-pamt="${v}">${v} €</button>`).join('')+`<button type="button" data-pamt="tout">Tout</button>`;
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Argent fictif</h1><span class="muted"><span class="dot" style="${allPErr?'background:#ef4444;box-shadow:none':''}"></span>${allPAt?'Bitvavo '+new Date(allPAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Chargement…'}</span></div>
+  <div class="banner" style="margin-top:8px">Entraînement : argent fictif, vrais prix Bitvavo. Pas un conseil, aucun gain garanti.</div>
+  ${allPErr?`<div class="stop">${esc(allPErr)}</div>`:''}
+  ${msg?`<div class="warn ok" style="margin-top:10px">${esc(msg)}</div>`:''}
+  <section class="card kpi"><small>Valeur totale (fictive)</small>
+   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${allPAt||!held.length?eur(s.val):'…'}</span><span class="pill ${g}">${s.gain>=0?'↗':'↘'} ${pct(s.gp)}</span></div>
+   <div class="two" style="margin-top:14px"><div class="tile"><small>Argent de départ</small><div class="big">${eur(S.paper.capital)}</div></div><div class="tile"><small>Gain ou perte</small><div class="big ${g}">${sgn(s.gain)}</div></div></div>
+   <div class="two" style="margin-top:8px"><div class="tile"><small>Euros disponibles</small><div class="big">${eur(s.cash)}</div></div><div class="tile"><small>En crypto</small><div class="big">${eur(s.cv)}</div></div></div>
+   ${s.miss?'<div class="muted" style="margin-top:8px">Un prix manque : la valeur est incomplète.</div>':''}</section>
+  <section class="card"><div class="tabs">${Object.keys(RANGES).map(r=>`<button class="${r===pRange?'sel':''}" data-pr="${r}">${r==='1j'?'1 j':r==='7j'?'7 j':r==='30j'?'30 j':'Tout'}</button>`).join('')}</div>
+   <div id="pchart" style="margin-top:16px"><p class="muted">${S.paper.tx.length?'Courbe en chargement…':'Fais ton premier achat fictif pour voir ta courbe.'}</p></div>
+   <div class="muted" style="margin-top:10px"><span class="up">━</span> monte · <span class="down">━</span> descend · ┄ argent de départ</div></section>
+  <section class="card" id="ptrade"><h2>${pSide==='achat'?'Acheter':'Vendre'} (fictif)</h2>
+   <div class="tabs mtabs"><button class="${pSide==='achat'?'sel':''}" data-pside="achat">Acheter</button><button class="${pSide==='vente'?'sel':''}" data-pside="vente">Vendre</button></div>
+   ${pSide==='vente'&&!held.length?'<p class="muted" style="margin-top:12px">Tu n’as encore rien à vendre.</p>':`<form id="pf" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+    <label>Crypto<select name="coin">${opts}</select></label>
+    <label>Montant (€)<input name="amt" inputmode="decimal" placeholder="ex. 50" value="${esc(pAmt)}" autocomplete="off"></label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap" class="quick">${quick}</div>
+    <div id="pprev" class="tile" style="font-size:14px"></div>
+    <button class="main" id="pgo">${pSide==='achat'?'Acheter':'Vendre'}</button></form>`}
+  </section>
+  <section class="card"><h2>Mes cryptos fictives</h2>${held.length?held.map(c=>{const pr=pPrice(c),v=pr?s.q[c]*pr:null,gg=v!=null?v-s.cost[c]:null,gp=gg!=null&&s.cost[c]>0?gg/s.cost[c]*100:null;
+    return `<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(gg)}">${gg>0?'▲':gg<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(nameOf(c))}</b> <span class="s">${esc(c)}</span><div class="s">${qtyF(s.q[c])} ${esc(c)} · payé ${eur(s.cost[c])}</div></div></div><div class="r"><b>${v!=null?eur(v):'—'}</b><div class="chg ${cls(gg)}">${gg==null?'—':sgn(gg)+' ('+pct(gp)+')'}</div></div></div>`}).join(''):'<p class="muted">Rien pour le moment. Choisis une crypto et un montant au-dessus.</p>'}</section>
+  <section class="card"><h2>Historique</h2>${S.paper.tx.length?[...S.paper.tx].reverse().slice(0,30).map(x=>`<div class="row"><div><b class="${x.type==='achat'?'up':'down'}">${x.type==='achat'?'Achat':'Vente'}</b> ${esc(nameOf(x.coin))}<div class="s">${esc(shortDT(x.ts))} · ${qtyF(x.qty)} ${esc(x.coin)} à ${eurP(x.price)}</div></div><div class="r"><b>${eur(x.eur)}</b></div></div>`).join(''):'<p class="muted">Aucune opération.</p>'}
+   <button id="preset" style="width:100%;margin-top:12px">Recommencer à zéro</button></section>`;
+}
+function pPreview(){
+  const f=document.getElementById('pf'),el=document.getElementById('pprev');if(!f||!el)return;
+  const c=f.elements.coin.value,a=num(f.elements.amt.value),pr=pPrice(c),s=pSum(pPrice),go=document.getElementById('pgo');
+  let t='',ok=false;
+  if(!pr)t='Prix de '+esc(c)+' indisponible pour le moment.';
+  else if(pSide==='achat'){
+    t=`Prix actuel : <b>${eurP(pr)}</b><br>Disponible : ${eur(s.cash)}`;
+    if(a>0){if(a>s.cash+1e-9)t+=`<br><b class="down">Pas assez d’euros fictifs.</b>`;else{ok=true;t+=`<br>Tu recevras ≈ <b>${qtyF(a*(1-FEE)/pr)} ${esc(c)}</b> (frais ${eur(a*FEE)})`}}
+  }else{
+    const have=s.q[c]||0,hv=have*pr;t=`Prix actuel : <b>${eurP(pr)}</b><br>Tu as ${qtyF(have)} ${esc(c)} ≈ ${eur(hv)}`;
+    if(a>0){if(a>hv*1.0001)t+=`<br><b class="down">Tu n’en as pas assez.</b>`;else{ok=true;t+=`<br>Tu recevras ≈ <b>${eur(a*(1-FEE))}</b> (frais ${eur(a*FEE)})`}}
+  }
+  if(MEME.has(c))t+=`<br><span class="down">Memecoin : exclu de tes vraies règles (ici c’est seulement pour t’entraîner).</span>`;
+  el.innerHTML=t;go.disabled=!ok;go.style.opacity=ok?1:.4;
+  go.textContent=(pSide==='achat'?'Acheter ':'Vendre ')+(a>0?eur(a)+' de ':'')+nameOf(c);
+}
+function pTrade(){
+  const f=document.getElementById('pf');const c=f.elements.coin.value,a=num(f.elements.amt.value),pr=pPrice(c),s=pSum(pPrice);
+  if(!pr||!(a>0))return;
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  if(pSide==='achat'){if(a>s.cash+1e-9)return;S.paper.tx.push({id,ts:Date.now(),type:'achat',coin:c,eur:Math.min(a,s.cash),price:pr,qty:Math.min(a,s.cash)*(1-FEE)/pr})}
+  else{const have=s.q[c]||0;if(!have)return;let q=a/pr;if(q>=have*0.999)q=have;S.paper.tx.push({id,ts:Date.now(),type:'vente',coin:c,eur:q*pr*(1-FEE),price:pr,qty:q})}
+  save();pAmt='';pRepCache=null;msg=(pSide==='achat'?'Achat fictif enregistré':'Vente fictive enregistrée')+' au prix Bitvavo de '+eurP(pr)+'.';render();
+}
+async function drawPChart(){
+  const el=document.getElementById('pchart');if(!el||!S.paper||!S.paper.tx.length)return;
+  try{let [iv,lim]=RANGES[pRange];const first=Math.min(...S.paper.tx.map(x=>x.ts));
+    if(!lim)lim=Math.min(1440,Math.max(2,Math.ceil((Date.now()-first)/864e5)+1));
+    let pts=(await pSeries(iv,lim)).filter(p=>p[0]>=first-IV[iv]);
+    if(allPAt){const s=pSum(pPrice);if(!s.miss)pts.push([Date.now(),s.val,S.paper.capital])}
+    const e2=document.getElementById('pchart');if(e2)e2.innerHTML=pts.length>=2?chart(pts):'<p class="muted">La courbe apparaît après quelques minutes.</p>';
+  }catch(e){el.innerHTML='<p class="muted">Courbe indisponible (Bitvavo ne répond pas). Rien n’est inventé.</p>'}
+}
+// rapports de 20 h du portefeuille fictif
+async function pReports(){
+  const cs=pCoinsUsed();if(!cs.length)return [];
+  const map={};for(const c of cs)map[c]=new Map(await candles(c,'1h',1440));
+  const times=[...map[cs[0]].keys()].sort((a,b)=>a-b),first=dayKey(Math.min(...S.paper.tx.map(x=>x.ts)));
+  const valAt=t=>{const st=pState(t+36e5);let v=st.cash;for(const c in st.q){const pr=map[c].get(t);if(pr===undefined)return null;v+=st.q[c]*pr}return [v,st]};
+  const out=[];let prev=null;
+  for(const t of times){const end=t+36e5;if(hourOf(end)!==HOUR||end>Date.now()||dayKey(end)<first)continue;
+    const r=valAt(t);if(!r)continue;const [v,st]=r;
+    const hrs=times.filter(x=>x+36e5>end-864e5&&x+36e5<=end).map(x=>{const q=valAt(x);return q?[x+36e5,q[0],S.paper.capital]:null}).filter(Boolean);
+    const dk=dayKey(end),dayTx=S.paper.tx.filter(x=>dayKey(x.ts)===dk);
+    const pos=Object.keys(st.q).map(c=>[c,st.q[c]*(map[c].get(t)||0)]);
+    out.push({end,v,gain:v-S.paper.capital,dayGain:prev!=null?v-prev:v-S.paper.capital,hrs,dayTx,pos,cash:st.cash});prev=v}
+  return out.reverse();
+}
+async function drawPReports(){
+  const el=document.getElementById('reps');if(!el)return;
+  if(!S.paper||!S.paper.tx.length){el.innerHTML='<p class="muted">Pas encore de rapport fictif : fais d’abord un achat dans « Argent fictif ».</p>';return}
+  try{pRepCache=await pReports()}catch(e){el.innerHTML='<p class="muted">Rapports indisponibles : Bitvavo ne répond pas. Réessaie plus tard.</p>';return}
+  const e2=document.getElementById('reps');if(!e2||repMode!=='fictif')return;
+  if(!pRepCache.length){e2.innerHTML='<p class="muted">Le premier rapport fictif arrive ce soir à 20 h.</p>';return}
+  e2.innerHTML=pRepCache.slice(0,repMore?60:7).map(r=>`<section class="card rep"><div style="display:flex;justify-content:space-between" class="muted"><span>${esc(longDay(r.end))} · fictif</span><span>20 h 00</span></div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="huge ${cls(r.dayGain)}" style="font-size:32px">${sgn(r.dayGain)}</span><span class="muted">aujourd'hui</span></div>
+    ${chart(r.hrs,80)}
+    <div class="tile" style="font-size:14px">Valeur à 20 h : <b>${eur(r.v)}</b><br>Total depuis le départ : <b class="${cls(r.gain)}">${sgn(r.gain)} (${pct(r.gain/S.paper.capital*100)})</b><br>Euros disponibles : ${eur(r.cash)}<br>${r.pos.length?'Cryptos : '+r.pos.map(([c,v])=>esc(c)+' '+eur(v)).join(' · '):'Aucune crypto en portefeuille'}<br>Opérations du jour : ${r.dayTx.length?r.dayTx.map(x=>(x.type==='achat'?'achat ':'vente ')+esc(x.coin)+' '+eur(x.eur)).join(', '):'aucune'}</div></section>`).join('')+(pRepCache.length>7&&!repMore?'<button id="more" style="width:100%">Voir les jours précédents</button>':'');
+}
+document.getElementById('app').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pr){pRange=b.dataset.pr;render();return}
+  if(b.dataset.pside){pSide=b.dataset.pside;pAmt='';render();return}
+  if(b.dataset.pamt){const f=document.getElementById('pf'),s=pSum(pPrice),c=f.elements.coin.value;
+    let v=b.dataset.pamt==='tout'?(pSide==='achat'?s.cash:(s.q[c]||0)*(pPrice(c)||0)):+b.dataset.pamt;
+    v=Math.floor(v*100)/100;f.elements.amt.value=pAmt=String(v).replace('.',',');pPreview();return}
+  if(b.dataset.rmode){repMode=b.dataset.rmode;repMore=false;render();return}
+  if(b.id==='preset'){if(b.dataset.sure){S.paper=null;save();pRepCache=null;msg='Argent fictif remis à zéro.';render()}else{b.dataset.sure='1';b.textContent='Sûr ? Tout ton historique fictif sera effacé'}return}
+});
+document.getElementById('app').addEventListener('input',e=>{const f=e.target.form;if(f&&f.id==='pf'){pAmt=f.elements.amt.value;pPreview()}});
+document.getElementById('app').addEventListener('change',e=>{const f=e.target.form;if(f&&f.id==='pf'){pCoin=f.elements.coin.value;pPreview()}});
+
 // ---------- rendu et événements ----------
 let confirmWipe=false;
 function render(){
   const app=document.getElementById('app');
-  app.innerHTML=view==='home'?home():view==='marche'?marche():view==='reports'?reports():view==='add'?add():more();
+  app.innerHTML=view==='home'?home():view==='marche'?marche():view==='reports'?reports():view==='add'?add():view==='fictif'?fictif():more();
   for(const b of document.querySelectorAll('#nav button[data-v]'))b.classList.toggle('on',b.dataset.v===view);
   msg='';
   if(view==='home')drawChart();
   if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()});else if(mkSort==='int'&&market&&!histLoading&&Date.now()-histAt>=1800000)getHist().then(()=>{if(view==='marche'&&mkSort==='int'&&!coinSel)render()})}
-  if(view==='reports'){drawReports();drawAuto()}
+  if(view==='reports'){if(repMode==='fictif')drawPReports();else drawReports();drawAuto()}
+  if(view==='fictif'){if(S.paper){drawPChart();pPreview()}if(!market&&!marketLoading)getMarket().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()});if(!allPAt)getAllP().then(()=>{if(view==='fictif')render()})}
   if(view==='add'){const f=document.getElementById('f');f.elements.ts.value=localInput(Date.now());syncForm(f)}
 }
 function syncForm(f){
@@ -552,7 +695,7 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.dataset.t){const f=document.getElementById('f');f.elements.type.value=b.dataset.t;for(const x of f.querySelectorAll('[data-t]'))x.classList.toggle('sel',x===b);syncForm(f);return}
   if(b.dataset.del){if(b.dataset.sure){S.tx=S.tx.filter(x=>x.id!==b.dataset.del);save();msg='Transaction supprimée.';render()}else{b.dataset.sure='1';b.textContent='Sûr ? Appuie encore'}return}
   if(b.dataset.mail){const r=repCache[+b.dataset.mail];mail('Mon rapport crypto du '+longDay(r.end),reportText(r));return}
-  if(b.id==='more'){repMore=true;drawReports();return}
+  if(b.id==='more'){repMore=true;if(repMode==='fictif')drawPReports();else drawReports();return}
   if(b.id==='stopmail'){const s=summary(Date.now(),prices);
     mail('Arrêt du trading : perte de 15 € atteinte',`Mon trading a atteint la limite de perte.\n\nRésultat du trading : ${sgn(s.trRes)}\nArgent investi au total : ${eur(s.inv)}\nValeur actuelle : ${eur(s.val)} (prix Bitvavo de ${new Date(priceAt).toLocaleString('fr-BE',{timeZone:TZ})})\nPositions de trading ouvertes : ${s.open}\n\nTransactions de trading :\n`+S.tx.filter(x=>x.pocket==='Trading').map(x=>`- ${shortDT(x.ts)} : ${x.type} ${x.coin}, ${eur(x.eur)} à ${eur(x.price)}`).join('\n')+`\n\nRègle : on arrête le trading et on fait le point.`);return}
   if(b.id==='alertcopy'){S.alertsOn=true;S.alertsSig=alertSig();save();const t='MONARGENT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
@@ -579,6 +722,8 @@ document.getElementById('app').addEventListener('input',e=>{const f=e.target.for
 document.getElementById('app').addEventListener('change',e=>{const f=e.target.form;if(f&&f.id==='f')syncForm(f)});
 document.getElementById('app').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
+  if(f.id==='pstart'){const c=num(f.elements.cap.value);if(!(c>0))return;S.paper={capital:c,start:Date.now(),tx:[]};save();msg='C’est parti avec '+eur(c)+' fictifs.';render();return}
+  if(f.id==='pf'){pTrade();return}
   if(f.id==='set'){const c=num(f.elements.capital.value);S.settings={capital:c>0?c:0,mode:f.elements.mode.value,start:f.elements.start.value||dayKey(Date.now()),email:f.elements.email.value.trim()};save();msg='Réglages enregistrés.';render();return}
   const type=f.elements.type.value,eurv=num(f.elements.eur.value),price=num(f.elements.price.value),ts=new Date(f.elements.ts.value).getTime();
   let qty=num(f.elements.qty.value);
@@ -668,7 +813,8 @@ render();
 getPrices().then(render);
 setInterval(()=>{if(document.visibilityState!=='visible'||document.activeElement.matches('input,select,textarea'))return;
   if(view==='home')getPrices().then(()=>{if(view==='home')render()});
-  if(view==='marche')getMarket().then(()=>{if(view==='marche')render()});},20000);
+  if(view==='marche')getMarket().then(()=>{if(view==='marche')render()});
+  if(view==='fictif'){const y=scrollY;Promise.all([getAllP(),getMarket()]).then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select,textarea')){render();scrollTo(0,y)}})}},20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){getPrices().then(()=>{if(view==='home')render()});if(view==='marche')getMarket().then(()=>{if(view==='marche')render()})}});
 }
 </script>
