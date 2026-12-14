@@ -90,7 +90,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
  main{max-width:1280px;padding:40px 32px 60px;display:block;columns:2;column-gap:20px}
  main>*{break-inside:avoid;margin:0 0 20px;column-span:all}
  main>section.card,main>form.card{column-span:none;display:flow-root}
- main>section.card.wide{column-span:all;display:flex}
+ main>section.card.wide{column-span:all}
  main>section.card.form,main>form.card.form{display:flex}
  #reps{display:block!important;columns:2;column-gap:20px}
  #reps>*{break-inside:avoid;margin:0 0 20px}
@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='32';
+window.__APPV='33';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
