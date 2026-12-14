@@ -39,7 +39,8 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .chartbox{position:relative;touch-action:none;-webkit-touch-callout:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;cursor:crosshair;padding-top:4px}.ctip{display:none;position:absolute;top:-6px;z-index:5;pointer-events:none;background:#f4f4f5;color:#000;border-radius:12px;padding:6px 10px;box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap;transform:translateY(-100%)}.ctip b{display:block;font-size:16px}.ctip span{display:block;font-size:12px;font-weight:700}.ctip span.up{color:#15803d}.ctip span.down{color:#b91c1c}.ctip small{display:block;font-size:11px;color:#52525b}
 .arw{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--card2);color:var(--soft)}.arw.up{background:rgba(34,197,94,.16);color:var(--up)}.arw.down{background:rgba(239,68,68,.16);color:var(--down)}
 .chg{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--soft)}.chg.up{background:rgba(34,197,94,.16);color:var(--up)}.chg.down{background:rgba(239,68,68,.16);color:var(--down)}
-.row.coin>.r{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:8px}.row.coin>div:first-child{flex:1;min-width:0}.row.coin .s{white-space:nowrap}.row .r b{white-space:nowrap}.quick{flex-wrap:nowrap!important}.quick button{flex:1;min-width:0;padding:0 6px}.vd{font-weight:700}.vd.up{color:var(--up)}.vd.down{color:var(--down)}.vd.mid{color:var(--ink)}
+.row.coin>.r{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:8px}.row.coin>div:first-child{flex:1;min-width:0}.row.coin .s{white-space:nowrap}.row .r b{white-space:nowrap}.quick{flex-wrap:nowrap!important}.quick button{flex:1;min-width:0;padding:0 6px}#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);z-index:90;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#1b1b1f;border:1px solid #26262b;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.6);transform:translateY(-70px);opacity:0;pointer-events:none}#ptr svg{width:22px;height:22px}#ptr.spin svg{animation:ptrspin .8s linear infinite}#ptr.back{transition:transform .3s ease,opacity .3s ease}@keyframes ptrspin{to{transform:rotate(360deg)}}html,body{overscroll-behavior-y:none}
+.vd{font-weight:700}.vd.up{color:var(--up)}.vd.down{color:var(--down)}.vd.mid{color:var(--ink)}
 .row.coin{width:100%;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:0}.row.coin:active{border-color:#3f3f46}
 .why{list-style:none;padding:0;margin:10px 0 0}.why li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);line-height:1.45}.why li:first-child{border-top:0}.why i{font-style:normal;flex:none;width:18px;text-align:center}
 .verdict{font-size:26px;font-weight:800;margin:4px 0}
@@ -68,7 +69,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='15';
+window.__APPV='16';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -807,6 +808,32 @@ setInterval(checkUpdate,600000);
   raf=requestAnimationFrame(frame);
   setTimeout(end,DUR+3000);
 })();
+
+// ---------- tirer vers le bas pour recharger ----------
+const ptr=document.createElement('div');ptr.id='ptr';ptr.setAttribute('aria-hidden','true');
+ptr.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>';
+document.body.appendChild(ptr);
+let ptrY=null,ptrD=0,ptrBusy=false;const PTR_MAX=110,PTR_GO=70;
+function ptrShow(d){ptr.classList.remove('back');ptr.style.opacity=Math.min(1,d/PTR_GO);ptr.style.transform=`translateY(${Math.min(d,PTR_MAX)*0.8-50}px) rotate(${d*3}deg)`}
+function ptrHide(){ptr.classList.add('back');ptr.classList.remove('spin');ptr.style.opacity=0;ptr.style.transform='translateY(-70px)'}
+async function refreshAll(){
+  candleCache={};repCache=null;pRepCache=null;histAt=0;ficheHtml={};autoIdx=null;autoCache={};
+  await Promise.all([getPrices(),getMarket(),S.paper?getAllP():null,checkUpdate()].map(p=>Promise.resolve(p).catch(()=>{})));
+  const y=scrollY;render();scrollTo(0,y);
+}
+document.addEventListener('touchstart',e=>{
+  if(ptrBusy||scrollY>0||e.touches.length!==1||document.getElementById('maj')||document.getElementById('intro')||navEl.classList.contains('open')||(e.target.closest&&e.target.closest('.chartbox,input,select,textarea')))return;
+  ptrY=e.touches[0].clientY;ptrD=0},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(ptrY==null)return;const d=e.touches[0].clientY-ptrY;
+  if(d<=0||scrollY>0){if(ptrD>0)ptrHide();ptrY=d<0?null:ptrY;ptrD=0;return}
+  e.preventDefault();ptrD=d*0.6;ptrShow(ptrD)},{passive:false});
+document.addEventListener('touchend',async()=>{
+  if(ptrY==null)return;ptrY=null;
+  if(ptrD<PTR_GO){ptrHide();ptrD=0;return}
+  ptrBusy=true;ptr.classList.add('back','spin');ptr.style.opacity=1;ptr.style.transform='translateY(16px)';
+  const t0=Date.now();await refreshAll();const w=700-(Date.now()-t0);if(w>0)await new Promise(r=>setTimeout(r,w));
+  ptrHide();ptrBusy=false;ptrD=0});
 
 // ---------- démarrage ----------
 render();
