@@ -1,5 +1,7 @@
-// Rapport du soir (20 h, heure de Bruxelles) : vrais prix Bitvavo, aucun prix inventé.
-// Lancé par .github/workflows/rapport.yml. Écrit rapports/AAAA-MM-JJ.json et envoie une notification ntfy.
+// Lancé chaque heure par .github/workflows/rapport.yml. Vrais prix Bitvavo, aucun prix inventé.
+// 1) Vers 20 h (Bruxelles) : rapport du marché, enregistré dans rapports/ (public, sans donnée perso).
+// 2) Chaque heure : alertes privées par notification (gains/pertes, stop, objectif, crypto intéressante).
+// Rien de personnel n'est écrit dans les journaux ni dans le dépôt : seulement dans la notification.
 import fs from 'node:fs';
 
 const API = 'https://api.bitvavo.com/v2';
@@ -7,6 +9,7 @@ const TZ = 'Europe/Brussels';
 const TOPIC = process.env.NTFY_TOPIC || '';
 const APP = 'https://trading-ai-2027.github.io/mon-argent/';
 const FORCE = process.env.FORCE === '1';
+const STATE = 'etat/etat.json'; // gardé dans le cache GitHub, pas dans le dépôt
 const STABLE = new Set(['USDC','USDT','EURC','EUROC','DAI','EURT','PYUSD','USDE','FDUSD','TUSD','USDS','RLUSD','USD1','EURQ','EURR','USDQ','USDR']);
 const MEME = new Set(['DOGE','SHIB','PEPE','BONK','WIF','FLOKI','TRUMP','MELANIA','MOG','USELESS','POPCAT','PENGU','FARTCOIN','SPX','BRETT','TURBO','NEIRO','MEW','BOME','PNUT','GOAT','MOODENG','DOGS','WEN','MYRO','SLERF','BABYDOGE','LADYS','ELON','CAT','MAGA','PEOPLE','MEME','SNEK','TOSHI','GIGA','AI16Z','CHILLGUY','BAN','PONKE','MICHI','SUNDOG','APU','BOBO','WOJAK','COQ','KEKIUS','PUMP','DEGEN','HIPPO','SATS','ORDI','1000SATS','LUCE','ACT','VINE','JELLYJELLY','PIPPIN']);
 
@@ -14,10 +17,14 @@ const now = new Date();
 const day = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 const hour = +new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(now);
 const file = `rapports/${day}.json`;
+const already = fs.existsSync(file) && !JSON.parse(fs.readFileSync(file, 'utf8')).test;
+const evening = FORCE || (hour >= 20 && hour <= 22 && !already);
 
-// GitHub lance le travail à 18 h et 19 h UTC : on ne garde que celui qui tombe vers 20 h à Bruxelles (hiver comme été).
-if (!FORCE && (hour < 20 || hour > 22)) { console.log(`Il est ${hour} h à Bruxelles : pas encore l'heure.`); process.exit(0); }
-if (!FORCE && fs.existsSync(file) && !JSON.parse(fs.readFileSync(file, 'utf8')).test) { console.log('Rapport déjà fait aujourd’hui.'); process.exit(0); }
+let st = {};
+try { st = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch (e) {}
+st.sent = st.sent || {};
+for (const k of Object.keys(st.sent)) if (Date.now() - st.sent[k] > 8 * 864e5) delete st.sent[k];
+const once = (k) => { if (st.sent[k]) return false; st.sent[k] = Date.now(); return true; };
 
 const get = async (path) => {
   for (let i = 0; i < 3; i++) {
@@ -27,14 +34,24 @@ const get = async (path) => {
   }
   throw new Error('Bitvavo ne répond pas pour ' + path);
 };
-
 const fr = (v, d = 2) => v.toLocaleString('fr-BE', { minimumFractionDigits: d, maximumFractionDigits: d });
-const eur = (v) => (v >= 1 ? fr(v) : v.toLocaleString('fr-BE', { maximumSignificantDigits: 4 })) + ' €';
+const eur = (v) => (v < 0 ? '−' : '') + (Math.abs(v) >= 1 || v === 0 ? fr(Math.abs(v)) : Math.abs(v).toLocaleString('fr-BE', { maximumSignificantDigits: 4 })) + ' €';
+const money = (v) => (v < 0 ? '−' : '') + fr(Math.abs(v)) + ' €';
+const sgn = (v) => (v > 0 ? '+' : '') + money(v);
 const pct = (v) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + fr(Math.abs(v), 1) + ' %');
 
-// Même logique que la fiche de l'appli (tendance, hausse récente, agitation, volume)
+async function notify(title, message, tags) {
+  if (!TOPIC) return;
+  try {
+    const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: TOPIC, title, message, click: APP, tags }) });
+    console.log('Notification envoyée :', r.status);
+  } catch (e) { console.log('Notification impossible'); }
+}
+
+// Même logique que la fiche de l'appli
 function analyse(c, cl, o) {
-  const n = cl.length; if (n < 2) return { v: 'À vérifier', k: 'mid', P: [], N: ['Pas assez d’historique'] };
+  const n = cl.length; if (n < 2) return { v: 'À vérifier', k: 'mid', P: [], N: [], sc: -9, top: false };
   const last = o.p;
   const chg = (k) => (n > k ? ((last - cl[n - 1 - k]) / cl[n - 1 - k]) * 100 : null);
   const ma = (k) => (n >= k ? cl.slice(-k).reduce((a, b) => a + b, 0) / k : null);
@@ -43,81 +60,143 @@ function analyse(c, cl, o) {
   const vol = rets.length >= 10 ? Math.sqrt(rets.reduce((a, r) => a + r * r, 0) / rets.length) * 100 : null;
   const P = [], N = []; let sc = 0;
   if (m50 && m200) {
-    if (last > m50 && m50 > m200) { sc += 2; P.push('Tendance à la hausse'); }
-    else if (last < m50 && m50 < m200) { sc -= 2; N.push('Tendance à la baisse'); }
-    else N.push('Tendance pas claire');
-  } else if (m50) { sc -= 1; N.push('Crypto récente'); if (last > m50) { sc += 1; P.push('Monte depuis quelques semaines'); } else { sc -= 1; N.push('Baisse depuis quelques semaines'); } }
-  else { sc -= 2; N.push('Trop récente pour juger'); }
-  if ((m50 && last > m50 * 1.25) || (c30 != null && c30 > 50)) { sc -= 1; N.push('Déjà beaucoup montée'); }
-  if (vol != null) { if (vol > 6) { sc -= 1; N.push('Très agitée'); } else if (vol < 3.5) P.push('Prix plutôt calme'); }
-  if (o.vq < 200000) { sc -= 1; N.push('Peu échangée'); } else if (o.vq > 5e6) P.push('Très échangée');
+    if (last > m50 && m50 > m200) { sc += 2; P.push('tendance à la hausse'); }
+    else if (last < m50 && m50 < m200) { sc -= 2; N.push('tendance à la baisse'); }
+    else N.push('tendance pas claire');
+  } else if (m50) { sc -= 1; N.push('crypto récente'); if (last > m50) { sc += 1; P.push('monte depuis quelques semaines'); } else { sc -= 1; N.push('baisse depuis quelques semaines'); } }
+  else { sc -= 2; N.push('trop récente pour juger'); }
+  const hot = (m50 && last > m50 * 1.25) || (c30 != null && c30 > 50);
+  if (hot) { sc -= 1; N.push('déjà beaucoup montée'); }
+  if (vol != null) { if (vol > 6) { sc -= 1; N.push('très agitée'); } else if (vol < 3.5) P.push('prix plutôt calme'); }
+  if (o.vq < 200000) { sc -= 1; N.push('peu échangée'); } else if (o.vq > 5e6) P.push('très échangée');
   const [k, v] = MEME.has(c) ? ['down', 'Exclu par tes règles'] : sc >= 2 ? ['up', 'Plutôt bon signal'] : sc <= -2 ? ['down', 'Plutôt mauvais signal'] : ['mid', 'À vérifier'];
-  return { v, k, P, N, c7: chg(7), c30 };
+  // « intéressante » : bon signal net, pas surchauffée, pas trop agitée, bien échangée, et monte cette semaine
+  const top = k === 'up' && !hot && vol != null && vol < 6 && o.vq > 1e6 && (chg(7) ?? 0) > 0 && m200 != null;
+  return { v, k, P, N, sc, c7: chg(7), c30, top };
 }
 
+// ---------- marché ----------
 const names = {};
-try { for (const a of await get('/assets')) if (a.symbol && a.name) names[a.symbol] = a.name; } catch (e) { console.log('Noms indisponibles'); }
+try { for (const a of await get('/assets')) if (a.symbol && a.name) names[a.symbol] = a.name; } catch (e) {}
 const L = [];
 for (const o of await get('/ticker/24h')) {
-  const m = /^([A-Z0-9]+)-EUR$/.exec(o.market); if (!m || STABLE.has(m[1])) continue;
+  const m = /^([A-Z0-9]+)-EUR$/.exec(o.market); if (!m) continue;
   const p = +o.last, open = +o.open; if (!(p > 0)) continue;
-  L.push({ c: m[1], n: names[m[1]] || m[1], p, ch: open > 0 ? ((p - open) / open) * 100 : null, vq: +o.volumeQuote || 0 });
+  L.push({ c: m[1], n: names[m[1]] || m[1], p, open: open > 0 ? open : null, ch: open > 0 ? ((p - open) / open) * 100 : null, vq: +o.volumeQuote || 0 });
 }
-L.sort((a, b) => b.vq - a.vq);
-const top = L.slice(0, 50);
-if (top.length < 10) throw new Error('Trop peu de cryptos reçues de Bitvavo');
-
+const price = Object.fromEntries(L.map((x) => [x.c, x]));
+const top50 = L.filter((x) => !STABLE.has(x.c)).sort((a, b) => b.vq - a.vq).slice(0, 50);
+if (top50.length < 10) throw new Error('Trop peu de cryptos reçues de Bitvavo');
 const res = [];
-for (const o of top) {
+for (const o of top50) {
   try {
     const d = (await get(`/${o.c}-EUR/candles?interval=1d&limit=210`)).map((x) => [+x[0], +x[4]]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).filter((v) => v > 0);
     res.push({ ...o, ...analyse(o.c, d, o) });
-  } catch (e) { res.push({ ...o, v: 'Indisponible', k: 'mid', P: [], N: [] }); }
-  await new Promise((r) => setTimeout(r, 120));
+  } catch (e) { res.push({ ...o, v: 'Indisponible', k: 'mid', P: [], N: [], top: false }); }
+  await new Promise((r) => setTimeout(r, 100));
 }
 
-const by = (c) => res.find((x) => x.c === c);
-const btc = by('BTC'), eth = by('ETH');
-const ok = res.filter((x) => !MEME.has(x.c) && x.ch != null);
-const ups = ok.filter((x) => x.ch > 0).length, downs = ok.filter((x) => x.ch < 0).length;
-const best = [...ok].sort((a, b) => b.ch - a.ch)[0], worst = [...ok].sort((a, b) => a.ch - b.ch)[0];
-const good = res.filter((x) => x.k === 'up' && !MEME.has(x.c)).map((x) => x.c);
-const conseil = good.length
-  ? `Signal plutôt bon pour : ${good.slice(0, 5).join(', ')}. À vérifier avant tout trade : stop entre −3 et −6 %, objectif au moins 2× le risque, 3 positions max.`
-  : 'Aucun signal clairement bon ce soir. « Aucun trade aujourd’hui » est un bon choix.';
-
-const report = {
-  date: day, at: now.toISOString(), source: 'Bitvavo', test: FORCE && hour < 20,
-  btc: btc && { p: btc.p, ch: btc.ch, v: btc.v, c7: btc.c7, c30: btc.c30 },
-  eth: eth && { p: eth.p, ch: eth.ch, v: eth.v, c7: eth.c7, c30: eth.c30 },
-  ups, downs, best: best && { c: best.c, n: best.n, ch: best.ch }, worst: worst && { c: worst.c, n: worst.n, ch: worst.ch },
-  good, conseil,
-  list: res.map((x) => ({ c: x.c, n: x.n, p: x.p, ch: x.ch, v: x.v, k: x.k })),
-};
-
-const dateFr = new Intl.DateTimeFormat('fr-BE', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
-const line = (x) => x ? `${x.c} ${eur(x.p)} (${pct(x.ch)} sur 24 h) : ${x.v}` : '';
-const text = [
-  line(btc), line(eth),
-  `Marché : ${ups} en hausse, ${downs} en baisse sur 24 h.`,
-  best && worst ? `Plus forte hausse : ${best.c} ${pct(best.ch)}. Plus forte baisse : ${worst.c} ${pct(worst.ch)}.` : '',
-  conseil,
-  'Ton rapport perso (tes gains et pertes) est dans l’appli.',
-].filter(Boolean).join('\n');
-report.text = text;
-
-fs.mkdirSync('rapports', { recursive: true });
-fs.writeFileSync(file, JSON.stringify(report, null, 1) + '\n');
-let idx = [];
-try { idx = JSON.parse(fs.readFileSync('rapports/index.json', 'utf8')); } catch (e) {}
-idx = [day, ...idx.filter((d) => d !== day)].sort().reverse().slice(0, 90);
-fs.writeFileSync('rapports/index.json', JSON.stringify(idx) + '\n');
-console.log(text);
-
-if (TOPIC) {
-  const r = await fetch('https://ntfy.sh/', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic: TOPIC, title: `Rapport du ${dateFr}`, message: text, click: APP, tags: ['chart_with_upwards_trend'] }),
-  });
-  console.log('Notification :', r.status);
+// ---------- alerte « crypto intéressante » (max 2 par passage, 1 fois par semaine par crypto) ----------
+const prevUp = new Set(st.up || []);
+const firstRun = !st.up;
+let nTop = 0;
+for (const x of res.filter((x) => x.top && !MEME.has(x.c)).sort((a, b) => b.vq - a.vq)) {
+  if (nTop >= 2) break;
+  if (firstRun || prevUp.has(x.c)) continue; // seulement quand le bon signal vient d'apparaître
+  if (!once('top:' + x.c)) continue;
+  nTop++;
+  await notify(`À regarder : ${x.n} (${x.c})`,
+    `Signal plutôt bon qui vient d'apparaître : ${x.P.join(', ')}.\nPrix ${eur(x.p)}, ${pct(x.c7)} sur 7 jours.\nCe n'est pas une garantie : vérifie la fiche, stop entre −3 et −6 %, 1 % de risque max.`, ['eyes']);
 }
+st.up = res.filter((x) => x.top).map((x) => x.c);
+
+// ---------- portefeuille perso (secret GitHub, jamais affiché) ----------
+let S = null;
+try {
+  const raw = (process.env.PORTEFEUILLE || '').trim().replace(/^MONARGENT1:/, '');
+  if (raw.length > 20) S = JSON.parse(Buffer.from(raw, 'base64').toString('utf8'));
+} catch (e) { console.log('Portefeuille illisible : recopie-le depuis l’appli.'); }
+let perso = null;
+if (S && Array.isArray(S.tx) && S.tx.length) {
+  const q = {}, qp = { DCA: {}, Trading: {} }, buy = {};
+  let inv = 0, trBuy = 0, trSell = 0;
+  for (const x of S.tx) {
+    const s = x.type === 'achat' ? 1 : -1;
+    q[x.coin] = (q[x.coin] || 0) + s * x.qty;
+    qp[x.pocket][x.coin] = (qp[x.pocket][x.coin] || 0) + s * x.qty;
+    inv += s * x.eur;
+    if (x.pocket === 'Trading') {
+      if (s > 0) { trBuy += x.eur; const b = buy[x.coin] || (buy[x.coin] = { eur: 0, qty: 0, stop: null, target: null }); b.eur += x.eur; b.qty += x.qty; if (x.stop) b.stop = x.stop; if (x.target) b.target = x.target; }
+      else trSell += x.eur;
+    }
+  }
+  const val = (qq) => Object.keys(qq).reduce((a, c) => a + (qq[c] > 1e-12 && price[c] ? qq[c] * price[c].p : 0), 0);
+  const v = val(q), gain = v - inv, gp = inv > 0 ? (gain / inv) * 100 : 0;
+  const dayGain = Object.keys(q).reduce((a, c) => a + (q[c] > 1e-12 && price[c] && price[c].open ? q[c] * (price[c].p - price[c].open) : 0), 0);
+  const trRes = val(qp.Trading) + trSell - trBuy;
+  perso = { v, inv, gain, gp, dayGain, trRes };
+
+  // Stop et objectif des positions de trading ouvertes
+  for (const c of Object.keys(qp.Trading)) {
+    if (!(qp.Trading[c] > 1e-12) || !price[c] || !buy[c]) continue;
+    const avg = buy[c].eur / buy[c].qty, p = price[c].p, move = ((p - avg) / avg) * 100;
+    const stop = buy[c].stop || 5, target = buy[c].target || 2 * stop;
+    if (move <= -stop && once(`stop:${c}:${day}`))
+      await notify(`Stop touché sur ${c}`, `${c} est à ${eur(p)}, soit ${pct(move)} depuis ton achat (stop prévu à −${fr(stop, 1)} %).\nTa règle : on vend, sans espérer que ça remonte.`, ['rotating_light']);
+    else if (move >= target && once(`obj:${c}:${day}`))
+      await notify(`Objectif atteint sur ${c}`, `${c} est à ${eur(p)}, soit ${pct(move)} depuis ton achat (objectif +${fr(target, 1)} %).\nTu peux encaisser ton gain selon ton plan.`, ['tada']);
+  }
+  // Limite de perte du trading (15 €)
+  if (trRes <= -15 && once('limite15'))
+    await notify('Trading : limite de 15 € atteinte', `Ton trading a perdu ${money(-trRes)}. Ta règle : on arrête le trading et on prépare le rapport par e-mail dans l'appli.`, ['no_entry']);
+  if (trRes > -10) delete st.sent.limite15;
+  // Gros changement du portefeuille : une alerte à chaque palier de 5 %
+  const lvl = Math.trunc(gp / 5);
+  if (st.lvl === undefined) st.lvl = lvl;
+  else if (lvl !== st.lvl) {
+    const up = lvl > st.lvl; st.lvl = lvl;
+    await notify(up ? 'Ton portefeuille monte' : 'Ton portefeuille baisse',
+      `Valeur : ${money(v)} pour ${money(inv)} investis.\nGain ou perte : ${sgn(gain)} (${pct(gp)}).`, [up ? 'green_circle' : 'red_circle']);
+  }
+}
+
+// ---------- rapport du soir ----------
+if (evening) {
+  const by = (c) => res.find((x) => x.c === c);
+  const btc = by('BTC'), eth = by('ETH');
+  const ok = res.filter((x) => !MEME.has(x.c) && x.ch != null);
+  const ups = ok.filter((x) => x.ch > 0).length, downs = ok.filter((x) => x.ch < 0).length;
+  const best = [...ok].sort((a, b) => b.ch - a.ch)[0], worst = [...ok].sort((a, b) => a.ch - b.ch)[0];
+  const good = res.filter((x) => x.k === 'up' && !MEME.has(x.c)).map((x) => x.c);
+  const conseil = good.length
+    ? `Signal plutôt bon pour : ${good.slice(0, 5).join(', ')}. À vérifier avant tout trade : stop entre −3 et −6 %, objectif au moins 2× le risque, 3 positions max.`
+    : 'Aucun signal clairement bon ce soir. « Aucun trade aujourd’hui » est un bon choix.';
+  const report = {
+    date: day, at: now.toISOString(), source: 'Bitvavo', test: FORCE && hour < 20,
+    btc: btc && { p: btc.p, ch: btc.ch, v: btc.v, c7: btc.c7, c30: btc.c30 },
+    eth: eth && { p: eth.p, ch: eth.ch, v: eth.v, c7: eth.c7, c30: eth.c30 },
+    ups, downs, best: best && { c: best.c, n: best.n, ch: best.ch }, worst: worst && { c: worst.c, n: worst.n, ch: worst.ch },
+    good, conseil,
+    list: res.map((x) => ({ c: x.c, n: x.n, p: x.p, ch: x.ch, v: x.v, k: x.k })),
+  };
+  const line = (x) => (x ? `${x.c} ${eur(x.p)} (${pct(x.ch)} sur 24 h) : ${x.v}` : '');
+  const market = [line(btc), line(eth), `Marché : ${ups} en hausse, ${downs} en baisse sur 24 h.`,
+    best && worst ? `Plus forte hausse : ${best.c} ${pct(best.ch)}. Plus forte baisse : ${worst.c} ${pct(worst.ch)}.` : '', conseil].filter(Boolean).join('\n');
+  report.text = market;
+  fs.mkdirSync('rapports', { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(report, null, 1) + '\n');
+  let idx = [];
+  try { idx = JSON.parse(fs.readFileSync('rapports/index.json', 'utf8')); } catch (e) {}
+  idx = [day, ...idx.filter((d) => d !== day)].sort().reverse().slice(0, 90);
+  fs.writeFileSync('rapports/index.json', JSON.stringify(idx) + '\n');
+  console.log(market);
+  const me = perso
+    ? `Toi : valeur ${money(perso.v)}, aujourd'hui ${sgn(perso.dayGain)}, au total ${sgn(perso.gain)} (${pct(perso.gp)}). Trading : ${sgn(perso.trRes)}.\n\n`
+    : '';
+  const dateFr = new Intl.DateTimeFormat('fr-BE', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+  await notify(`Rapport du ${dateFr}`, me + market, ['chart_with_upwards_trend']);
+}
+
+fs.mkdirSync('etat', { recursive: true });
+fs.writeFileSync(STATE, JSON.stringify(st));
+console.log(`Passage terminé (${hour} h à Bruxelles). Alertes marché : ${nTop}. Portefeuille : ${perso ? 'oui' : 'non'}.`);
