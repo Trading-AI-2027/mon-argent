@@ -47,6 +47,7 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .pv{border-radius:6px;padding:0 3px}.fl-up{animation:flu 1.2s ease}.fl-dn{animation:fld 1.2s ease}@keyframes flu{0%{background:rgba(34,197,94,.45)}100%{background:transparent}}@keyframes fld{0%{background:rgba(239,68,68,.45)}100%{background:transparent}}
 main.vin{animation:vin .28s ease}@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .filebtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:600;cursor:pointer}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#000;z-index:80;pointer-events:none}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:95;max-width:520px;margin:0 auto;background:#f4f4f5;color:#000;border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:15px;transform:translateY(calc(100% + 140px));opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}#toast.on{transform:none;opacity:1}@media(min-width:900px){#toast{bottom:24px}}
 #lock{position:fixed;inset:0;z-index:3000;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .25s}#lock.out{opacity:0}body.locked{overflow:hidden}.lkbox{text-align:center;width:min(320px,88vw)}
 .lkdots{display:flex;justify-content:center;gap:14px;margin:22px 0 26px}.lkdots i{width:14px;height:14px;border-radius:50%;border:2px solid #52525b}.lkdots i.on{background:var(--up);border-color:var(--up)}.lkdots.shake{animation:shk .4s}@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
@@ -110,7 +111,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='56';
+window.__APPV='57';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -796,7 +797,31 @@ async function pSeries(iv,lim){
 function fictif(){
   return `${fTabs()}`+(fTab==='robot'?robotView():(S.paper?fictifMe():fictifMe()+botMini()));
 }
+// ===== Page d'une crypto du portefeuille fictif : son graphique, ma mise, mon gain ou ma perte =====
+let pDet=null;
+function pCoinView(c){const s=pState(Date.now()),q=s.q[c]||0,cost=s.cost[c]||0,pr=pPrice(c),v=pr!=null?q*pr:null,g=v!=null?v-cost:null,gp=g!=null&&cost>0?g/cost*100:null;
+  const tx=S.paper.tx.filter(x=>x.coin===c),buys=tx.filter(x=>x.type==='achat'),avg=q>0&&cost>0?cost/q:null;
+  return `<button data-pback="1" style="margin:8px 0 4px;min-height:38px">← Mes cryptos fictives</button>
+  <section class="card"><div style="display:flex;align-items:center;gap:12px">${icon(c)}<div><h1 style="margin:0;font-size:26px">${esc(nameOf(c))}</h1><div class="s">${esc(c)} · argent fictif</div></div></div>
+   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><span class="huge">${v!=null?eur(v):'—'}</span>${g!=null?arrowPill(g,gp):''}</div>
+   <div class="s" style="margin-top:4px">${g==null?'Prix en chargement…':g>=0?`Tu gagnes <b class="up">${eur(g)}</b> sur ${eur(cost)} investis`:`Tu perds <b class="down">${eur(-g)}</b> sur ${eur(cost)} investis`}</div>
+   <div id="pcchart" style="margin-top:12px"><p class="muted">Courbe en chargement…</p></div>
+   <div class="s" style="margin-top:6px"><span style="color:${g!=null&&g<0?'#ef4444':'#22c55e'}">━</span> valeur de ta ${esc(nameOf(c))} · <span style="color:#a1a1aa">┄</span> ce que tu as investi</div>
+   <div class="two" style="margin-top:12px"><div class="tile"><small class="muted">Investi</small><div class="big">${eur(cost)}</div></div><div class="tile"><small class="muted">Valeur maintenant</small><div class="big">${v!=null?eur(v):'—'}</div></div></div>
+   <div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Ton prix moyen d’achat</small><div class="big" style="font-size:18px">${avg?eurP(avg):'—'}</div></div><div class="tile"><small class="muted">Prix actuel</small><div class="big" style="font-size:18px">${pr!=null?eurP(pr):'—'}</div></div></div>
+   <div class="s" style="margin-top:10px">Tu possèdes ${qtyF(q)} ${esc(c)} · ${buys.length} achat${buys.length>1?'s':''}${tx.length>buys.length?' · '+(tx.length-buys.length)+' vente(s)':''}</div>
+   <button data-coin="${esc(c)}" style="width:100%;margin-top:12px">Voir la fiche marché de ${esc(nameOf(c))}</button></section>
+  <section class="card"><h2>Mes opérations sur ${esc(nameOf(c))}</h2>${[...tx].reverse().map(x=>`<div class="row"><div><b class="${x.type==='achat'?'up':'down'}">${x.type==='achat'?'Achat':'Vente'}</b><div class="s">${esc(shortDT(x.ts))} · à ${eurP(x.price)}</div></div><div class="r"><b>${eur(x.eur)}</b></div></div>`).join('')}</section>`}
+async function drawPCoin(){const c=pDet,el=document.getElementById('pcchart');if(!el||!c||!S.paper)return;
+  try{const tx=S.paper.tx.filter(x=>x.coin===c);if(!tx.length)return;const first=Math.min(...tx.map(x=>x.ts)),age=Date.now()-first;
+    const iv=age<1.5*864e5?'15m':age<10*864e5?'1h':age<60*864e5?'4h':'1d',lim=Math.min(1440,Math.ceil(age/IV[iv])+2);
+    const pts=[];for(const [t,p] of await candles(c,iv,lim)){const end=t+IV[iv];if(end<first)continue;const st=pState(end),q=st.q[c]||0,cost=st.cost[c]||0;if(!q&&!cost)continue;pts.push([Math.min(end,Date.now()),q*p,cost])}
+    const s=pState(Date.now()),pr=pPrice(c);if(pr!=null&&(s.q[c]||s.cost[c]))pts.push([Date.now(),(s.q[c]||0)*pr,s.cost[c]||0]);
+    const e2=document.getElementById('pcchart');if(e2&&pDet===c)e2.innerHTML=pts.length>=2?chart(pts,180):'<p class="muted">La courbe apparaît après 15 minutes.</p>';
+  }catch(e){const e2=document.getElementById('pcchart');if(e2)e2.innerHTML='<p class="muted">Courbe indisponible (Bitvavo ne répond pas). Rien n’est inventé.</p>'}}
+
 function fictifMe(){
+  if(pDet&&S.paper&&fTab!=='robot')return pCoinView(pDet);
   if(!S.paper)return `<h1>Argent fictif</h1>
   <section class="card"><h2>Entraîne-toi sans risque</h2><p class="muted">Tu reçois un capital fictif. Tu achètes et vends la crypto que tu veux, au <b>vrai prix Bitvavo</b> du moment (frais 0,25 % comme en vrai). Tu vois ensuite si tu aurais gagné ou perdu. Aucun vrai argent n’est utilisé.</p>
   <form id="pstart" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"><label>Avec combien veux-tu commencer ? (€)<input name="cap" inputmode="decimal" value="200"></label><button class="main">Commencer avec cet argent fictif</button></form></section>`;
@@ -833,7 +858,7 @@ function fictifMe(){
     <button class="main" id="pgo">${pSide==='achat'?'Acheter':'Vendre'}</button></form>`}
   </section>
   <section class="card"><h2>Mes cryptos fictives</h2>${BR&&BR.open.length?BR.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(o.gain)}">${o.gain>0?'▲':o.gain<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(nameOf(o.coin))}</b> <span class="chg">🤖 Robot</span><div class="s">acheté ${eurP(o.px)} · payé ${eur(o.cost)} · stop ${eurP(o.stop)} · objectif ${eurP(o.tgt)}</div></div></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.val)}</b><br>${arrowPill(o.gain,o.gain/o.cost*100)}</div></div>`).join(''):''}${held.length?held.map(c=>{const pr=pPrice(c),v=pr?s.q[c]*pr:null,gg=v!=null?v-s.cost[c]:null,gp=gg!=null&&s.cost[c]>0?gg/s.cost[c]*100:null;
-    return `<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(gg)}">${gg>0?'▲':gg<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(nameOf(c))}</b> <span class="s">${esc(c)}</span><div class="s">${qtyF(s.q[c])} ${esc(c)} · payé ${eur(s.cost[c])}</div></div></div><div class="r"><b>${v!=null?eur(v):'—'}</b><div class="chg ${cls(gg)}">${gg==null?'—':sgn(gg)+' ('+pct(gp)+')'}</div></div></div>`}).join(''):(BR&&BR.open.length?'':'<p class="muted">Rien pour le moment. Choisis une crypto et un montant au-dessus.</p>')}</section>
+    return `<button data-pcoin="${esc(c)}" class="row" style="width:100%;color:inherit;text-align:left;font:inherit"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(gg)}">${gg>0?'▲':gg<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(nameOf(c))}</b> <span class="s">${esc(c)}</span><div class="s">${qtyF(s.q[c])} ${esc(c)} · payé ${eur(s.cost[c])}</div></div></div><div class="r"><b>${v!=null?eur(v):'—'}</b><div class="chg ${cls(gg)}">${gg==null?'—':sgn(gg)+' ('+pct(gp)+')'}</div></div></button>`}).join(''):(BR&&BR.open.length?'':'<p class="muted">Rien pour le moment. Choisis une crypto et un montant au-dessus.</p>')}</section>
   <section class="card"><h2>Historique</h2>${BR&&BR.ops.length?BR.ops.slice(0,10).map(o=>`<div class="row"><div><b class="${o.type==='achat'?'up':'down'}">${o.type==='achat'?'Achat':'Vente'}</b> ${esc(nameOf(o.coin))} <span class="chg">🤖 Robot</span><div class="s">${esc(shortDT(o.t))} · à ${eurP(o.price)} · ${esc(o.why)}</div></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.eur)}</b>${o.res!=null?'<br>'+arrowPill(o.res,o.res/(o.eur-o.res)*100):''}</div></div>`).join(''):''}${S.paper.tx.length?[...S.paper.tx].reverse().slice(0,30).map(x=>`<div class="row"><div><b class="${x.type==='achat'?'up':'down'}">${x.type==='achat'?'Achat':'Vente'}</b> ${esc(nameOf(x.coin))}<div class="s">${esc(shortDT(x.ts))} · ${qtyF(x.qty)} ${esc(x.coin)} à ${eurP(x.price)}</div></div><div class="r"><b>${eur(x.eur)}</b></div></div>`).join(''):(BR&&BR.ops.length?'':'<p class="muted">Aucune opération.</p>')}
    <button id="preset" style="width:100%;margin-top:12px">Recommencer à zéro</button></section>`;
 }
@@ -919,7 +944,8 @@ function render(){
   if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()});else if(mkSort==='int'&&market&&!histLoading&&Date.now()-histAt>=1800000)getHist().then(()=>{if(view==='marche'&&mkSort==='int'&&!coinSel)render()})}
   if(view==='reports'){if(repMode==='fictif')drawPReports();else drawReports();drawAuto()}
   if(view==='fictif'){const c=botCfg();if(c.on&&!botBusy&&(!botData||botData.key!==botKey(c)||Date.now()-botAt>300000))botLoad().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()})}
-  if(view==='fictif'&&fTab!=='robot'){if(S.paper){drawPChart();pPreview()}if(!market&&!marketLoading)getMarket().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()});if(!allPAt)getAllP().then(()=>{if(view==='fictif')render()})}
+  if(view==='fictif'&&fTab!=='robot'&&pDet)drawPCoin();
+  if(view==='fictif'&&fTab!=='robot'){if(S.paper&&!pDet){drawPChart();pPreview()}if(!market&&!marketLoading)getMarket().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()});if(!allPAt)getAllP().then(()=>{if(view==='fictif')render()})}
   if(view==='add'){const f=document.getElementById('f');f.elements.ts.value=localInput(Date.now());syncForm(f)}
 }
 function syncForm(f){
@@ -931,7 +957,7 @@ function syncForm(f){
 const navEl=document.getElementById('nav'),shade=document.getElementById('shade'),mb=document.getElementById('menubtn');
 function menu(open){navEl.classList.toggle('open',open);shade.classList.toggle('open',open);mb.setAttribute('aria-expanded',open)}
 mb.addEventListener('click',()=>menu(true));shade.addEventListener('click',()=>menu(false));document.getElementById('closebtn').addEventListener('click',()=>menu(false));
-const goView=v=>{view=v;coinSel=null;mkQ='';viewAnim=true;menu(false);render();scrollTo(0,0)};
+const goView=v=>{view=v;coinSel=null;pDet=null;mkQ='';viewAnim=true;menu(false);render();scrollTo(0,0)};
 for(const el of [document.getElementById('tabbar'),document.getElementById('setbtn')])el.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)goView(b.dataset.v)});
 navEl.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;coinSel=null;viewAnim=true;menu(false);render();scrollTo(0,0)});
 document.getElementById('app').addEventListener('click',e=>{
@@ -1469,6 +1495,8 @@ function howView(){
 document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ftab){fTab=b.dataset.ftab;botEdit=false;render();return}
+  if(b.dataset.pcoin){pDet=b.dataset.pcoin;viewAnim=true;render();scrollTo(0,0);return}
+  if(b.dataset.pback){pDet=null;viewAnim=true;render();scrollTo(0,0);return}
   if(b.dataset.bsub){botSub=b.dataset.bsub;render();return}
   if(b.dataset.btd){btDays=+b.dataset.btd;btErr='';render();return}
   if(b.id==='btgo'){btBusy=true;btErr='';render();(async()=>{try{const c0=botCfg();if(c0.all&&!market)await getMarket();const c=botCfg();btData={days:btDays,d:await botFetch(c.list,Date.now()-(btDays+230)*864e5)}}catch(er){btErr=er.message}btBusy=false;if(view==='fictif')render()})();return}
