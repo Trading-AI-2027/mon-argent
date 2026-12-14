@@ -38,7 +38,8 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .row .s{font-size:12px;color:var(--soft)}
 .row.coin{width:100%;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:0}.row.coin:active{border-color:#3f3f46}
 .why{list-style:none;padding:0;margin:10px 0 0}.why li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);line-height:1.45}.why li:first-child{border-top:0}.why i{font-style:normal;flex:none;width:18px;text-align:center}
-.verdict{font-size:24px;font-weight:800;margin:4px 0}.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:6px;color:var(--soft)}.r{text-align:right}
+.verdict{font-size:26px;font-weight:800;margin:4px 0}
+.pt{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;margin-top:8px;font-weight:600}.pt.up{background:rgba(34,197,94,.12);color:var(--up)}.pt.down{background:rgba(239,68,68,.12);color:var(--down)}.pt b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px}.pt.up b{background:var(--up);color:#000}.pt.down b{background:var(--down);color:#000}.pt span{color:var(--ink)}.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:6px;color:var(--soft)}.r{text-align:right}
 .box{display:flex;flex-direction:column;gap:8px;font-size:14px}
 .bar{height:10px;background:var(--card2);border-radius:5px;overflow:hidden}.bar i{display:block;height:10px;background:var(--down);border-radius:5px}
 .legend{display:flex;flex-direction:column;gap:6px;font-size:14px}
@@ -390,48 +391,39 @@ function analyse(c,d){
   const rets=[];for(let i=Math.max(1,n-30);i<n;i++)rets.push(cl[i]/cl[i-1]-1);
   const vol=rets.length>=10?Math.sqrt(rets.reduce((a,r)=>a+r*r,0)/rets.length)*100:null;
   const hi90=Math.max(...cl.slice(-90)),dd=(last-hi90)/hi90*100;
-  const W=[];let sc=0;const add=(k,t)=>W.push([k,t]);
+  const P=[],N=[];let sc=0;const vf=v=>v.toFixed(1).replace('.',',');
+  if(MEME.has(c))N.push('Memecoin : interdit par tes règles');
   if(m50&&m200){
-    if(last>m50&&m50>m200){sc+=2;add('up','Tendance de fond à la hausse : le prix est au-dessus de sa moyenne des 50 derniers jours, qui est elle-même au-dessus de celle des 200 jours.')}
-    else if(last<m50&&m50<m200){sc-=2;add('down','Tendance de fond à la baisse : le prix est sous sa moyenne des 50 jours, qui est elle-même sous celle des 200 jours. Acheter pendant une baisse, c’est souvent acheter trop tôt.')}
-    else add('mid','Tendance mélangée : le prix et ses moyennes des 50 et 200 jours ne vont pas dans le même sens. Le marché hésite.');
+    if(last>m50&&m50>m200){sc+=2;P.push('Tendance à la hausse')}
+    else if(last<m50&&m50<m200){sc-=2;N.push('Tendance à la baisse')}
+    else N.push('Tendance pas claire');
   }else if(m50){
-    sc-=1;add('mid',`Seulement ${n} jours d’historique sur Bitvavo : crypto récente, donc plus risquée.`);
-    if(last>m50){sc+=1;add('up','Au-dessus de sa moyenne des 50 jours : le court terme est positif.')}else{sc-=1;add('down','Sous sa moyenne des 50 jours : le court terme est négatif.')}
-  }else{sc-=2;add('down',`Seulement ${n} jours d’historique : trop récent pour juger sérieusement.`)}
-  if((m50&&last>m50*1.25)||(c30!=null&&c30>50)){sc-=1;add('down',`Déjà très monté${c30!=null?' ('+pct(c30)+' en 30 jours)':''} : risque d’acheter au plus haut juste avant une correction.`)}
-  if(vol!=null){
-    if(vol>6){sc-=1;add('down',`Très agité : en moyenne ±${vol.toFixed(1).replace('.',',')} % par jour. Un stop entre −3 et −6 % risque d’être touché en une seule journée.`)}
-    else if(vol<3.5)add('up',`Mouvements plutôt calmes (±${vol.toFixed(1).replace('.',',')} % par jour en moyenne) : compatible avec un stop entre −3 et −6 %.`);
-    else add('mid',`Mouvements moyens (±${vol.toFixed(1).replace('.',',')} % par jour) : un stop à −3 % peut sauter vite, vise plutôt −5 à −6 %.`);
-  }
-  if(o){
-    if(o.vq<200000){sc-=1;add('down',`Peu échangée (${Math.round(o.vq).toLocaleString('fr-BE')} € en 24 h) : le prix bouge plus facilement et l’écart entre achat et vente est plus grand.`)}
-    else if(o.vq>5e6)add('up',`Très échangée (${(o.vq/1e6).toLocaleString('fr-BE',{maximumFractionDigits:1})} millions d’€ en 24 h) : facile d’acheter et de vendre au bon prix.`);
-  }
-  if(dd<-30)add('mid',`Elle est à ${pct(dd)} de son plus haut des 90 derniers jours. Une grosse chute n’est pas une promo : elle peut continuer.`);
-  if(c==='BTC'||c==='ETH')add('mid','Fait partie de ta poche achat régulier (60 %). Pour cette poche, tu achètes un peu à date fixe : le bon moment compte moins.');
+    sc-=1;N.push('Crypto récente');
+    if(last>m50){sc+=1;P.push('Monte depuis quelques semaines')}else{sc-=1;N.push('Baisse depuis quelques semaines')}
+  }else{sc-=2;N.push('Trop récente pour juger')}
+  if((m50&&last>m50*1.25)||(c30!=null&&c30>50)){sc-=1;N.push('Déjà beaucoup montée'+(c30!=null?' ('+pct(c30)+' en 30 j)':''))}
+  if(vol!=null){if(vol>6){sc-=1;N.push(`Très agitée (±${vf(vol)} % par jour)`)}else if(vol<3.5)P.push('Prix plutôt calme')}
+  if(o){if(o.vq<200000){sc-=1;N.push('Peu échangée')}else if(o.vq>5e6)P.push('Très échangée')}
+  if(dd<-30)N.push(`${pct(dd)} depuis son plus haut (90 j)`);
+  if(c==='BTC'||c==='ETH')P.push('Dans ton plan d’achat régulier');
   let v;
-  if(MEME.has(c))v=['down','Exclu par tes règles','C’est un memecoin. Tes règles les interdisent, peu importe le graphique.'];
-  else if(sc>=2)v=['up','Plutôt bon signal','Les chiffres sont plutôt favorables. Ça ne garantit rien : vérifie et respecte ton stop.'];
-  else if(sc<=-2)v=['down','Plutôt mauvais signal','Les chiffres sont plutôt défavorables en ce moment. Mieux vaut attendre.'];
-  else v=['mid','À vérifier','Les signaux sont mélangés. « Aucun trade aujourd’hui » est souvent le bon choix.'];
-  const ic={up:'<i class="up">▲</i>',down:'<i class="down">▼</i>',mid:'<i class="muted">•</i>'};
-  const cap=S.settings.capital||0;let size='';
-  if(cap>0&&!MEME.has(c)){const risk=cap*0.01,maxS=Math.min(risk/(0.05+2*FEE),cap*0.15/3);size=`<li>${ic.mid}<span>Taille maximum pour un trade avec un stop à −5 % : <b>${eur(maxS)}</b> (1 % de risque sur ${eur(cap)}, frais compris, et au plus un tiers de ta poche trading).</span></li>`}
-  const g=chg(90),pts=d.slice(-90).map(x=>[x[0],x[1],null]);
-  const row=(l,val)=>`<div class="tile"><small class="muted">${l}</small><div class="big ${cls(val)}">${val==null?'—':pct(val)}</div></div>`;
-  return `<section class="card"><small class="muted">Avis automatique</small>
-   <div class="verdict ${v[0]==='mid'?'':v[0]}">${v[1]}</div><div class="muted">${v[2]}</div>
-   <h2 style="margin-top:16px">Pourquoi</h2><ul class="why">${W.map(([k,t])=>`<li>${ic[k]}<span>${t}</span></li>`).join('')}</ul></section>
-  <section class="card"><h2>90 derniers jours</h2>${chart(pts,150)}
-   <div class="two" style="margin-top:12px">${row('7 jours',chg(7))}${row('30 jours',c30)}</div>
-   <div class="two" style="margin-top:8px">${row('90 jours',g)}${row('Depuis le plus haut 90 j',dd)}</div></section>
-  ${MEME.has(c)?'':`<section class="card"><h2>Si tu veux trader</h2><ul class="why">
-   <li>${ic.mid}<span>Stop obligatoire entre −3 et −6 %. Exemple à −5 % : <b>${eurP(last*0.95)}</b>.</span></li>
-   <li>${ic.mid}<span>Objectif au moins 2 fois le risque. Exemple à +10 % : <b>${eurP(last*1.10)}</b>.</span></li>
-   ${size}<li>${ic.mid}<span>3 positions maximum, pas d’effet de levier, et d’abord en argent fictif.</span></li></ul></section>`}
-  <p class="muted" style="margin:4px 6px 0">Cet avis est calculé automatiquement à partir des vrais prix Bitvavo, avec des règles fixes (tendance, hausse récente, agitation, volume). Ce n’est pas un conseil financier : personne ne peut prédire le prix et aucun gain n’est garanti.</p>`;
+  if(MEME.has(c))v=['down','Exclu par tes règles'];
+  else if(sc>=2)v=['up','Plutôt bon signal'];
+  else if(sc<=-2)v=['down','Plutôt mauvais signal'];
+  else v=['mid','À vérifier'];
+  const bg={up:'rgba(34,197,94,.14)',down:'rgba(239,68,68,.14)',mid:'#1c1c20'}[v[0]],bd={up:'#22c55e',down:'#ef4444',mid:'#3f3f46'}[v[0]];
+  const ic={up:'↗',down:'↘',mid:'•'}[v[0]];
+  const pts=d.slice(-90).map(x=>[x[0],x[1],null]);
+  const tile=(l,val)=>`<div class="tile" style="text-align:center"><small class="muted">${l}</small><div class="big ${cls(val)}" style="font-size:17px">${val==null?'—':pct(val)}</div></div>`;
+  const list=(a,k)=>a.length?a.map(t=>`<div class="pt ${k}"><b>${k==='up'?'✓':'✕'}</b><span>${t}</span></div>`).join(''):`<div class="muted" style="padding:6px 2px">Rien de notable</div>`;
+  return `<section class="card" style="background:${bg};border-color:${bd};text-align:center;padding:20px 16px">
+    <div class="verdict ${v[0]==='mid'?'':v[0]}" style="margin:0">${ic} ${v[1]}</div></section>
+  <section class="card"><h2>90 derniers jours</h2>${chart(pts,170)}
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">${tile('7 jours',chg(7))}${tile('30 jours',c30)}${tile('90 jours',chg(90))}</div></section>
+  <section class="card"><h2 class="up">Points positifs</h2>${list(P,'up')}</section>
+  <section class="card"><h2 class="down">Points négatifs</h2>${list(N,'down')}</section>
+  ${MEME.has(c)?'':`<section class="card" style="display:flex;gap:8px"><div class="tile" style="flex:1;text-align:center"><small class="muted">Stop −5 %</small><div class="big down" style="font-size:17px">${eurP(last*0.95)}</div></div><div class="tile" style="flex:1;text-align:center"><small class="muted">Objectif +10 %</small><div class="big up" style="font-size:17px">${eurP(last*1.10)}</div></div></section>`}
+  <p class="muted" style="margin:4px 6px 0;font-size:12px;text-align:center">Calcul automatique sur les vrais prix Bitvavo. Pas un conseil, aucun gain garanti.</p>`;
 }
 
 // ---------- rendu et événements ----------
@@ -506,7 +498,7 @@ document.getElementById('app').addEventListener('submit',e=>{
 function alertBox(t){const f=document.getElementById('f');let w=document.getElementById('ferr');if(!w){w=document.createElement('div');w.id='ferr';w.className='warn no';f.prepend(w)}w.textContent=t;w.scrollIntoView({block:'center'})}
 
 // ---------- mises à jour ----------
-const APP_VERSION='4';
+const APP_VERSION='5';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&j.version&&String(j.version)!==APP_VERSION&&!document.getElementById('upd')){
