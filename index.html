@@ -245,7 +245,7 @@ async function buildReports(){
 let repCache=null, repMore=false;
 function reports(){
   const now=new Date();
-  return `${banner()}<h1>Rapports</h1><div class="muted" style="margin:0 4px">Un rapport chaque soir à 20 h, avec les prix Bitvavo de 20 h. Il est calculé quand tu ouvres l'appli, donc il est juste même si tu l'ouvres le lendemain. Les 60 derniers jours sont disponibles.</div><div id="reps" style="display:flex;flex-direction:column;gap:12px"><p class="muted">Calcul des rapports…</p></div>`;
+  return `${banner()}<h1>Rapports</h1><div class="muted" style="margin:0 4px">Un rapport chaque soir à 20 h, avec les prix Bitvavo de 20 h. Il est calculé quand tu ouvres l'appli, donc il est juste même si tu l'ouvres le lendemain. Les 60 derniers jours sont disponibles.</div><section class="card" id="autorep"><h2>Rapport du marché (20 h, automatique)</h2><p class="muted">Chargement…</p></section><div id="reps" style="display:flex;flex-direction:column;gap:12px"><p class="muted">Calcul des rapports…</p></div>`;
 }
 function reportText(r){
   return `Rapport du ${longDay(r.end)} à 20 h\n\nGagné ou perdu aujourd'hui : ${sgn(r.dayGain)}\nArgent investi : ${eur(r.s.inv)}\nValeur à 20 h : ${eur(r.s.val)}\nGain ou perte total : ${sgn(r.s.gain)} (${pct(r.s.gp)})\nRésultat du trading : ${sgn(r.s.trRes)} (arrêt à −15 €)\nPositions ouvertes : ${r.s.open} sur 3\nTrades du jour : ${r.dayTx.length||'aucun'}\n\nPrix utilisés : Bitvavo, bougie horaire de 20 h.`;
@@ -426,6 +426,29 @@ function analyse(c,d){
   <p class="muted" style="margin:4px 6px 0;font-size:12px;text-align:center">Calcul automatique sur les vrais prix Bitvavo. Pas un conseil, aucun gain garanti.</p>`;
 }
 
+
+// ---------- rapport du marché automatique (créé chaque soir par GitHub) ----------
+const RAW='https://raw.githubusercontent.com/Trading-AI-2027/mon-argent/main/rapports/';
+let autoIdx=null,autoDay=null,autoCache={};
+async function drawAuto(){
+  const el=document.getElementById('autorep');if(!el)return;
+  try{
+    if(!autoIdx){const r=await fetch(RAW+'index.json',{cache:'no-store'});if(r.status===404){autoIdx=[]}else{if(!r.ok)throw new Error('HTTP '+r.status);autoIdx=await r.json()}}
+    if(!autoIdx.length){el.innerHTML='<h2>Rapport du marché (20 h, automatique)</h2><p class="muted">Le premier rapport arrive ce soir vers 20 h.</p>';return}
+    const d=autoDay||autoIdx[0];
+    if(!autoCache[d]){const r=await fetch(RAW+d+'.json',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);autoCache[d]=await r.json()}
+    const R=autoCache[d],el2=document.getElementById('autorep');if(!el2)return;
+    const ln=x=>x?`<div class="row"><div><b>${x===R.btc?'Bitcoin':'Ethereum'}</b><div class="s">${esc(x.v)}</div></div><div class="r"><b>${eurP(x.p)}</b><div class="s ${cls(x.ch)}">${pct(x.ch)} 24 h</div></div></div>`:'';
+    el2.innerHTML=`<h2>Rapport du marché (20 h, automatique)</h2>
+     <div class="muted">${esc(longDay(new Date(R.at).getTime()))} · prix Bitvavo</div>
+     ${ln(R.btc)}${ln(R.eth)}
+     <div class="two" style="margin-top:8px"><div class="tile" style="text-align:center"><small class="muted">En hausse</small><div class="big up">${R.ups}</div></div><div class="tile" style="text-align:center"><small class="muted">En baisse</small><div class="big down">${R.downs}</div></div></div>
+     ${R.best&&R.worst?`<div class="muted" style="margin-top:10px">Plus forte hausse : <b class="up">${esc(R.best.c)} ${pct(R.best.ch)}</b> · plus forte baisse : <b class="down">${esc(R.worst.c)} ${pct(R.worst.ch)}</b></div>`:''}
+     <div class="box" style="margin-top:10px">${esc(R.conseil)}</div>
+     ${autoIdx.length>1?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">${autoIdx.slice(0,7).map(x=>`<button data-autoday="${esc(x)}" class="${x===d?'sel':''}" style="min-height:32px;padding:0 10px;font-size:13px">${esc(x.slice(8,10)+'/'+x.slice(5,7))}</button>`).join('')}</div>`:''}`;
+  }catch(e){const el3=document.getElementById('autorep');if(el3)el3.innerHTML='<h2>Rapport du marché (20 h, automatique)</h2><p class="muted">Indisponible pour le moment ('+esc(e.message)+').</p>'}
+}
+
 // ---------- rendu et événements ----------
 let confirmWipe=false;
 function render(){
@@ -435,7 +458,7 @@ function render(){
   msg='';
   if(view==='home')drawChart();
   if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()})}
-  if(view==='reports')drawReports();
+  if(view==='reports'){drawReports();drawAuto()}
   if(view==='add'){const f=document.getElementById('f');f.elements.ts.value=localInput(Date.now());syncForm(f)}
 }
 function syncForm(f){
@@ -454,6 +477,7 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.dataset.coin){coinSel=b.dataset.coin;view='marche';render();scrollTo(0,0);if(!market)getMarket().then(()=>{if(view==='marche')render()});return}
   if(b.dataset.back){coinSel=null;render();scrollTo(0,0);return}
   if(b.dataset.sort){mkSort=b.dataset.sort;render();return}
+  if(b.dataset.autoday){autoDay=b.dataset.autoday;drawAuto();return}
   if(b.id==='tomarket'){view='marche';coinSel=null;render();scrollTo(0,0);return}
   if(b.dataset.t){const f=document.getElementById('f');f.elements.type.value=b.dataset.t;for(const x of f.querySelectorAll('[data-t]'))x.classList.toggle('sel',x===b);syncForm(f);return}
   if(b.dataset.del){if(b.dataset.sure){S.tx=S.tx.filter(x=>x.id!==b.dataset.del);save();msg='Transaction supprimée.';render()}else{b.dataset.sure='1';b.textContent='Sûr ? Appuie encore'}return}
@@ -498,7 +522,7 @@ document.getElementById('app').addEventListener('submit',e=>{
 function alertBox(t){const f=document.getElementById('f');let w=document.getElementById('ferr');if(!w){w=document.createElement('div');w.id='ferr';w.className='warn no';f.prepend(w)}w.textContent=t;w.scrollIntoView({block:'center'})}
 
 // ---------- mises à jour ----------
-const APP_VERSION='8';
+const APP_VERSION='9';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&j.version&&String(j.version)!==APP_VERSION&&!document.getElementById('upd')){
