@@ -84,12 +84,31 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 .del{min-height:34px;font-size:13px;padding:0 12px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--up);display:inline-block;margin-right:6px;box-shadow:0 0 8px var(--up)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- grand écran (PC) : toute la largeur, cartes sur 2 colonnes ---------- */
+@media(min-width:1100px){
+ main{max-width:1280px;padding:40px 32px 60px;display:block;columns:2;column-gap:20px}
+ main>*{break-inside:avoid;margin:0 0 20px;column-span:all}
+ main>section.card,main>form.card{column-span:none;display:flow-root}
+ main>section.card.wide{column-span:all;display:flex}
+ main>section.card.form,main>form.card.form{display:flex}
+ #reps{display:block!important;columns:2;column-gap:20px}
+ #reps>*{break-inside:avoid;margin:0 0 20px}
+ #reps>:not(section){column-span:all}
+ .huge{font-size:48px}
+ #maj>div{transform:scale(1.45)}
+ main>section.card:has(#mklist){column-span:all}
+ #mklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}
+ #mklist>:not(.row){grid-column:1/-1}
+ .card{padding:20px;transition:border-color .2s ease}.card:hover{border-color:#2f2f36}
+ .row.coin:hover,button:hover{border-color:#3f3f46}
+}
 </style>
 </head>
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='28';
+window.__APPV='29';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -264,7 +283,7 @@ function home(){
   const used=Math.min(100,Math.max(0,-s.trRes/15*100));
   const g=s.gain>=0?'up':'down', arrow=s.gain>=0?'↗':'↘';
   return `${banner()}
-  ${!ghOn()?'<section class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1" class="muted">Connecte-toi à ton compte pour retrouver tes données sur tous tes appareils.</div><button id="gologin" class="main" style="min-height:40px">Se connecter</button></section>':''}
+  ${!ghOn()?'<section class="card wide" style="display:flex;align-items:center;gap:12px"><div style="flex:1" class="muted">Connecte-toi à ton compte pour retrouver tes données sur tous tes appareils.</div><button id="gologin" class="main" style="min-height:40px">Se connecter</button></section>':''}
   <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Mon argent</h1><span class="muted"><span class="dot" style="${priceErr?'background:#ef4444;box-shadow:none':''}"></span>${priceAt?'Bitvavo '+new Date(priceAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'Chargement…'}</span></div>
   ${priceErr?`<div class="stop">${esc(priceErr)}</div>`:''}
   ${stopped()?`<div class="stop"><b>Trading arrêté.</b> Ton trading a perdu ${eur(-s.trRes)} (limite 15 €). Pas de nouveau trade.<br><button class="main" style="margin-top:10px" id="stopmail">Préparer l'e-mail du rapport</button></div>`:''}
