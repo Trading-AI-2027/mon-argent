@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='45';
+window.__APPV='46';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -572,6 +572,7 @@ function fiche(){
    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${p?eurP(p):'—'}</span>${o&&o.ch!=null?`<span class="pill ${o.ch>=0?'up':'down'}">${o.ch>=0?'↗':'↘'} ${pct(o.ch)} 24 h</span>`:''}</div>
    <div class="muted">Prix Bitvavo de ${marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'—'}</div></section>
   <div id="fiche">${ficheHtml[c]||'<section class="card"><p class="muted">Analyse en cours…</p></section>'}</div>
+  ${tmCard(c)}
   ${actusCard(c)}
   <section class="card"><h2>🔔 Alerte de prix</h2>
    <form id="paf" style="display:flex;flex-direction:column;gap:10px"><input type="hidden" name="coin" value="${esc(c)}">
@@ -582,6 +583,31 @@ function fiche(){
    ${pa.length?pa.map(a=>`<div class="row"><div><b>${a.dir==='down'?'Sous':'Au-dessus de'} ${eurP(a.price)}</b><div class="s">${a.on===false?'Déclenchée le '+esc(shortDT(a.hit||Date.now())):'Active'}</div></div><button data-padel="${esc(a.id)}" style="min-height:36px">Supprimer</button></div>`).join(''):''}
    <div class="muted" style="font-size:12px;margin-top:8px">Dans l’appli : vérifiée toutes les 20 s quand elle est ouverte. Sur ton téléphone : vérifiée chaque heure (installation unique dans Réglages).</div></section>`;
 }
+// ---------- machine à remonter le temps : 10 000 scénarios tirés des 90 derniers jours de la crypto ----------
+const TM={};
+function tmCard(c){const r=TM[c];
+  const body=!r?`<p class="muted" style="margin:0">Si tu achetais ${esc(nameOf(c))} maintenant, avec un stop et un objectif à 2 fois le risque : qu’est-ce qui arriverait en premier ? Je rejoue 10 000 fois les 30 prochains jours en piochant au hasard dans les vraies journées des 90 derniers jours.</p><button id="tmgo" data-tm="${esc(c)}" class="main" style="width:100%;margin-top:10px">Simuler 10 000 scénarios</button>`
+   :r.err?`<p class="down">${esc(r.err)}</p>`:r.busy?'<p class="muted">Calcul…</p>':`
+   <div class="muted" style="font-size:13px">Achat à ${eurP(r.px)} · stop ${eurP(r.stop)} (−${String(r.stopPct.toFixed(1)).replace('.',',')} %) · objectif ${eurP(r.tgt)} (+${String((r.stopPct*2).toFixed(1)).replace('.',',')} %)</div>
+   <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;margin:10px 0 8px"><div style="width:${r.win}%;background:#22c55e"></div><div style="width:${r.none}%;background:#52525b"></div><div style="width:${r.loss}%;background:#ef4444"></div></div>
+   <div class="two"><div class="tile"><small class="muted">Objectif d’abord</small><div class="big up">${Math.round(r.win)} %</div><div class="s">en ${r.dWin} jours en médiane</div></div><div class="tile"><small class="muted">Stop d’abord</small><div class="big down">${Math.round(r.loss)} %</div><div class="s">en ${r.dLoss} jours en médiane</div></div></div>
+   <div class="muted" style="margin-top:8px">Ni l’un ni l’autre en 30 jours : ${Math.round(r.none)} %. Gain moyen attendu par achat : <b class="${r.ev>=0?'up':'down'}">${r.ev>=0?'+':''}${String(r.ev.toFixed(2)).replace('.',',')} R</b> (1 R = ce que tu risques).</div>
+   <div class="muted" style="font-size:12px;margin-top:8px">${r.win>r.loss*1.15?'Plutôt favorable sur ses 90 derniers jours.':r.loss>r.win*1.15?'Plutôt défavorable sur ses 90 derniers jours.':'Proche d’un pile ou face.'} Attention : ce calcul suppose que les 30 prochains jours ressemblent aux 90 derniers. Si la crypto a beaucoup monté récemment, il est optimiste. Ce n’est pas une prévision.</div>
+   <button id="tmgo" data-tm="${esc(c)}" style="width:100%;margin-top:10px">Recalculer</button>`;
+  return `<section class="card"><h2>🎲 Machine à remonter le temps</h2>${body}</section>`}
+async function tmRun(c){TM[c]={busy:true};render();
+  try{const d=await ohlc(c);if(d.length<40)throw new Error('Pas assez d’historique pour cette crypto.');
+    const days=[];for(let i=1;i<d.length;i++){const p=d[i-1][4];days.push([d[i][2]/p,d[i][3]/p,d[i][4]/p])}
+    let tr=0;for(let i=d.length-14;i<d.length;i++){const p=d[i-1][4];tr+=Math.max(d[i][2]-d[i][3],Math.abs(d[i][2]-p),Math.abs(d[i][3]-p))}
+    const px=pPrice(c)||d[d.length-1][4],stopPct=Math.min(15,Math.max(3,2*(tr/14)/px*100)),stop=px*(1-stopPct/100),tgt=px*(1+2*stopPct/100);
+    let w=0,l=0,dw=[],dl=[];const N=10000;
+    for(let k=0;k<N;k++){let p=px,res=0;for(let j=1;j<=30;j++){const x=days[Math.floor(Math.random()*days.length)];const lo=p*x[1],hi=p*x[0];
+      if(lo<=stop){l++;dl.push(j);res=1;break}if(hi>=tgt){w++;dw.push(j);res=1;break}p=p*x[2]}}
+    const med=a=>a.length?a.sort((x,y)=>x-y)[Math.floor(a.length/2)]:'—';
+    TM[c]={px,stop,tgt,stopPct,win:w/N*100,loss:l/N*100,none:(N-w-l)/N*100,dWin:med(dw),dLoss:med(dl),ev:(2*w-l)/N};
+  }catch(e){TM[c]={err:e.message}}
+  if(view==='marche')render()}
+document.getElementById('app').addEventListener('click',e=>{const b=e.target.closest('#tmgo');if(b)tmRun(b.dataset.tm)});
 // bougies : ouverture, plus haut, plus bas, clôture (vrais prix journaliers Bitvavo)
 const ohlcCache={};
 async function ohlc(c){const k=c,o=ohlcCache[k];if(o&&Date.now()-o.at<120000)return o.d;
@@ -1287,6 +1313,7 @@ function robotView(){
    <div style="margin-top:12px">${curveChart(R.curve,c.cap)}</div>
    <div class="muted" style="font-size:12px;margin-top:8px">Depuis le ${esc(shortDT(c.start))} · ${c.all?'surveille '+Object.keys(botData.d).length+' cryptos':'surveille '+c.list.map(nameOf).join(', ')} · ${c.profile==='audacieux'?'profil Audacieux (2 % par achat, 5 positions, suit les actus)':c.profile==='dynamique'?'profil Dynamique (2 % par achat, 5 positions)':'risque '+String(c.riskPct).replace('.',',')+' % par achat'} · ${stopTxt(c)}.</div>
   </section>
+  ${profCompare(c)}
   ${weatherCard(sc)}
   <section class="card"><h2 style="margin:0 0 4px">Ses positions</h2>${R.open.length?R.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px">${icon(o.coin)}<div><b>${esc(nameOf(o.coin))}</b><div class="s">acheté ${eurP(o.px)} · stop ${eurP(o.stop)}${o.stop>=o.px?' (gain protégé)':''}${o.tgt?' · objectif '+eurP(o.tgt):''}</div></div></div><div style="text-align:right"><b>${eur(o.val)}</b><br>${arrowPill(o.gain,o.gain/o.cost*100)}</div></div>`).join(''):'<p class="muted">Aucune position ouverte. Il attend un signal.</p>'}</section>
   <section class="card"><h2 style="margin:0 0 4px">Ses achats et ventes</h2>${R.ops.length?R.ops.slice(0,40).map(o=>`<div class="row"><div><b class="${o.type==='achat'?'up':'down'}">${o.type==='achat'?'▲ Achat':'▼ Vente'}</b> ${esc(nameOf(o.coin))}<div class="s">${esc(shortDT(o.t))} · ${eurP(o.price)} · ${esc(o.why)}</div></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.eur)}</b>${o.res!=null?'<br>'+arrowPill(o.res,o.res/(o.eur-o.res)*100):''}</div></div>`).join(''):'<p class="muted">Pas encore d’opération : aucun signal pour le moment. C’est normal, il est patient : en moyenne 2 à 3 achats par mois.</p>'}
@@ -1302,6 +1329,12 @@ function botDivergence(R){
   if(st>BOT_EXP.streak95)alerts.push(`${st} pertes d’affilée : plus que ce qui arrive 95 fois sur 100 dans le test (${BOT_EXP.streak95}).`);
   if(n>=20&&avgR<0)alerts.push(`Après ${n} ventes, il perd en moyenne (${f2(avgR)} R par vente) alors que le test gagnait ${f2(BOT_EXP.avgR)} R.`);
   return {n,avgR,win,dd:S2.mdd,streak:st,maxStreak:ms,alerts}}
+function profCompare(c){
+  const P=[['prudent','Prudent'],['dynamique','Dynamique'],['audacieux','Audacieux']],mine=c.profile||'prudent';
+  const rows=P.map(([k,n])=>{const R=k===mine?botRun():BotEngine.run(botData.d,{start:Math.floor(c.start/864e5)*864e5,now:Date.now(),cfg:BotEngine.profileCfg(Object.assign({},c,{profile:k})),live:botLive(botData.d),pauses:c.pauses||[],news:actus?actus.items:[]});if(!R)return '';
+    const g=R.val-c.cap,sells=R.trades.length,w=R.trades.filter(t=>t.res>0).length;
+    return `<div class="row"><div><b>${n}</b>${k===mine?' <span class="muted">(le tien)</span>':''}<div class="s">${R.ops.filter(o=>o.type==='achat'&&o.t>=c.start-864e5).length} achat(s) · ${sells?w+' vente(s) gagnante(s) sur '+sells:'aucune vente'} · ${R.open.length} position(s)</div></div><div style="flex:none">${arrowPill(g,g/c.cap*100)}</div></div>`}).join('');
+  return `<section class="card"><h2 style="margin:0 0 4px">Les 3 profils côte à côte</h2><div class="muted" style="font-size:13px">Même argent (${eur(c.cap)}), mêmes prix, depuis le même jour. Seul le tien envoie des notifications.</div>${rows}<div class="muted" style="font-size:12px;margin-top:8px">Pour changer de profil : « Changer les réglages » en bas. Sur quelques semaines, le hasard compte beaucoup.</div></section>`}
 function realView(c){
   if(!c.on)return '<section class="card"><p class="muted">Lance d’abord le robot.</p></section>';
   const R=botRun();if(!R)return '<section class="card"><p class="muted">Calcul en cours…</p></section>';
