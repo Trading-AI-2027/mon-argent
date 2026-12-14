@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='41';
+window.__APPV='42';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1320,6 +1320,10 @@ function backtestView(){
   return `<section class="card"><h2 style="margin:0 0 6px">Rejouer le robot sur le passé</h2>
    <div class="tabs">${per.map(([d,t])=>`<button class="${btDays===d?'sel':''}" data-btd="${d}">${t}</button>`).join('')}</div>
    <div style="margin-top:12px">${res||'<button id="btgo" class="main" style="width:100%">Lancer le test</button>'}</div></section>
+  <section class="card"><h2 style="margin:0 0 6px">Avec 200 €, combien par semaine ?</h2><div class="muted" style="font-size:13px">Grand test, 339 semaines (juin 2020 → nov. 2026), 200 € au départ de chaque semaine.</div>
+   <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px"><tr class="muted" style="font-size:12px"><td style="text-align:left">Résultat de la semaine</td><td style="text-align:right">Semaines</td><td style="text-align:right">Fréquence</td></tr>
+   ${[['Perte de plus de 10 €',4,'1 %','down'],['Perte de 5 à 10 €',16,'5 %','down'],['Perte de 1 à 5 €',39,'12 %','down'],['Entre −1 € et +1 €',211,'62 %',''],['Gain de 1 à 5 €',32,'9 %','up'],['Gain de 5 à 10 €',16,'5 %','up'],['Gain de 10 à 20 €',16,'5 %','up'],['Gain de plus de 20 €',5,'1,5 %','up']].map(([a,b,c,k])=>`<tr><td style="padding:5px 0" class="${k}">${a}</td><td style="text-align:right">${b}</td><td style="text-align:right">${c}</td></tr>`).join('')}</table>
+   <div class="muted" style="font-size:12px;margin-top:8px">Moyenne +0,91 € par semaine. Meilleure semaine +39 €, pire −19 €. Plus d’une semaine sur deux, il ne fait rien (météo mauvaise). Le passé ne garantit rien.</div></section>
   <section class="card"><h2 style="margin:0 0 6px">Mon grand test : juin 2020 → novembre 2026</h2>
    <div class="muted" style="font-size:13px">20 grandes cryptos, bougies de Binance (en dollars), 200 € au départ, frais 0,25 % + glissement 0,05 %.</div>
    <table style="width:100%;border-collapse:collapse;font-size:14px;text-align:right;margin-top:8px">
