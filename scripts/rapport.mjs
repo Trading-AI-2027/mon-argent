@@ -17,7 +17,7 @@ const file = `rapports/${day}.json`;
 
 // GitHub lance le travail à 18 h et 19 h UTC : on ne garde que celui qui tombe vers 20 h à Bruxelles (hiver comme été).
 if (!FORCE && (hour < 20 || hour > 22)) { console.log(`Il est ${hour} h à Bruxelles : pas encore l'heure.`); process.exit(0); }
-if (!FORCE && fs.existsSync(file)) { console.log('Rapport déjà fait aujourd’hui.'); process.exit(0); }
+if (!FORCE && fs.existsSync(file) && !JSON.parse(fs.readFileSync(file, 'utf8')).test) { console.log('Rapport déjà fait aujourd’hui.'); process.exit(0); }
 
 const get = async (path) => {
   for (let i = 0; i < 3; i++) {
@@ -87,7 +87,7 @@ const conseil = good.length
   : 'Aucun signal clairement bon ce soir. « Aucun trade aujourd’hui » est un bon choix.';
 
 const report = {
-  date: day, at: now.toISOString(), source: 'Bitvavo',
+  date: day, at: now.toISOString(), source: 'Bitvavo', test: FORCE && hour < 20,
   btc: btc && { p: btc.p, ch: btc.ch, v: btc.v, c7: btc.c7, c30: btc.c30 },
   eth: eth && { p: eth.p, ch: eth.ch, v: eth.v, c7: eth.c7, c30: eth.c30 },
   ups, downs, best: best && { c: best.c, n: best.n, ch: best.ch }, worst: worst && { c: worst.c, n: worst.n, ch: worst.ch },
