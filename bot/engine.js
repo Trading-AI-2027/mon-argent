@@ -1,0 +1,219 @@
+/*
+ * Moteur du robot « Vague » (simulation uniquement, aucun ordre réel).
+ * Même code dans l'appli (navigateur), dans le service d'alertes (GitHub Actions) et dans les backtests (Node).
+ *
+ * Stratégie : suivi de tendance + rotation vers les cryptos les plus fortes, au comptant, sans levier.
+ *  1. Météo du marché : on n'achète que si le Bitcoin est au-dessus de sa moyenne sur 30 jours.
+ *  2. Tendance de la crypto : prix au-dessus de sa moyenne 20 jours, et moyenne courte au-dessus de la longue.
+ *  3. Déclencheur : clôture au-dessus du plus haut des N dernières bougies (cassure).
+ *  4. Classement : parmi les candidates, on prend celles qui ont le plus monté sur 7 jours.
+ *  5. Taille : on risque 1 % du capital par position (stop entre 3 et 6 %), 3 positions maximum.
+ *  6. Sortie : stop initial (2 × ATR, borné 3–6 %), stop à prix d'achat dès +1R, puis stop suiveur (ATR),
+ *     sortie si rien ne bouge, objectif optionnel. Pause si la perte du mois dépasse la limite.
+ * Les signaux sont calculés à la clôture d'une bougie et exécutés à l'ouverture de la suivante (pas de triche).
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.BotEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const H = 36e5;
+  const DEFAULTS = {
+    cap: 200,            // argent fictif de départ (€)
+    riskPct: 1,          // % du capital risqué par position
+    maxPos: 3,           // positions ouvertes en même temps
+    maxWeightPct: 34,    // part maximale du capital dans une seule crypto
+    feePct: 0.25,        // frais par ordre (Bitvavo)
+    slipPct: 0.05,       // glissement de prix supposé par ordre
+    bar: 4,              // taille des bougies en heures
+    regimeLen: 180,      // moyenne du Bitcoin (180 × 4 h = 30 jours)
+    trendLen: 120,       // moyenne de la crypto (20 jours)
+    fastLen: 42,         // moyenne courte (7 jours)
+    breakLen: 30,        // cassure du plus haut des 5 derniers jours
+    momLen: 42,          // force sur 7 jours, pour classer
+    atrLen: 14,
+    stopAtr: 2,          // stop initial = 2 × ATR…
+    stopMin: 3, stopMax: 6, // …borné entre 3 % et 6 % (tes règles)
+    trailAtr: 3,         // stop suiveur = plus haut − 3 × ATR, après +1R
+    targetR: 0,          // objectif en multiple du risque (0 = laisser courir)
+    timeBars: 36,        // 6 jours sans atteindre +0,5R → sortie
+    coolBars: 6,         // 24 h de pause sur une crypto après une perte
+    monthLossPct: 7.5,   // pause jusqu'au mois suivant si le mois perd plus (15 € sur 200 €)
+    maxLossEur: 0        // si > 0 : arrêt définitif après cette perte réalisée (mode « mois fictif »)
+  };
+  const NAMES = {
+    regime: 'Bitcoin au-dessus de sa moyenne 30 jours',
+    trend: 'tendance haussière',
+    breakout: 'cassure du plus haut 5 jours'
+  };
+
+  function sma(a, i, n) { if (i - n + 1 < 0) return null; let s = 0; for (let k = i - n + 1; k <= i; k++) s += a[k].c; return s / n; }
+  function atr(a, i, n) {
+    if (i - n < 0) return null; let s = 0;
+    for (let k = i - n + 1; k <= i; k++) { const p = a[k - 1].c; s += Math.max(a[k].h - a[k].l, Math.abs(a[k].h - p), Math.abs(a[k].l - p)); }
+    return s / n;
+  }
+  function monthKey(t) { const d = new Date(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+
+  /**
+   * data : { COIN: [{t,o,h,l,c}] } bougies triées, de taille cfg.bar heures (t = ouverture, ms)
+   * opts : { start, end, cfg, live:{COIN:prix} }
+   */
+  function run(data, opts) {
+    const cfg = Object.assign({}, DEFAULTS, opts.cfg || {});
+    const start = opts.start || 0, end = opts.end || Infinity, BAR = cfg.bar * H, NOW = opts.now || Infinity;
+    const coins = Object.keys(data).filter(k => data[k] && data[k].length);
+    const idx = {}; for (const k of coins) { idx[k] = new Map(); data[k].forEach((x, i) => idx[k].set(x.t, i)); }
+    const times = [...new Set(coins.flatMap(k => data[k].map(x => x.t)))].filter(t => t >= start - BAR && t < end).sort((a, b) => a - b);
+    const btc = data.BTC, bIdx = idx.BTC;
+    const slip = cfg.slipPct / 100, fee = cfg.feePct / 100;
+    let cash = cfg.cap, realized = 0, halted = false, pauseMonth = null, monthStartEq = cfg.cap, curMonth = null;
+    const pos = {}, ops = [], trades = [], curve = [], cool = {}, events = [];
+    let pending = []; // ordres d'achat décidés à la clôture, exécutés à l'ouverture suivante
+
+    const equityAt = (t, useClose) => {
+      let v = cash;
+      for (const k in pos) { const i = idx[k].get(t); const px = i != null ? (useClose ? data[k][i].c : data[k][i].o) : pos[k].last; v += pos[k].q * px; }
+      return v;
+    };
+    const sell = (k, t, px, why) => {
+      const p = pos[k], fill = px * (1 - slip), val = p.q * fill * (1 - fee), res = val - p.cost;
+      cash += val; realized += res;
+      ops.push({ t: Math.min(t, NOW), type: 'vente', coin: k, price: fill, eur: val, res, why });
+      trades.push({ coin: k, in: p.t, out: Math.min(t, NOW), pxIn: p.px, pxOut: fill, cost: p.cost, res, r: res / p.risk, why, bars: Math.round((t - p.t) / BAR) });
+      if (res < 0) cool[k] = t + cfg.coolBars * BAR;
+      delete pos[k];
+      if (cfg.maxLossEur > 0 && realized <= -cfg.maxLossEur && !halted) { halted = true; events.push({ t, type: 'arret', msg: 'Perte de ' + cfg.maxLossEur + ' € atteinte : plus de nouveaux achats.' }); }
+    };
+
+    for (const t of times) {
+      const live = t + BAR <= NOW + 1; // bougie terminée
+      // 0. nouveau mois
+      const mk = monthKey(t);
+      if (mk !== curMonth) { curMonth = mk; monthStartEq = equityAt(t, false); }
+      // 1. exécuter les achats décidés à la bougie précédente (prix d'ouverture)
+      for (const o of pending) {
+        const i = idx[o.coin].get(t); if (i == null || pos[o.coin] || Object.keys(pos).length >= cfg.maxPos) continue;
+        const k = data[o.coin][i], fill = k.o * (1 + slip);
+        const eq = equityAt(t, false);
+        const stopDist = o.stopPct / 100;
+        let size = Math.min(eq * cfg.riskPct / 100 / stopDist, eq * cfg.maxWeightPct / 100, cash);
+        if (size < 5) continue;
+        const q = size * (1 - fee) / fill, stop = fill * (1 - stopDist);
+        cash -= size;
+        pos[o.coin] = { t, px: fill, q, cost: size, stop, stop0: stop, risk: size * stopDist + size * fee * 2, hi: fill, last: fill, atr: o.atr, R: fill - stop,
+          tgt: cfg.targetR > 0 ? fill + cfg.targetR * (fill - stop) : null, why: o.why };
+        ops.push({ t, type: 'achat', coin: o.coin, price: fill, eur: size, why: o.why, stop, tgt: pos[o.coin].tgt });
+      }
+      pending = [];
+      if (t < start - 1) continue;
+      // 2. gérer les positions ouvertes sur cette bougie
+      for (const k of Object.keys(pos)) {
+        const i = idx[k].get(t); if (i == null) continue;
+        const b = data[k][i], p = pos[k];
+        if (b.l <= p.stop) { sell(k, t + BAR - 1, Math.min(p.stop, b.o), p.stop >= p.px ? 'stop suiveur (gain protégé)' : 'stop de protection'); continue; }
+        if (p.tgt && b.h >= p.tgt) { sell(k, t + BAR - 1, Math.max(p.tgt, b.o), 'objectif atteint'); continue; }
+        if (!live) { p.last = b.c; continue; }
+        p.last = b.c; p.hi = Math.max(p.hi, b.c);
+        const a = atr(data[k], i, cfg.atrLen) || p.atr;
+        if (p.hi >= p.px + p.R) p.stop = Math.max(p.stop, p.px * (1 + 2 * fee + slip), p.hi - cfg.trailAtr * a);
+        const age = Math.round((t + BAR - p.t) / BAR);
+        if (cfg.timeBars > 0 && age >= cfg.timeBars && p.hi < p.px + 0.5 * p.R) { sell(k, t + BAR, b.c, 'rien ne bouge depuis ' + Math.round(age * cfg.bar / 24) + ' jours'); continue; }
+        // météo du marché qui tourne au mauvais : on resserre le stop au prix d'achat si on est en gain
+        const bi = bIdx && bIdx.get(t);
+        if (bi != null) { const m = sma(btc, bi, cfg.regimeLen); if (m && btc[bi].c < m * 0.97 && b.c > p.px) p.stop = Math.max(p.stop, p.px * (1 + 2 * fee + slip)); }
+      }
+      if (!live) continue;
+      // 3. pause du mois
+      const eqNow = equityAt(t, true);
+      if (cfg.monthLossPct > 0 && pauseMonth !== mk && (eqNow - monthStartEq) / monthStartEq * 100 <= -cfg.monthLossPct) {
+        pauseMonth = mk; events.push({ t: t + BAR, type: 'pause', msg: 'Le mois perd plus de ' + cfg.monthLossPct + ' % : pause des achats jusqu’au mois prochain.' });
+      }
+      curve.push({ t: t + BAR, eq: eqNow });
+      if (halted || pauseMonth === mk || t + BAR < start) continue;
+      const free = cfg.maxPos - Object.keys(pos).length; if (free <= 0) continue;
+      // 4. météo du marché
+      const bi = bIdx && bIdx.get(t); if (bi == null) continue;
+      const bm = sma(btc, bi, cfg.regimeLen); if (!bm || btc[bi].c <= bm) continue;
+      // 5. chercher les cassures en tendance
+      const cand = [];
+      for (const k of coins) {
+        if (pos[k] || (cool[k] && t < cool[k])) continue;
+        const A = data[k], i = idx[k].get(t); if (i == null || i < Math.max(cfg.trendLen, cfg.breakLen, cfg.momLen, cfg.atrLen) + 1) continue;
+        const c = A[i].c, mT = sma(A, i, cfg.trendLen), mF = sma(A, i, cfg.fastLen);
+        if (!(c > mT && mF > mT)) continue;
+        let hi = 0; for (let q = i - cfg.breakLen; q < i; q++) hi = Math.max(hi, A[q].h);
+        if (c <= hi) continue;
+        const mom = (c / A[i - cfg.momLen].c - 1) * 100; if (mom <= 0) continue;
+        const a = atr(A, i, cfg.atrLen); if (!a) continue;
+        const stopPct = Math.min(cfg.stopMax, Math.max(cfg.stopMin, cfg.stopAtr * a / c * 100));
+        cand.push({ coin: k, mom, atr: a, stopPct, why: 'cassure du plus haut ' + Math.round(cfg.breakLen * cfg.bar / 24) + ' jours, tendance haussière, +' + mom.toFixed(1).replace('.', ',') + ' % sur ' + Math.round(cfg.momLen * cfg.bar / 24) + ' jours' });
+      }
+      cand.sort((x, y) => y.mom - x.mom);
+      pending = cand.slice(0, free);
+    }
+    // valeur actuelle (prix en direct si fourni)
+    let inCrypto = 0;
+    const open = Object.entries(pos).map(([coin, p]) => {
+      const lp = opts.live && opts.live[coin], px = lp && Math.abs(lp / p.last - 1) < 0.3 ? lp : p.last, v = p.q * px; inCrypto += v;
+      return { coin, t: p.t, px: p.px, q: p.q, cost: p.cost, stop: p.stop, tgt: p.tgt, cur: px, val: v, gain: v - p.cost, why: p.why };
+    });
+    return { cfg, cash, open, inCrypto, val: cash + inCrypto, realized, halted, paused: pauseMonth === curMonth, ops, trades, curve, events, signals: pending };
+  }
+
+  function stats(R, days) {
+    const c = R.curve; if (!c.length) return null;
+    const first = R.cfg.cap, last = R.val;
+    let peak = first, mdd = 0; for (const p of c) { peak = Math.max(peak, p.eq); mdd = Math.min(mdd, p.eq / peak - 1); }
+    // rendements journaliers
+    const daily = []; let prev = first, lastDay = null;
+    for (const p of c) { const d = Math.floor(p.t / 864e5); if (d !== lastDay && lastDay !== null) { daily.push(prevEq / prev - 1); prev = prevEq; } lastDay = d; var prevEq = p.eq; }
+    const mean = daily.reduce((s, x) => s + x, 0) / (daily.length || 1);
+    const sd = Math.sqrt(daily.reduce((s, x) => s + (x - mean) ** 2, 0) / (daily.length || 1));
+    const T = R.trades, wins = T.filter(x => x.res > 0), loss = T.filter(x => x.res <= 0);
+    const gw = wins.reduce((s, x) => s + x.res, 0), gl = -loss.reduce((s, x) => s + x.res, 0);
+    const yrs = (days || (c[c.length - 1].t - c[0].t) / 864e5) / 365;
+    return {
+      ret: (last / first - 1) * 100,
+      cagr: yrs > 0.2 ? (Math.pow(last / first, 1 / yrs) - 1) * 100 : null,
+      mdd: mdd * 100,
+      sharpe: sd ? mean / sd * Math.sqrt(365) : 0,
+      trades: T.length,
+      win: T.length ? wins.length / T.length * 100 : 0,
+      pf: gl ? gw / gl : null,
+      avgR: T.length ? T.reduce((s, x) => s + x.r, 0) / T.length : 0,
+      bestR: T.length ? Math.max(...T.map(x => x.r)) : 0,
+      worstR: T.length ? Math.min(...T.map(x => x.r)) : 0
+    };
+  }
+
+  // regroupe des bougies 1 h en bougies de n heures (alignées sur UTC)
+  function group(c1h, n) {
+    const out = [], B = n * H; let cur = null;
+    for (const x of c1h) {
+      const t = Math.floor(x.t / B) * B;
+      if (!cur || cur.t !== t) { cur = { t, o: x.o, h: x.h, l: x.l, c: x.c, n: 1 }; out.push(cur); }
+      else { cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); cur.c = x.c; cur.n++; }
+    }
+    return out;
+  }
+
+  // état du marché à la dernière bougie terminée : météo + cryptos proches d'un signal
+  function scan(data, opts) {
+    const cfg = Object.assign({}, DEFAULTS, opts.cfg || {}), BAR = cfg.bar * H, NOW = opts.now || Date.now();
+    const lastDone = a => { let i = a.length - 1; while (i >= 0 && a[i].t + BAR > NOW + 1) i--; return i; };
+    let weather = null;
+    if (data.BTC) { const i = lastDone(data.BTC), m = sma(data.BTC, i, cfg.regimeLen); if (m) weather = { ok: data.BTC[i].c > m, px: data.BTC[i].c, avg: m, gap: (data.BTC[i].c / m - 1) * 100 }; }
+    const list = [];
+    for (const k of Object.keys(data)) {
+      const A = data[k], i = lastDone(A); if (i < Math.max(cfg.trendLen, cfg.breakLen, cfg.momLen) + 1) continue;
+      const c = A[i].c, mT = sma(A, i, cfg.trendLen), mF = sma(A, i, cfg.fastLen);
+      let hi = 0; for (let q = i - cfg.breakLen; q < i; q++) hi = Math.max(hi, A[q].h);
+      const mom = (c / A[i - cfg.momLen].c - 1) * 100;
+      list.push({ coin: k, trend: c > mT && mF > mT, toBreak: (hi / c - 1) * 100, mom, px: c });
+    }
+    return { weather, list };
+  }
+
+  return { DEFAULTS, NAMES, run, stats, scan, group, sma, atr };
+});

@@ -3,6 +3,8 @@
 // 2) Chaque heure : alertes privées par notification (gains/pertes, stop, objectif, crypto intéressante).
 // Rien de personnel n'est écrit dans les journaux ni dans le dépôt : seulement dans la notification.
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const BotEngine = createRequire(import.meta.url)('../bot/engine.js');
 
 const API = 'https://api.bitvavo.com/v2';
 const TZ = 'Europe/Brussels';
@@ -87,10 +89,12 @@ for (const o of await get('/ticker/24h')) {
 const price = Object.fromEntries(L.map((x) => [x.c, x]));
 const top50 = L.filter((x) => !STABLE.has(x.c)).sort((a, b) => b.vq - a.vq).slice(0, 50);
 if (top50.length < 10) throw new Error('Trop peu de cryptos reçues de Bitvavo');
-const res = [];
+const res = [], daily = {};
 for (const o of top50) {
   try {
-    const d = (await get(`/${o.c}-EUR/candles?interval=1d&limit=210`)).map((x) => [+x[0], +x[4]]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).filter((v) => v > 0);
+    const raw = (await get(`/${o.c}-EUR/candles?interval=1d&limit=400`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((a, b) => a.t - b.t).filter((x) => x.c > 0);
+    daily[o.c] = raw;
+    const d = raw.slice(-210).map((x) => x.c);
     res.push({ ...o, ...analyse(o.c, d, o) });
   } catch (e) { res.push({ ...o, v: 'Indisponible', k: 'mid', P: [], N: [], top: false }); }
   await new Promise((r) => setTimeout(r, 100));
@@ -172,6 +176,42 @@ if (S && Array.isArray(S.tx) && S.tx.length) {
   }
 }
 
+// ---------- robot « Vague » (argent fictif) : notification à chaque achat, vente, pause ou arrêt ----------
+let bot = null;
+if (S && S.bot && S.bot.on && S.bot.v === 2) {
+  try {
+    const b = S.bot, cap = +b.cap || 200;
+    let list = b.all !== false ? ['BTC', 'ETH', ...top50.map((x) => x.c)].filter((k, i, a) => a.indexOf(k) === i && !MEME.has(k)).slice(0, 50) : ['BTC', ...(b.coins || [])];
+    const data = {};
+    for (const k of list) {
+      if (!daily[k]) try { daily[k] = (await get(`/${k}-EUR/candles?interval=1d&limit=400`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((a, b) => a.t - b.t); } catch (e) {}
+      if (daily[k]) data[k] = daily[k];
+    }
+    const cfg = { cap, riskPct: +b.riskPct || 1, maxPos: +b.maxPos || 3, stopMax: b.stopMode === 'regles' ? 6 : 15, targetR: +b.targetR || 0, bar: 24, regimeLen: 50, trendLen: 50, fastLen: 20, breakLen: 20, momLen: 20, atrLen: 14, timeBars: 0, coolBars: 3, monthLossPct: 7.5, maxLossEur: Math.round(cap * 0.075 * 100) / 100 };
+    const live = Object.fromEntries(Object.keys(data).filter((k) => price[k]).map((k) => [k, price[k].p]));
+    const R = BotEngine.run(data, { start: Math.floor(b.start / 864e5) * 864e5, now: Date.now(), cfg, live });
+    bot = { val: R.val, cap, open: R.open.length };
+    const first = !st.botInit || st.botInit !== String(b.start);
+    st.botInit = String(b.start);
+    const nm = (k) => (price[k] && price[k].n) || k;
+    for (const o of R.ops.filter((o) => o.t >= b.start - 864e5)) {
+      const key = `bot:${o.type}:${o.coin}:${Math.round(o.t / 6e4)}`;
+      if (first) { st.sent[key] = Date.now(); continue; }
+      if (!once(key)) continue;
+      if (Date.now() - o.t > 2 * 864e5) continue;
+      if (o.type === 'achat')
+        await notify(`🤖 Robot : achat ${nm(o.coin)} (fictif)`, `Il a acheté pour ${money(o.eur)} à ${eur(o.price)}.\nPourquoi : ${o.why}.\nStop à ${eur(o.stop)}${o.tgt ? ', objectif ' + eur(o.tgt) : ', il laisse courir le gain'}.\nSimulation : ce n'est pas un conseil.`, ['robot']);
+      else
+        await notify(`🤖 Robot : vente ${nm(o.coin)} (fictif)`, `Vendu ${money(o.eur)} à ${eur(o.price)} : ${sgn(o.res)}.\nPourquoi : ${o.why}.\nValeur du robot : ${money(R.val)} (${pct((R.val / cap - 1) * 100)}).`, [o.res >= 0 ? 'green_circle' : 'red_circle']);
+    }
+    for (const e of R.events) {
+      const key = `botev:${e.type}:${Math.round(e.t / 6e4)}`;
+      if (first) { st.sent[key] = Date.now(); continue; }
+      if (once(key)) await notify(e.type === 'arret' ? '🤖 Robot arrêté' : '🤖 Robot en pause', e.msg + `\nValeur : ${money(R.val)}.`, ['no_entry']);
+    }
+  } catch (e) { console.log('Robot : calcul impossible.'); }
+}
+
 // ---------- alertes de prix réglées dans l'appli (une seule notification par alerte) ----------
 st.pa = st.pa || {};
 if (S && Array.isArray(S.palerts)) {
@@ -219,10 +259,11 @@ if (evening) {
   const me = perso
     ? `Toi : valeur ${money(perso.v)}, aujourd'hui ${sgn(perso.dayGain)}, au total ${sgn(perso.gain)} (${pct(perso.gp)}). Trading : ${sgn(perso.trRes)}.\n\n`
     : '';
+  const meBot = bot ? `🤖 Robot (fictif) : ${money(bot.val)} (${pct((bot.val / bot.cap - 1) * 100)}), ${bot.open} position(s) ouverte(s).\n\n` : '';
   const dateFr = new Intl.DateTimeFormat('fr-BE', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
-  await notify(`Rapport du ${dateFr}`, me + market, ['chart_with_upwards_trend']);
+  await notify(`Rapport du ${dateFr}`, me + meBot + market, ['chart_with_upwards_trend']);
 }
 
 fs.mkdirSync('etat', { recursive: true });
 fs.writeFileSync(STATE, JSON.stringify(st));
-console.log(`Passage terminé (${hour} h à Bruxelles). Alertes marché : ${nTop}. Portefeuille : ${perso ? 'oui' : 'non'} (source : ${source}).`);
+console.log(`Passage terminé (${hour} h à Bruxelles). Alertes marché : ${nTop}. Portefeuille : ${perso ? 'oui' : 'non'} (source : ${source}). Robot : ${bot ? 'oui' : 'non'}.`);
