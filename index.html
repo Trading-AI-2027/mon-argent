@@ -89,7 +89,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='21';
+window.__APPV='22';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -326,7 +326,31 @@ function reports(){
   return `${banner()}<h1>Rapports</h1><div class="muted" style="margin:0 4px">Un rapport chaque soir à 20 h, avec les prix Bitvavo de 20 h. Il est calculé quand tu ouvres l'appli, donc il est juste même si tu l'ouvres le lendemain. Les 60 derniers jours sont disponibles.</div><section class="card" id="autorep"><h2>Rapport du marché (20 h, automatique)</h2><p class="muted">Chargement…</p></section><div class="tabs mtabs"><button class="${repMode==='reel'?'sel':''}" data-rmode="reel">Argent réel</button><button class="${repMode==='fictif'?'sel':''}" data-rmode="fictif">Argent fictif</button></div><div id="reps" style="display:flex;flex-direction:column;gap:12px"><p class="muted">Calcul des rapports…</p></div>`;
 }
 function reportText(r){
-  return `Rapport du ${longDay(r.end)} à 20 h\n\nGagné ou perdu aujourd'hui : ${sgn(r.dayGain)}\nArgent investi : ${eur(r.s.inv)}\nValeur à 20 h : ${eur(r.s.val)}\nGain ou perte total : ${sgn(r.s.gain)} (${pct(r.s.gp)})\nRésultat du trading : ${sgn(r.s.trRes)} (arrêt à −15 €)\nPositions ouvertes : ${r.s.open} sur 3\nTrades du jour : ${r.dayTx.length||'aucun'}\n\nPrix utilisés : Bitvavo, bougie horaire de 20 h.`;
+  const ca=costAt(r.end);
+  const lines=Object.keys(ca.q).map(c=>{const v=ca.q[c]*(r.p[c]||0),g=v-ca.cost[c];return `- ${nameOf(c)} : investi ${eur(ca.cost[c])}, vaut ${eur(v)}, ${g>=0?'▲':'▼'} ${sgn(g)} (${pct(ca.cost[c]>0?g/ca.cost[c]*100:0)})`}).join('\n')||'- aucune';
+  const ops=r.dayTx.map(x=>`- ${hm(x.ts)} : ${x.type==='achat'?'achat':'vente'} ${nameOf(x.coin)}, ${eur(x.eur)} à ${eurP(x.price)}`).join('\n')||'- aucun';
+  return `Rapport du ${longDay(r.end)} à 20 h\n\nMes cryptos :\n${lines}\n\nAchats et ventes du jour :\n${ops}\n\nGagné ou perdu aujourd'hui : ${sgn(r.dayGain)}\nArgent investi : ${eur(r.s.inv)}\nValeur à 20 h : ${eur(r.s.val)}\nGain ou perte total : ${sgn(r.s.gain)} (${pct(r.s.gp)})\nRésultat du trading : ${sgn(r.s.trRes)} (arrêt à −15 €)\nPositions ouvertes : ${r.s.open} sur 3\nTrades du jour : ${r.dayTx.length||'aucun'}\n\nPrix utilisés : Bitvavo, bougie horaire de 20 h.`;
+}
+// coût d'achat restant par crypto (les ventes retirent une part proportionnelle)
+function costAt(t){const q={},cost={};
+  for(const x of S.tx){if(x.ts>t)continue;
+    if(x.type==='achat'){q[x.coin]=(q[x.coin]||0)+x.qty;cost[x.coin]=(cost[x.coin]||0)+x.eur}
+    else{const had=q[x.coin]||0,f=had>0?Math.min(1,x.qty/had):1;cost[x.coin]=(cost[x.coin]||0)*(1-f);q[x.coin]=Math.max(0,had-x.qty)}}
+  for(const c in q)if(q[c]<1e-12){delete q[c];delete cost[c]}return {q,cost}}
+const hm=ts=>new Date(ts).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const arrowPill=(g,p)=>`<span class="chg ${cls(g)}">${g>0?'▲':g<0?'▼':'■'} ${sgn(g)}${p!=null?' ('+pct(p)+')':''}</span>`;
+function repCard(r){
+  const gain=r.val-r.base,gp=r.base>0?gain/r.base*100:0;
+  return `<section class="card rep"><div style="display:flex;justify-content:space-between" class="muted"><span>${esc(longDay(r.end))}${r.fictif?' · fictif':''}</span><span>20 h 00</span></div>
+   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px"><span class="huge" style="font-size:32px">${eur(r.val)}</span><span class="pill ${gain>=0?'up':'down'}">${gain>=0?'↗':'↘'} ${pct(gp)}</span></div>
+   <div class="muted">${r.fictif?'Départ':'Investi'} ${eur(r.base)} · total <b class="${cls(gain)}">${sgn(gain)}</b> · aujourd’hui <b class="${cls(r.dayGain)}">${sgn(r.dayGain)}</b></div>
+   <h2 style="margin:16px 0 4px;font-size:16px">Mes cryptos</h2>
+   ${r.rows.length?r.rows.map(x=>{const g=x.val-x.inv,p=x.inv>0?g/x.inv*100:null;return `<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${icon(x.c)}<div style="min-width:0"><b>${esc(nameOf(x.c))}</b><div class="s">investi ${eur(x.inv)}</div></div></div><div class="r"><b>${eur(x.val)}</b>${arrowPill(g,p)}</div></div>`}).join(''):'<p class="muted">Aucune crypto à 20 h.</p>'}
+   ${r.cash!=null?`<div class="muted" style="margin-top:6px">Euros disponibles : ${eur(r.cash)}</div>`:''}
+   <h2 style="margin:16px 0 4px;font-size:16px">Achats et ventes du jour</h2>
+   ${r.ops.length?r.ops.map(x=>`<div class="row"><div><b class="${x.type==='achat'?'up':'down'}">${x.type==='achat'?'▲ Achat':'▼ Vente'}</b> ${esc(nameOf(x.coin))}<div class="s">à ${esc(hm(x.ts))} · prix ${eurP(x.price)}</div></div><div class="r"><b>${eur(x.eur)}</b></div></div>`).join(''):'<p class="muted">Aucun achat ni vente ce jour-là.</p>'}
+   ${r.hrs&&r.hrs.length>1?`<div style="margin-top:12px">${chart(r.hrs,80)}</div>`:''}
+   ${r.extra||''}</section>`;
 }
 async function drawReports(){
   const el=document.getElementById('reps');if(!el)return;
@@ -335,12 +359,10 @@ async function drawReports(){
   if(!document.getElementById('reps'))return;
   if(!repCache.length){el.innerHTML='<p class="muted">Le premier rapport arrive ce soir à 20 h.</p>';return}
   const list=repMore?repCache:repCache.slice(0,7);
-  el.innerHTML=list.map((r,i)=>{const cash=Math.max(0,(S.settings.capital||0)-r.s.inv),sp=split(r.s,r.p,cash);
-    return `<section class="card rep"><div style="display:flex;justify-content:space-between" class="muted"><span>${esc(longDay(r.end))}</span><span>20 h 00</span></div>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="huge ${cls(r.dayGain)}" style="font-size:32px">${sgn(r.dayGain)}</span><span class="muted">aujourd'hui</span></div>
-    ${chart(r.hrs,80)}${sp.bar}${sp.legend}
-    <div class="tile" style="font-size:14px">Total : <b class="${cls(r.s.gain)}">${sgn(r.s.gain)} (${pct(r.s.gp)})</b><br>Trades du jour : ${r.dayTx.length||'aucun'}<br>Règles respectées : ${r.bad?'<b class="down">non ('+r.bad+' trade sans bon stop)</b>':'oui'}</div>
-    <button data-mail="${i}">Préparer l'e-mail</button></section>`}).join('')+(repCache.length>7&&!repMore?'<button id="more" style="width:100%">Voir les jours précédents</button>':'');
+  el.innerHTML=list.map((r,i)=>{const ca=costAt(r.end);
+    return repCard({end:r.end,val:r.s.val,base:r.s.inv,dayGain:r.dayGain,hrs:r.hrs,ops:r.dayTx,
+      rows:Object.keys(ca.q).map(c=>({c,inv:ca.cost[c],val:ca.q[c]*(r.p[c]||0)})),
+      extra:`<div class="muted" style="margin-top:10px">Règles respectées : ${r.bad?'<b class="down">non ('+r.bad+' trade sans bon stop)</b>':'oui'}</div><button data-mail="${i}" style="width:100%;margin-top:10px">Préparer l'e-mail</button>`})}).join('')+(repCache.length>7&&!repMore?'<button id="more" style="width:100%">Voir les jours précédents</button>':'');
 }
 function mail(subject,body){
   const to=S.settings.email||'';subject='Trading';
@@ -724,7 +746,7 @@ async function pReports(){
     const r=valAt(t);if(!r)continue;const [v,st]=r;
     const hrs=times.filter(x=>x+36e5>end-864e5&&x+36e5<=end).map(x=>{const q=valAt(x);return q?[x+36e5,q[0],S.paper.capital]:null}).filter(Boolean);
     const dk=dayKey(end),dayTx=S.paper.tx.filter(x=>dayKey(x.ts)===dk);
-    const pos=Object.keys(st.q).map(c=>[c,st.q[c]*(map[c].get(t)||0)]);
+    const pos=Object.keys(st.q).map(c=>({c,inv:st.cost[c],val:st.q[c]*(map[c].get(t)||0)}));
     out.push({end,v,gain:v-S.paper.capital,dayGain:prev!=null?v-prev:v-S.paper.capital,hrs,dayTx,pos,cash:st.cash});prev=v}
   return out.reverse();
 }
@@ -734,10 +756,7 @@ async function drawPReports(){
   try{pRepCache=await pReports()}catch(e){el.innerHTML='<p class="muted">Rapports indisponibles : Bitvavo ne répond pas. Réessaie plus tard.</p>';return}
   const e2=document.getElementById('reps');if(!e2||repMode!=='fictif')return;
   if(!pRepCache.length){e2.innerHTML='<p class="muted">Le premier rapport fictif arrive ce soir à 20 h.</p>';return}
-  e2.innerHTML=pRepCache.slice(0,repMore?60:7).map(r=>`<section class="card rep"><div style="display:flex;justify-content:space-between" class="muted"><span>${esc(longDay(r.end))} · fictif</span><span>20 h 00</span></div>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="huge ${cls(r.dayGain)}" style="font-size:32px">${sgn(r.dayGain)}</span><span class="muted">aujourd'hui</span></div>
-    ${chart(r.hrs,80)}
-    <div class="tile" style="font-size:14px">Valeur à 20 h : <b>${eur(r.v)}</b><br>Total depuis le départ : <b class="${cls(r.gain)}">${sgn(r.gain)} (${pct(r.gain/S.paper.capital*100)})</b><br>Euros disponibles : ${eur(r.cash)}<br>${r.pos.length?'Cryptos : '+r.pos.map(([c,v])=>esc(c)+' '+eur(v)).join(' · '):'Aucune crypto en portefeuille'}<br>Opérations du jour : ${r.dayTx.length?r.dayTx.map(x=>(x.type==='achat'?'achat ':'vente ')+esc(x.coin)+' '+eur(x.eur)).join(', '):'aucune'}</div></section>`).join('')+(pRepCache.length>7&&!repMore?'<button id="more" style="width:100%">Voir les jours précédents</button>':'');
+  e2.innerHTML=pRepCache.slice(0,repMore?60:7).map(r=>repCard({end:r.end,fictif:true,val:r.v,base:S.paper.capital,dayGain:r.dayGain,hrs:r.hrs,ops:r.dayTx,rows:r.pos,cash:r.cash})).join('')+(pRepCache.length>7&&!repMore?'<button id="more" style="width:100%">Voir les jours précédents</button>':'');
 }
 document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
