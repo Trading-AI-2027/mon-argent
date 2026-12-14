@@ -498,7 +498,7 @@ document.getElementById('app').addEventListener('submit',e=>{
 function alertBox(t){const f=document.getElementById('f');let w=document.getElementById('ferr');if(!w){w=document.createElement('div');w.id='ferr';w.className='warn no';f.prepend(w)}w.textContent=t;w.scrollIntoView({block:'center'})}
 
 // ---------- mises à jour ----------
-const APP_VERSION='6';
+const APP_VERSION='7';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&j.version&&String(j.version)!==APP_VERSION&&!document.getElementById('upd')){
@@ -543,10 +543,11 @@ setInterval(checkUpdate,600000);
   function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;if(cx)cx.setTransform(dpr,0,0,dpr,0,0)}
   resize();addEventListener('resize',resize);
   for(let i=0;i<80;i++){const o2=y;y=Math.min(.8,Math.max(.2,y+(Math.random()-.47)*.06));C.push([o2,y])}
-  let t0=performance.now(),done=false,raf;
+  let t0=null,done=false,raf;
   function frame(now){
+    if(t0===null)t0=now;
     const t=Math.min(1,(now-t0)/DUR),p=prog(t);
-    if(cx){cx.clearRect(0,0,W,H);
+    if(cx)try{cx.clearRect(0,0,W,H);
     cx.strokeStyle='rgba(255,255,255,.04)';cx.lineWidth=1;
     for(let gy=0;gy<H;gy+=48){cx.beginPath();cx.moveTo(0,gy);cx.lineTo(W,gy);cx.stroke()}
     const cw=Math.max(10,W/40),off=((now-t0)/40)%cw,base=H*.15,hh=H*.7;
@@ -556,7 +557,7 @@ setInterval(checkUpdate,600000);
       const ya=base+a*hh,yb=base+b*hh;cx.beginPath();cx.moveTo(x+cw/2,Math.min(ya,yb)-cw*.6);cx.lineTo(x+cw/2,Math.max(ya,yb)+cw*.6);cx.stroke();
       cx.fillRect(x+cw*.2,Math.min(ya,yb),cw*.6,Math.max(2,Math.abs(yb-ya)))}
     cx.globalAlpha=1;
-    const g=cx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.6);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.45,'rgba(0,0,0,.85)');g.addColorStop(1,'#000');cx.fillStyle=g;cx.fillRect(0,0,W,H);}
+    const g=cx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.6);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.45,'rgba(0,0,0,.85)');g.addColorStop(1,'#000');cx.fillStyle=g;cx.fillRect(0,0,W,H);}catch(e){}
     bar.style.width=p.toFixed(1)+'%';pc.textContent=Math.floor(p)+' %';
     logo.style.strokeDashoffset=String(60-60*Math.min(1,t*4));
     let s=steps[0][1];for(const [k,l] of steps)if(p>=k)s=l;if(st.textContent!==s)st.textContent=s;
