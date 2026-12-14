@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='48';
+window.__APPV='49';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -556,12 +556,13 @@ function marche(){
   const t=marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
   return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Marché crypto</h1><span class="muted"><span class="dot" style="${marketErr?'background:#ef4444;box-shadow:none':''}"></span>${t?'Bitvavo '+t:'Chargement…'}</span></div>
   <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="mksearch" type="search" placeholder="Rechercher (ex. sol, bitcoin)" value="${esc(mkQ)}" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Rechercher une crypto"></div>
-  <p class="muted" style="margin:6px 4px 0">${mkSort==='int'?'Classées de la plus intéressante à la moins intéressante (memecoins exclus).':mkSort==='fav'?'Tes cryptos favorites.':'Les 50 cryptos les plus échangées en euros sur Bitvavo ces dernières 24 h.'} Prix réels, mis à jour toutes les 20 secondes.</p>
+  <p class="muted" style="margin:6px 4px 0">${mkSort==='top'?'Les 5 cryptos à regarder en premier selon les règles du robot, avec ce qu’elles ont vraiment donné dans le passé.':mkSort==='int'?'Classées de la plus intéressante à la moins intéressante (memecoins exclus).':mkSort==='fav'?'Tes cryptos favorites.':'Les 50 cryptos les plus échangées en euros sur Bitvavo ces dernières 24 h.'} Prix réels, mis à jour toutes les 20 secondes.</p>
   ${marketErr?`<div class="stop">${esc(marketErr)}</div>`:''}
   <section class="card">
-   <div class="tabs mtabs">${[['vol','Échangées'],['int','Intéressantes'],['fav','★ Favoris']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
-   <div id="mklist">${mkRows()}</div>
+   <div class="tabs mtabs">${[['top','🏆 Top 5'],['vol','Échangées'],['int','Intéressantes'],['fav','★']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
+   ${mkSort==='top'?'':'<div id="mklist">'+mkRows()+'</div>'}
   </section>
+  ${mkSort==='top'?radarView():''}
   ${actusCard()}`;
 }
 function fiche(){
@@ -608,6 +609,48 @@ async function tmRun(c){TM[c]={busy:true};render();
   }catch(e){TM[c]={err:e.message}}
   if(view==='marche')render()}
 document.getElementById('app').addEventListener('click',e=>{const b=e.target.closest('#tmgo');if(b)tmRun(b.dataset.tm)});
+// ===== Radar « Top 5 du moment » : classement selon les règles du robot + historique réel de chaque crypto (6 ans Bitvavo) =====
+let RAD=null,radBusy=false,radErr='',radAmt='20',radGoal='10';
+const RAD_TEST={top:45,all:45,n:283};// test 2021-2026 : top 5 « meilleures chances » vs toutes les cryptos, gagnantes à 2 semaines (%)
+async function radarLoad(){if(radBusy)return;radBusy=true;radErr='';
+  try{const L=[...new Set([...BOT_ALL,...((botCfg().list)||[])])],now=Date.now(),mid=now-3*365*864e5,from=now-6*365*864e5,d={};
+    for(let i=0;i<L.length;i+=6)await Promise.all(L.slice(i,i+6).map(async c=>{let out=[];
+      for(const [a,b] of [[from,mid],[mid,now]]){const r=await fetch(`${API}/${c}-EUR/candles?interval=1d&start=${a}&end=${b}&limit=1440`);if(!r.ok)continue;out=out.concat((await r.json()).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})))}
+      const m=new Map();for(const x of out)if(x.c>0)m.set(x.t,x);const a=[...m.values()].sort((x,y)=>x.t-y.t);if(a.length>60)d[c]=a}));
+    if(!d.BTC)throw new Error('Prix du Bitcoin introuvable sur Bitvavo.');
+    const bc=botCfg(),cfg=BotEngine.profileCfg(bc,true),t0=Math.min(...Object.values(d).map(a=>a[0].t));
+    const R=BotEngine.run(d,{start:t0+230*864e5,now,cfg}),sc=BotEngine.scan(d,{cfg,now});
+    const per={};for(const t of R.trades){const p=per[t.coin]=per[t.coin]||{n:0,w:0,ret:0};p.n++;if(t.res>0)p.w++;p.ret+=t.res/t.cost*100}
+    const rows=sc.list.map(x=>{const a=d[x.coin],n=a.length;let tr=0;for(let i=n-14;i<n;i++){const p=a[i-1].c;tr+=Math.max(a[i].h-a[i].l,Math.abs(a[i].h-p),Math.abs(a[i].l-p))}
+      const stopPct=Math.min(15,Math.max(3,2*(tr/14)/a[n-1].c*100)),sig=x.trend&&x.mom>0&&x.toBreak<=0,near=x.trend&&x.mom>0;
+      return {...x,stopPct,sig,near,hist:per[x.coin]||{n:0,w:0,ret:0},rank:(sig?0:near?1:2)*1e4+(near?x.toBreak:-x.mom)}}).sort((a,b)=>a.rank-b.rank);
+    const all=R.trades.length,win=R.trades.filter(t=>t.res>0).length;
+    RAD={at:now,w:sc.weather,rows,years:Math.round((now-t0)/(365*864e5)*10)/10,all,win,avgW:win?R.trades.filter(t=>t.res>0).reduce((s,t)=>s+t.res/t.cost*100,0)/win:0,avgL:all-win?R.trades.filter(t=>t.res<=0).reduce((s,t)=>s+t.res/t.cost*100,0)/(all-win):0,prof:bc.profile||'prudent'};
+  }catch(e){radErr=e.message}
+  radBusy=false}
+const n1=v=>String(Math.round(v*10)/10).replace('.',',');
+function radarRows(){
+  if(!RAD)return `<p class="muted" style="margin-top:12px">${radErr?'<b class="down">'+esc(radErr)+'</b> <button id="radretry" style="min-height:36px">Réessayer</button>':radBusy?'J’analyse 6 ans de prix Bitvavo pour chaque crypto… (10 à 20 secondes)':'Chargement…'}</p>`;
+  const amt=Math.max(0,parseFloat(String(radAmt).replace(',','.'))||0),goal=Math.max(0,parseFloat(String(radGoal).replace(',','.'))||0),FEE=0.5;
+  return RAD.rows.slice(0,5).map((x,i)=>{const h=x.hist,loss=amt*(x.stopPct+FEE)/100,gain=amt*(2*x.stopPct-FEE)/100,need=goal/((2*x.stopPct-FEE)/100);
+    const st=x.sig?(RAD.w&&RAD.w.ok?'<b class="up">✅ Signal d’achat du robot</b>':'<b class="mid">Signal, mais météo rouge : le robot attend</b>'):x.near?(x.toBreak<15?`<b class="mid">👀 Presque : il manque ${n1(x.toBreak)} % pour casser son plus haut</b>`:`<span class="mid">En tendance, mais encore ${n1(x.toBreak)} % sous son plus haut</span>`):'<span class="down">❌ Pas en tendance haussière</span>';
+    return `<div class="tile" style="margin-top:10px"><div style="display:flex;align-items:center;gap:10px"><b style="font-size:20px;width:22px">${i+1}</b>${icon(x.coin)}<div style="flex:1"><b>${esc(nameOf(x.coin))}</b><div class="s">${st}</div></div><button data-coin="${esc(x.coin)}" style="min-height:36px">Fiche</button></div>
+     <div class="s" style="margin-top:8px">Sur 20 jours : <b class="${x.mom>=0?'up':'down'}">${pctS(x.mom)}</b> · stop conseillé : −${n1(x.stopPct)} % · objectif : +${n1(2*x.stopPct)} %</div>
+     <div class="s" style="margin-top:4px">Quand le robot l’a achetée dans le passé (${RAD.years} ans) : ${h.n?`<b>${h.n} fois</b>, <b>${Math.round(h.w/h.n*100)} % gagnantes</b>, en moyenne <b class="${h.ret>=0?'up':'down'}">${pctS(h.ret/h.n)}</b> par achat`:'jamais (pas assez de signaux)'}</div>
+     ${amt?`<div class="two" style="margin-top:8px"><div><small class="muted">Si objectif atteint</small><div class="up"><b>+${eur(gain)}</b></div></div><div><small class="muted">Si stop touché</small><div class="down"><b>−${eur(loss)}</b></div></div></div>`:''}
+     ${goal?`<div class="s" style="margin-top:6px">Pour viser <b>+${eur(goal)}</b> : mettre environ <b>${eur(need)}</b>, et accepter de perdre <b>${eur(need*(x.stopPct+FEE)/100)}</b> si le stop est touché.</div>`:''}</div>`}).join('');
+}
+function radarView(){const w=RAD&&RAD.w,P={prudent:'Prudent',dynamique:'Dynamique',audacieux:'Audacieux'};
+  return `<section class="card"><h2 style="margin:0 0 6px">🏆 Top 5 du moment</h2>
+   <div class="warn no" style="margin:6px 0 10px"><b>À lire d’abord.</b> J’ai testé sur ${RAD_TEST.n} semaines (2021 à 2026) un classement « les 5 cryptos avec les meilleures chances à 2 semaines ». Résultat : <b>${RAD_TEST.top} % de gagnantes pour le top 5, ${RAD_TEST.all} % pour toutes les cryptos.</b> Aucune méthode ne sait dire laquelle va monter la semaine prochaine. Ce classement utilise donc la seule méthode qui a passé les tests : celle du robot (tendance, cassure, stop, gains 2 × plus grands que les pertes).</div>
+   ${w?`<div style="display:flex;align-items:center;gap:10px"><span style="font-size:28px">${w.ok?'☀️':'🌧️'}</span><div><b class="${w.ok?'up':'down'}">${w.ok?'Météo verte : achats possibles':'Météo rouge : le robot n’achète rien'}</b><div class="s">Bitcoin ${pctS(w.gap)} par rapport à sa moyenne · profil ${P[RAD.prof]||'Prudent'}</div></div></div>`:''}
+   ${RAD?`<div class="s" style="margin-top:8px">Sur ${RAD.years} ans, le robot a fait <b>${RAD.all} achats</b> : <b>${Math.round(RAD.win/Math.max(1,RAD.all)*100)} % gagnants</b>. Un gain moyen de <b class="up">${pctS(RAD.avgW)}</b> contre une perte moyenne de <b class="down">${pctS(RAD.avgL)}</b>. Il perd plus souvent qu’il ne gagne, mais ses gains sont plus gros.</div>`:''}
+   ${RAD?(()=>{const ok=RAD.w&&RAD.w.ok,sig=RAD.rows.filter(x=>x.sig).length;return `<div class="tile" style="margin-top:10px"><b>Verdict du jour :</b> ${!ok?'<b class="down">attendre.</b> Le Bitcoin est sous sa moyenne : la règle du robot, c’est de ne rien acheter tant que ça dure. C’est ce qui l’a protégé en 2022.':sig?`<b class="up">${sig} crypto${sig>1?'s':''} avec un signal.</b> Le robot achèterait ${sig>1?'celles-ci':'celle-ci'}, avec un stop.`:'<b class="mid">rien de prêt.</b> Météo verte, mais aucune crypto n’a encore cassé son plus haut.'}</div>`})():''}
+   <div class="two" style="margin-top:12px"><label>Je mets (€)<input id="radamt" inputmode="decimal" value="${esc(radAmt)}"></label><label>Je veux gagner (€)<input id="radgoal" inputmode="decimal" value="${esc(radGoal)}"></label></div>
+   <div id="radlist">${radarRows()}</div>
+   <div class="muted" style="font-size:12px;margin-top:10px">Classement : d’abord les cryptos avec un signal du robot, puis celles en tendance les plus proches d’un signal, puis les autres. Les montants comptent environ 0,5 % de frais (achat et vente). Historique : vrais prix journaliers Bitvavo. Ce n’est pas un conseil personnalisé ni une promesse : c’est toi qui décides et qui achètes.</div></section>`}
+document.getElementById('app').addEventListener('click',e=>{if(e.target.closest('#radretry')){radErr='';render()}});
+document.getElementById('app').addEventListener('input',e=>{if(e.target.id==='radamt'||e.target.id==='radgoal'){if(e.target.id==='radamt')radAmt=e.target.value;else radGoal=e.target.value;const el=document.getElementById('radlist');if(el)el.innerHTML=radarRows()}});
 // bougies : ouverture, plus haut, plus bas, clôture (vrais prix journaliers Bitvavo)
 const ohlcCache={};
 async function ohlc(c){const k=c,o=ohlcCache[k];if(o&&Date.now()-o.at<120000)return o.d;
@@ -863,6 +906,7 @@ function render(){
   if(viewAnim){app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin');viewAnim=false}
   msg='';
   if(view==='home')drawChart();
+  if(view==='marche'&&!coinSel&&mkSort==='top'&&!RAD&&!radBusy&&!radErr&&window.BotEngine)radarLoad().then(()=>{if(view==='marche'&&mkSort==='top'&&!coinSel)render()});
   if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()});else if(mkSort==='int'&&market&&!histLoading&&Date.now()-histAt>=1800000)getHist().then(()=>{if(view==='marche'&&mkSort==='int'&&!coinSel)render()})}
   if(view==='reports'){if(repMode==='fictif')drawPReports();else drawReports();drawAuto()}
   if(view==='fictif'){const c=botCfg();if(c.on&&!botBusy&&(!botData||botData.key!==botKey(c)||Date.now()-botAt>300000))botLoad().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()})}
@@ -1219,8 +1263,9 @@ const BOT_EXP={win:40,avgR:1.2,perMonth:1.6,monthMean:1.98,monthSd:6.09,ddMax:-2
 let fTab='moi',botData=null,botAt=0,botErr='',botBusy=false,botEdit=false,botSub='suivi',btDays=365,btData=null,btBusy=false,btErr='';
 const fTabs=()=>`<div class="tabs mtabs" style="margin-top:4px"><button class="${fTab==='moi'?'sel':''}" data-ftab="moi">Mon portefeuille</button><button class="${fTab==='robot'?'sel':''}" data-ftab="robot">🤖 Robot</button></div>`;
 function botCfg(){const o=S.bot||{};
-  const c=Object.assign({on:false,cap:200,start:(S.paper&&S.paper.start)||Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},o.v===2?o:{on:o.on,cap:o.cap,start:o.start,all:o.all,coins:o.coins,pauses:o.pauses});
-  for(const k of Object.keys(c))if(c[k]===undefined)delete c[k];
+  const src=Object.assign({},o.v===2?o:{on:o.on,cap:o.cap,start:o.start,all:o.all,coins:o.coins,pauses:o.pauses});
+  for(const k of Object.keys(src))if(src[k]===undefined)delete src[k];
+  const c=Object.assign({on:false,cap:200,start:(S.paper&&S.paper.start)||Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},src);
   c.list=c.all?[...new Set(['BTC','ETH',...(market||[]).map(o=>o.c)])].filter(k=>!STABLE.has(k)&&!MEME.has(k)).slice(0,50):[...new Set(['BTC',...c.coins])];
   return Object.assign({on:false,cap:200,start:Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},c)}
 const engCfg=(c,days)=>BotEngine.profileCfg(c,!!days);
@@ -1518,7 +1563,7 @@ render();
 getPrices().then(render);
 setInterval(()=>{if(document.visibilityState!=='visible'||document.activeElement.matches('input,select,textarea'))return;
   if(view==='home')getPrices().then(()=>{if(view==='home')render()});
-  if(view==='marche')getMarket().then(()=>{if(view==='marche'){if(coinSel)render();else{const el=document.getElementById('mklist');if(el)el.innerHTML=mkRows();else render()}}});
+  if(view==='marche')getMarket().then(()=>{if(view==='marche'){if(coinSel)render();else{const el=document.getElementById('mklist');if(el)el.innerHTML=mkRows();else if(mkSort!=='top')render()}}});
   if(paActive()&&view!=='fictif')getAllP().then(checkPA);
   if(view==='fictif'){const y=scrollY;Promise.all([getAllP(),getMarket()]).then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select,textarea')){render();scrollTo(0,y)}})}},20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){getPrices().then(()=>{if(view==='home')render()});if(view==='marche')getMarket().then(()=>{if(view==='marche')render()})}});
