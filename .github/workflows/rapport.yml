@@ -27,6 +27,11 @@ jobs:
           SAUVEGARDE_CLE: ${{ secrets.SAUVEGARDE_CLE }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: node scripts/rapport.mjs
+      - name: Actualités (titres des flux RSS publics)
+        continue-on-error: true
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: node scripts/actus.mjs
       - name: Garder l'état des alertes
         uses: actions/cache/save@v4
         with:
@@ -36,6 +41,7 @@ jobs:
         run: |
           git config user.name "rapport-du-soir"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rapports
-          git diff --cached --quiet || git commit -m "Rapport du soir $(TZ=Europe/Brussels date +%F)"
+          git add rapports actus 2>/dev/null || git add rapports
+          git diff --cached --quiet || git commit -m "Rapport et actus $(TZ=Europe/Brussels date '+%F %H:%M')"
+          git pull --rebase -q origin main || true
           git push

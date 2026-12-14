@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='43';
+window.__APPV='44';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -539,6 +539,18 @@ function mkRows(){
   for(const o of marketAll)lastP[o.c]=o.p;
   return out;
 }
+// ---------- actualités : titres des flux RSS publics, relevés toutes les 2 h par le service GitHub ----------
+let actus=null,actusAt=0;
+async function actusLoad(){if(actus&&Date.now()-actusAt<15*60000)return;actusAt=Date.now();
+  try{const r=await fetch('actus/actus.json?t='+Math.floor(Date.now()/9e5),{cache:'no-store'});if(r.ok){actus=await r.json();if(view==='marche'&&!typing())render()}}catch(e){}}
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<60?`il y a ${Math.max(1,m)} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`};
+function actusList(L){return L.map(a=>`<a class="row" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;display:block"><b style="font-weight:600">${esc(a.title)}</b><div class="s">${esc(a.src)}${a.lang==='en'?' (anglais)':''} · ${ago(a.t)}${a.coins&&a.coins.length?' · '+a.coins.slice(0,3).map(esc).join(', '):''}</div></a>`).join('')}
+function actusCard(c){
+  actusLoad();
+  if(!actus)return `<section class="card"><h2>📰 Actualités</h2><p class="muted">${actusAt?'Les actualités arrivent avec le prochain passage du service (toutes les 2 h).':'Chargement…'}</p></section>`;
+  const L=(c?actus.items.filter(a=>(a.coins||[]).includes(c)):actus.items).slice(0,c?6:5);
+  return `<section class="card"><h2>📰 Actualités${c?' sur '+esc(nameOf(c)):''}</h2>${L.length?actusList(L):'<p class="muted">Aucun titre sur cette crypto ces 7 derniers jours.</p>'}
+   <div class="muted" style="font-size:12px;margin-top:8px">Titres de Cryptoast, Journal du Coin, CoinDesk, Cointelegraph et Decrypt. Pour comprendre pourquoi un prix bouge, pas pour deviner la suite : quand une nouvelle sort, le prix a souvent déjà réagi. Méfie-toi des titres « va exploser ».</div></section>`}
 function marche(){
   if(coinSel)return fiche();
   const t=marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
@@ -549,7 +561,8 @@ function marche(){
   <section class="card">
    <div class="tabs mtabs">${[['vol','Échangées'],['int','Intéressantes'],['fav','★ Favoris']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
    <div id="mklist">${mkRows()}</div>
-  </section>`;
+  </section>
+  ${actusCard()}`;
 }
 function fiche(){
   const c=coinSel,o=(marketAll.length?marketAll:market||[]).find(x=>x.c===c),p=o?o.p:prices[c];
@@ -559,6 +572,7 @@ function fiche(){
    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${p?eurP(p):'—'}</span>${o&&o.ch!=null?`<span class="pill ${o.ch>=0?'up':'down'}">${o.ch>=0?'↗':'↘'} ${pct(o.ch)} 24 h</span>`:''}</div>
    <div class="muted">Prix Bitvavo de ${marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'—'}</div></section>
   <div id="fiche">${ficheHtml[c]||'<section class="card"><p class="muted">Analyse en cours…</p></section>'}</div>
+  ${actusCard(c)}
   <section class="card"><h2>🔔 Alerte de prix</h2>
    <form id="paf" style="display:flex;flex-direction:column;gap:10px"><input type="hidden" name="coin" value="${esc(c)}">
     <div class="muted">Préviens-moi quand ${esc(nameOf(c))} passe…</div>
