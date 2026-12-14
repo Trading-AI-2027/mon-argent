@@ -233,5 +233,20 @@
     return { weather, list };
   }
 
-  return { DEFAULTS, NAMES, run, stats, scan, group, sma, atr };
+  // Profils de risque proposés dans l'appli (bougies 1 jour). « dynamique » dépasse la règle du 1 % : à tester en fictif.
+  const BASE_DAY = { bar: 24, regimeLen: 50, trendLen: 50, fastLen: 20, breakLen: 20, momLen: 20, atrLen: 14, timeBars: 0, coolBars: 3, btc200: true };
+  const PROFILES = {
+    prudent: { riskPct: 1, maxPos: 3, maxWeightPct: 34, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 7.5 },
+    dynamique: { riskPct: 2, maxPos: 5, maxWeightPct: 25, breakLen: 10, monthLossPct: 15, dayLossPct: 6, stopLossTotalPct: 15 }
+  };
+  // s = réglages de l'utilisateur {profile, cap, riskPct?, maxPos?, stopMode, targetR}; backtest = true → pas d'arrêt définitif
+  function profileCfg(s, backtest) {
+    const P = PROFILES[s.profile] || PROFILES.prudent, cap = +s.cap || 200;
+    const c = Object.assign({}, BASE_DAY, P, { cap, stopMax: s.stopMode === 'regles' ? 6 : 15, targetR: +s.targetR || 0 });
+    if (!PROFILES[s.profile] || s.profile === 'prudent') { if (s.riskPct) c.riskPct = +s.riskPct; if (s.maxPos) c.maxPos = +s.maxPos; }
+    c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
+    delete c.stopLossTotalPct; return c;
+  }
+
+  return { DEFAULTS, NAMES, PROFILES, profileCfg, run, stats, scan, group, sma, atr };
 });

@@ -187,7 +187,7 @@ if (S && S.bot && S.bot.on && S.bot.start) {
       if (!daily[k]) try { daily[k] = (await get(`/${k}-EUR/candles?interval=1d&limit=1000`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((a, b) => a.t - b.t); } catch (e) {}
       if (daily[k]) data[k] = daily[k];
     }
-    const cfg = { cap, riskPct: +b.riskPct || 1, maxPos: +b.maxPos || 3, stopMax: b.stopMode === 'regles' ? 6 : 15, targetR: +b.targetR || 0, bar: 24, regimeLen: 50, trendLen: 50, fastLen: 20, breakLen: 20, momLen: 20, atrLen: 14, timeBars: 0, coolBars: 3, monthLossPct: 7.5, maxLossEur: Math.round(cap * 0.075 * 100) / 100 };
+    const cfg = BotEngine.profileCfg({ ...b, cap }, false);
     const live = Object.fromEntries(Object.keys(data).filter((k) => price[k]).map((k) => [k, price[k].p]));
     const R = BotEngine.run(data, { start: Math.floor(b.start / 864e5) * 864e5, now: Date.now(), cfg, live, pauses: b.pauses || [] });
     bot = { val: R.val, cap, open: R.open.length };
@@ -208,7 +208,8 @@ if (S && S.bot && S.bot.on && S.bot.start) {
     {
       const T = R.trades, S2 = BotEngine.stats(R) || { mdd: 0 }; let st = 0; for (const t of T) st = t.res < 0 ? st + 1 : 0;
       const avgR = T.length ? T.reduce((a, t) => a + t.r, 0) / T.length : 0, why = [];
-      if (S2.mdd < -25.6) why.push(`pire baisse ${pct(S2.mdd)} (le test : −25,6 % au pire)`);
+      const ddMax = b.profile === 'dynamique' ? -49.7 : -25.6;
+      if (S2.mdd < ddMax) why.push(`pire baisse ${pct(S2.mdd)} (le test : ${pct(ddMax)} au pire)`);
       if (st > 12) why.push(`${st} pertes d'affilée (le test : 12 au plus, 95 fois sur 100)`);
       if (T.length >= 20 && avgR < 0) why.push(`gain moyen négatif après ${T.length} ventes`);
       if (why.length && !first && once(`botecart:${b.start}:${why.length}:${Math.floor(Date.now() / (7 * 864e5))}`))

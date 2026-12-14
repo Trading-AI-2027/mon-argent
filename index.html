@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='42';
+window.__APPV='43';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -127,7 +127,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});})();
 </script>
 <script src="intro.js?v=6"></script>
-<script src="bot/engine.js?v=3"></script>
+<script src="bot/engine.js?v=4"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button id="setbtn" data-v="more" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></button>
@@ -1183,7 +1183,8 @@ function botCfg(){const o=S.bot||{};
   for(const k of Object.keys(c))if(c[k]===undefined)delete c[k];
   c.list=c.all?[...new Set(['BTC','ETH',...(market||[]).map(o=>o.c)])].filter(k=>!STABLE.has(k)&&!MEME.has(k)).slice(0,50):[...new Set(['BTC',...c.coins])];
   return Object.assign({on:false,cap:200,start:Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},c)}
-const engCfg=(c,days)=>({cap:c.cap,riskPct:c.riskPct,maxPos:c.maxPos,stopMax:c.stopMode==='regles'?6:15,targetR:c.targetR,bar:24,regimeLen:50,trendLen:50,fastLen:20,breakLen:20,momLen:20,atrLen:14,timeBars:0,coolBars:3,monthLossPct:7.5,maxLossEur:days?0:Math.round(c.cap*0.075*100)/100});
+const engCfg=(c,days)=>BotEngine.profileCfg(c,!!days);
+const isDyn=c=>c.profile==='dynamique';
 const botKey=c=>JSON.stringify([Math.floor(c.start/864e5),c.all?'all':c.list]);
 async function botFetch(L,from,days){const out={};
   for(let i=0;i<L.length;i+=8)await Promise.all(L.slice(i,i+8).map(async coin=>{
@@ -1211,11 +1212,13 @@ function botForm(c){
   const chips=[...new Set([...BOT_ALL,...c.coins])];
   return `<form id="botf" class="form" style="margin-top:4px">
    <div class="two"><label>Argent fictif du robot (€)<input name="cap" inputmode="decimal" value="${String(c.cap).replace('.',',')}"></label><label>Départ<select name="from"><option value="mois" ${S.paper&&c.start===S.paper.start?'selected':''}>Début de mon mois fictif</option><option value="now">À partir de maintenant</option></select></label></div>
-   <div class="two"><label>Risque par achat<select name="risk"><option value="1" ${c.riskPct==1?'selected':''}>1 % (tes règles)</option><option value="0.5" ${c.riskPct==0.5?'selected':''}>0,5 % (plus calme)</option></select></label><label>Positions en même temps<select name="maxpos">${[1,2,3].map(n=>`<option ${c.maxPos==n?'selected':''}>${n}</option>`).join('')}</select></label></div>
+   <label>Profil<select name="profile"><option value="prudent" ${!isDyn(c)?'selected':''}>Prudent : 1 % de risque, 3 positions (tes règles)</option><option value="dynamique" ${isDyn(c)?'selected':''}>Dynamique : 2 % de risque, 5 positions, plus de trades</option></select></label>
+   <div class="muted" style="font-size:12px">Dynamique, dans le grand test : environ 2,5 ventes par mois au lieu de 1,6, et environ 2 € par semaine en moyenne au lieu de 0,9 € sur 200 €. Mais la pire baisse passe de −26 % à −50 %, et il y a 15 % de risque de perdre 15 € en un mois. Ça dépasse tes règles : à essayer seulement en fictif.</div>
+   <div class="two" id="prudopts" style="display:${isDyn(c)?'none':'grid'}"><label>Risque par achat<select name="risk"><option value="1" ${c.riskPct==1?'selected':''}>1 % (tes règles)</option><option value="0.5" ${c.riskPct==0.5?'selected':''}>0,5 % (plus calme)</option></select></label><label>Positions en même temps<select name="maxpos">${[1,2,3].map(n=>`<option ${c.maxPos==n?'selected':''}>${n}</option>`).join('')}</select></label></div>
    <label>Stop de protection<select name="stopmode"><option value="vol" ${c.stopMode!=='regles'?'selected':''}>Recommandé : selon l’agitation (3 à 15 %)</option><option value="regles" ${c.stopMode==='regles'?'selected':''}>Tes règles : 3 à 6 %</option></select></label>
    <label>Vente<select name="target"><option value="0" ${!c.targetR?'selected':''}>Laisser courir les gains (stop suiveur)</option><option value="2" ${c.targetR==2?'selected':''}>Vendre à 2 × le risque</option><option value="3" ${c.targetR==3?'selected':''}>Vendre à 3 × le risque</option></select></label>
    <div><div style="font-size:14px;font-weight:500;color:var(--soft);margin-bottom:6px">Cryptos surveillées</div><label style="flex-direction:row;align-items:center;gap:8px;display:flex;margin-bottom:8px"><input type="checkbox" name="all" ${c.all?'checked':''} style="width:20px;height:20px;min-height:0"> Les 50 cryptos les plus échangées (sans memecoins ni stablecoins)</label><div style="display:${c.all?'none':'flex'};flex-wrap:wrap;gap:8px" id="botchips">${chips.map(k=>`<label style="flex-direction:row;align-items:center;gap:6px;display:flex;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px"><input type="checkbox" name="coin" value="${esc(k)}" ${c.coins.includes(k)?'checked':''} style="width:18px;height:18px;min-height:0">${esc(nameOf(k))}</label>`).join('')}</div></div>
-   <div class="muted" style="font-size:12px">Toujours : pas de levier, pas de memecoins, frais 0,25 %, pause si le mois perd 7,5 %, arrêt si le robot perd ${eur(c.cap*0.075)} (15 € sur 200 €). Le Bitcoin sert toujours de « météo ».</div>
+   <div class="muted" style="font-size:12px">Toujours : pas de levier, pas de memecoins, frais 0,25 %, le Bitcoin sert de « météo ». Prudent : −3 % par jour, pause à −7,5 % sur le mois, arrêt à −7,5 % au total (15 € sur 200 €). Dynamique : −6 % par jour, pause à −15 % sur le mois, arrêt à −15 % au total (30 € sur 200 €).</div>
    <div class="warn no" id="botwarn" style="display:none"></div>
    <button class="main">${c.on?'Enregistrer et recalculer':'Lancer le robot'}</button></form>`;
 }
@@ -1259,14 +1262,14 @@ function robotView(){
   const sc=BotEngine.scan(botData.d,{cfg:engCfg(c),now:Date.now()});
   return intro+`
   ${botPaused(c)?`<div class="warn no wide"><b>⏸️ Robot en pause</b> depuis le ${esc(shortDT(c.pauses[c.pauses.length-1][0]))} : il ne fait plus de nouvel achat. Ses positions restent protégées par leur stop.</div>`:''}
-  ${R.halted?`<div class="stop wide"><b>Robot arrêté :</b> il a perdu ${eur(c.cap*0.075)}. Il ne fait plus de nouveaux achats. Fais un rapport : qu’est-ce qui n’a pas marché ?</div>`:R.paused?'<div class="stop wide"><b>Pause :</b> ce mois perd plus de 7,5 %. Pas de nouvel achat avant le mois prochain.</div>':''}
+  ${R.halted?`<div class="stop wide"><b>Robot arrêté :</b> il a perdu ${eur(c.cap*(isDyn(c)?0.15:0.075))}. Il ne fait plus de nouveaux achats. Fais un rapport : qu’est-ce qui n’a pas marché ?</div>`:R.paused?'<div class="stop wide"><b>Pause :</b> ce mois perd plus de 7,5 %. Pas de nouvel achat avant le mois prochain.</div>':''}
   <section class="card"><div class="muted" style="font-size:13px">Valeur du robot (fictive)</div>
    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="huge">${eur(R.val)}</span>${arrowPill(g,gp)}</div>
    <div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Départ</small><div class="big">${eur(c.cap)}</div></div><div class="tile"><small class="muted">Euros disponibles</small><div class="big">${eur(R.cash)}</div></div></div>
    ${me?`<div class="tile" style="margin-top:10px"><small class="muted">Toi contre le robot</small><div style="display:flex;justify-content:space-between;margin-top:4px"><span>Toi <b class="${cls(me.gain)}">${pct(meP)}</b></span><span>Robot <b class="${cls(g)}">${pct(gp)}</b></span></div></div>`:''}
    ${botStatsCard(S2,R)}
    <div style="margin-top:12px">${curveChart(R.curve,c.cap)}</div>
-   <div class="muted" style="font-size:12px;margin-top:8px">Depuis le ${esc(shortDT(c.start))} · ${c.all?'surveille '+Object.keys(botData.d).length+' cryptos':'surveille '+c.list.map(nameOf).join(', ')} · risque ${String(c.riskPct).replace('.',',')} % par achat · ${stopTxt(c)}.</div>
+   <div class="muted" style="font-size:12px;margin-top:8px">Depuis le ${esc(shortDT(c.start))} · ${c.all?'surveille '+Object.keys(botData.d).length+' cryptos':'surveille '+c.list.map(nameOf).join(', ')} · ${isDyn(c)?'profil Dynamique (2 % par achat, 5 positions)':'risque '+String(c.riskPct).replace('.',',')+' % par achat'} · ${stopTxt(c)}.</div>
   </section>
   ${weatherCard(sc)}
   <section class="card"><h2 style="margin:0 0 4px">Ses positions</h2>${R.open.length?R.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px">${icon(o.coin)}<div><b>${esc(nameOf(o.coin))}</b><div class="s">acheté ${eurP(o.px)} · stop ${eurP(o.stop)}${o.stop>=o.px?' (gain protégé)':''}${o.tgt?' · objectif '+eurP(o.tgt):''}</div></div></div><div style="text-align:right"><b>${eur(o.val)}</b><br>${arrowPill(o.gain,o.gain/o.cost*100)}</div></div>`).join(''):'<p class="muted">Aucune position ouverte. Il attend un signal.</p>'}</section>
@@ -1278,7 +1281,8 @@ function robotView(){
 function botDivergence(R){
   const T=R.trades,n=T.length,S2=BotEngine.stats(R)||{mdd:0};let st=0,ms=0;for(const t of T){st=t.res<0?st+1:0;ms=Math.max(ms,st)}
   const avgR=n?T.reduce((a,t)=>a+t.r,0)/n:0,win=n?T.filter(t=>t.res>0).length/n*100:0,alerts=[];
-  if(S2.mdd<BOT_EXP.ddMax)alerts.push(`Sa pire baisse (${pctS(S2.mdd)}) dépasse la pire du grand test (${pctS(BOT_EXP.ddMax)}).`);
+  const ddMax=isDyn(botCfg())?-49.7:BOT_EXP.ddMax;
+  if(S2.mdd<ddMax)alerts.push(`Sa pire baisse (${pctS(S2.mdd)}) dépasse la pire du grand test (${pctS(ddMax)}).`);
   if(st>BOT_EXP.streak95)alerts.push(`${st} pertes d’affilée : plus que ce qui arrive 95 fois sur 100 dans le test (${BOT_EXP.streak95}).`);
   if(n>=20&&avgR<0)alerts.push(`Après ${n} ventes, il perd en moyenne (${f2(avgR)} R par vente) alors que le test gagnait ${f2(BOT_EXP.avgR)} R.`);
   return {n,avgR,win,dd:S2.mdd,streak:st,maxStreak:ms,alerts}}
@@ -1294,7 +1298,7 @@ function realView(c){
    ${row('Ventes',String(dv.n),'≈ '+String(Math.round(BOT_EXP.perMonth*months*10)/10).replace('.',','))}
    ${row('Ventes gagnantes',dv.n?Math.round(dv.win)+' %':'—',BOT_EXP.win+' %')}
    ${row('Gain moyen par vente',dv.n?f2(dv.avgR)+' R':'—',f2(BOT_EXP.avgR)+' R',dv.n>=20?dv.avgR>=0:undefined)}
-   ${row('Pire baisse',pctS(dv.dd),'jusqu’à '+pctS(BOT_EXP.ddMax),dv.dd>=BOT_EXP.ddMax)}
+   ${row('Pire baisse',pctS(dv.dd),'jusqu’à '+pctS(isDyn(c)?-49.7:BOT_EXP.ddMax),dv.dd>=(isDyn(c)?-49.7:BOT_EXP.ddMax))}
    ${row('Pertes d’affilée (pire)',String(dv.maxStreak),'jusqu’à '+BOT_EXP.streak95,dv.maxStreak<=BOT_EXP.streak95)}
    <div class="muted" style="font-size:12px;margin-top:8px">« R » = le risque pris sur une vente (1 % du capital). +1,2 R veut dire qu’en moyenne, chaque vente rapporte 1,2 fois ce qu’elle risquait. La fourchette de rendement couvre 90 % des cas du test pour la même durée. Une alerte s’affiche, et une notification part, si la pire baisse dépasse celle du test, si les pertes d’affilée dépassent ${BOT_EXP.streak95}, ou si après 20 ventes le gain moyen devient négatif.</div></section>`;
 }
@@ -1358,7 +1362,7 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.id==='botcancel'){botEdit=false;render();return}
   if(b.id==='botoff'){if(b.dataset.sure){S.bot={on:false,v:2};save();botData=null;render()}else{b.dataset.sure='1';b.textContent='Sûr ? Appuie encore'}return}
 });
-document.getElementById('app').addEventListener('change',e=>{if(e.target.name==='all'&&e.target.closest('#botf')){const ch=document.getElementById('botchips');if(ch)ch.style.display=e.target.checked?'none':'flex'}});
+document.getElementById('app').addEventListener('change',e=>{if(e.target.name==='all'&&e.target.closest('#botf')){const ch=document.getElementById('botchips');if(ch)ch.style.display=e.target.checked?'none':'flex'}if(e.target.name==='profile'){const o=document.getElementById('prudopts');if(o)o.style.display=e.target.value==='dynamique'?'none':'grid'}});
 document.getElementById('app').addEventListener('submit',e=>{
   if(e.target.id!=='botf')return;e.preventDefault();e.stopImmediatePropagation();
   const f=e.target.elements,w=document.getElementById('botwarn'),bad=t=>{w.textContent=t;w.style.display='block'};
@@ -1367,7 +1371,7 @@ document.getElementById('app').addEventListener('submit',e=>{
   if(!(cap>=50))return bad('Argent fictif : au moins 50 €.');
   if(!all&&!coins.length)return bad('Choisis au moins une crypto.');
   const old=botCfg(),ps=(S.paper&&S.paper.start)||Date.now();
-  S.bot={v:2,on:true,pauses:old.on?(old.pauses||[]):[],cap,riskPct:+f.risk.value,maxPos:+f.maxpos.value,stopMode:f.stopmode.value,targetR:+f.target.value,all,coins:coins.length?coins:['BTC','ETH','SOL'],start:f.from.value==='now'?(old.on&&old.start!==ps?old.start:Date.now()):ps};
+  S.bot={v:2,on:true,profile:f.profile.value,pauses:old.on?(old.pauses||[]):[],cap,riskPct:+f.risk.value,maxPos:+f.maxpos.value,stopMode:f.stopmode.value,targetR:+f.target.value,all,coins:coins.length?coins:['BTC','ETH','SOL'],start:f.from.value==='now'?(old.on&&old.start!==ps?old.start:Date.now()):ps};
   save();botEdit=false;btData=null;toast('🤖 Robot lancé avec ces réglages');render();
 },true);
 
