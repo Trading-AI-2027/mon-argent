@@ -42,7 +42,7 @@ out.cmp={robot:ref,btc:bhStats('BTC',...PER),eth:bhStats('ETH',...PER),basket:ba
 // ---------- 6. filtres de régime ----------
 out.filters=[];for(const [label,extra] of [['sans filtre 200 j',{btc200:false}],['BTC > moyenne 200 j',{btc200:true}],['agitation BTC < 5 %',{volMax:5}],['agitation BTC < 4 %',{volMax:4}],['les deux (200 j + 5 %)',{btc200:true,volMax:5}]]){
   const w=walk(extra,label);const {S}=run({...BASE,...extra},...PER);out.filters.push({label,full:{ret:+S.ret.toFixed(1),dd:+S.mdd.toFixed(1),sh:+S.sharpe.toFixed(2),n:S.trades},wf:w.total,wfRows:w.rows.map(r=>r.ret)})}
-require('fs').writeFileSync(process.env.AVANT?'/tmp/verif_avant.json':'/tmp/verif.json',JSON.stringify(out,null,1));
+require('fs').writeFileSync(process.env.AVANT?__dirname+'/verif_avant.json':__dirname+'/verif.json',JSON.stringify(out,null,1));
 console.log(JSON.stringify(out.wf,null,0));console.log('ref',JSON.stringify(ref));console.log('rob');for(const r of out.rob)console.log(r.k,r.m,r.v,r.ret,r.dd,r.sh,r.n);
 console.log('mc',out.mc);for(const k in out.cmp){const s=out.cmp[k];console.log(k,f(s.ret),'cagr',f(s.cagr),'dd',f(s.mdd),'sh',f(s.sharpe,2),'so',f(s.sortino,2),'under10',f(s.underPct),'longest',s.longestDays,'n',s.trades,'win',f(s.win),'pf',f(s.pf,2))}
 for(const x of out.filters)console.log(x.label,JSON.stringify(x.full),JSON.stringify(x.wf),x.wfRows.join(' '));

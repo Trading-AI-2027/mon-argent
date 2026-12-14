@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='40';
+window.__APPV='41';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1247,7 +1247,7 @@ function botStatsCard(S2,R){if(!S2)return '';
   return `<div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Sharpe / Sortino</small><div class="big">${S2.trades?f2(S2.sharpe)+' / '+f2(S2.sortino):'—'}</div><div class="s">rendement par unité de risque</div></div><div class="tile"><small class="muted">Profit factor</small><div class="big">${S2.trades?f2(S2.pf):'—'}</div><div class="s">gains ÷ pertes (au-dessus de 1 = gagnant)</div></div></div><div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Ventes gagnantes</small><div class="big">${S2.trades?Math.round(S2.win)+' %':'—'}</div><div class="s">${S2.trades} vente${S2.trades>1?'s':''}</div></div><div class="tile"><small class="muted">Pire baisse</small><div class="big down">${pctS(S2.mdd)}</div><div class="s">du plus haut au plus bas</div></div></div>`}
 function robotView(){
   const c=botCfg();
-  const intro=`<section class="card wide"><h2 style="margin:0">🤖 Robot « Vague »</h2><p class="muted" style="margin:6px 0 0">Il suit les tendances : il achète une crypto quand tout le marché et cette crypto montent, il coupe vite les pertes et laisse courir les gains. Il achète et vend <b>tout seul</b>, avec de l’argent <b>fictif</b>, sur les vrais prix Bitvavo. C’est une simulation : pas un conseil, aucun gain garanti.</p>${botSubTabs()}</section>`;
+  const intro=`<section class="card wide"><h2 style="margin:0">🤖 Robot « Vague »</h2><p class="muted" style="margin:6px 0 0">Il suit les tendances : il achète une crypto quand tout le marché et cette crypto montent, il coupe vite les pertes et laisse courir les gains. Il achète et vend <b>tout seul</b>, avec de l’argent <b>fictif</b>, sur les vrais prix Bitvavo. C’est une simulation : pas un conseil, aucun gain garanti. <a href="robot/" target="_blank" style="color:var(--soft)">Version séparée du robot ↗</a></p>${botSubTabs()}</section>`;
   if(botSub==='test')return intro+backtestView();
   if(botSub==='comment')return intro+howView();
   if(botSub==='reel')return intro+realView(c);
