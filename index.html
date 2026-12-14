@@ -89,7 +89,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='20';
+window.__APPV='21';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -602,7 +602,7 @@ async function drawAuto(){
     const R=autoCache[d],el2=document.getElementById('autorep');if(!el2)return;
     const ln=x=>x?`<div class="row"><div><b>${x===R.btc?'Bitcoin':'Ethereum'}</b><div class="s">${esc(x.v)}</div></div><div class="r"><b>${eurP(x.p)}</b><div class="s ${cls(x.ch)}">${pct(x.ch)} 24 h</div></div></div>`:'';
     el2.innerHTML=`<h2>Rapport du marché (20 h, automatique)</h2>
-     <div class="muted">${esc(longDay(new Date(R.at).getTime()))} · prix Bitvavo</div>
+     <div class="muted">${esc(longDay(new Date(R.at).getTime()))} · prix Bitvavo${R.test?' de '+esc(new Date(R.at).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'})):' de 20 h'}</div>${R.test?'<div class="banner" style="margin-top:8px">Aperçu de test fait cet après-midi. Le vrai rapport le remplace ce soir vers 20 h.</div>':''}
      ${ln(R.btc)}${ln(R.eth)}
      <div class="two" style="margin-top:8px"><div class="tile" style="text-align:center"><small class="muted">En hausse</small><div class="big up">${R.ups}</div></div><div class="tile" style="text-align:center"><small class="muted">En baisse</small><div class="big down">${R.downs}</div></div></div>
      ${R.best&&R.worst?`<div class="muted" style="margin-top:10px">Plus forte hausse : <b class="up">${esc(R.best.c)} ${pct(R.best.ch)}</b> · plus forte baisse : <b class="down">${esc(R.worst.c)} ${pct(R.worst.ch)}</b></div>`:''}
