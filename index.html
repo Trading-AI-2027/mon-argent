@@ -58,7 +58,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 </style>
 </head>
 <body>
-<script src="intro.js"></script>
+<script src="intro.js?v=3"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <div id="shade"></div>
@@ -393,6 +393,23 @@ document.getElementById('app').addEventListener('submit',e=>{
   save();repCache=null;msg=ok?'Enregistré.':'Enregistré, mais une règle n’est pas respectée : relis le contrôle.';render();
 });
 function alertBox(t){const f=document.getElementById('f');let w=document.getElementById('ferr');if(!w){w=document.createElement('div');w.id='ferr';w.className='warn no';f.prepend(w)}w.textContent=t;w.scrollIntoView({block:'center'})}
+
+// ---------- mises à jour ----------
+const APP_VERSION='3';
+async function checkUpdate(){
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    if(j&&j.version&&String(j.version)!==APP_VERSION&&!document.getElementById('upd')){
+      const d=document.createElement('div');d.id='upd';d.setAttribute('role','status');
+      d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;z-index:60;background:#f4f4f5;color:#000;border-radius:18px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)';
+      const t=document.createElement('div');t.style.cssText='flex:1;font-size:14px';t.innerHTML='<b>Mise à jour disponible</b><br>Tes données sont gardées.';
+      const b=document.createElement('button');b.textContent='Mettre à jour';b.style.cssText='background:#000;color:#fff;border:0;font-weight:700';
+      b.addEventListener('click',()=>{try{sessionStorage.setItem('introVue','1')}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(j.version))});
+      d.append(t,b);document.body.appendChild(d);}
+  }catch(e){}
+}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setInterval(checkUpdate,600000);
 
 // ---------- démarrage ----------
 render();
