@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='54';
+window.__APPV='55';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -536,6 +536,7 @@ function mkRows(){
     L=L.filter(o=>!MEME.has(o.c)&&hist[o.c]&&hist[o.c].length>=2).map(o=>{const e=evalCoin(o.c,hist[o.c],o.p,o);return {...o,sc:e.sc,vd:e.v[0]}});
     L.sort((a,b)=>b.sc-a.sc||(b.ch??-1e9)-(a.ch??-1e9));
   }
+  if(mkSort==='prix')L=marketAll.filter(o=>o.vq>=10000).sort((a,b)=>b.p-a.p).slice(0,50);
   const fav=S.fav||[];
   if(mkQ.trim()){const q=mkQ.trim().toLowerCase();L=marketAll.filter(o=>o.c.toLowerCase().includes(q)||nameOf(o.c).toLowerCase().includes(q)).slice(0,60)}
   else if(mkSort==='fav')L=fav.map(c=>marketAll.find(o=>o.c===c)).filter(Boolean);
@@ -562,10 +563,10 @@ function marche(){
   const t=marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
   return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Marché crypto</h1><span class="muted"><span class="dot" style="${marketErr?'background:#ef4444;box-shadow:none':''}"></span>${t?'Bitvavo '+t:'Chargement…'}</span></div>
   ${mkSort==='top'?'':`<div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="mksearch" type="search" placeholder="Rechercher (ex. sol, bitcoin)" value="${esc(mkQ)}" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Rechercher une crypto"></div>`}
-  ${mkSort==='top'?'':`<p class="muted" style="margin:6px 4px 0">${mkSort==='top'?'Les cryptos à regarder selon les règles du robot.':mkSort==='int'?'Classées de la plus intéressante à la moins intéressante (memecoins exclus).':mkSort==='fav'?'Tes cryptos favorites.':'Les 50 cryptos les plus échangées en euros sur Bitvavo ces dernières 24 h.'} Prix réels, mis à jour toutes les 20 secondes.</p>`}
+  ${mkSort==='top'?'':`<p class="muted" style="margin:6px 4px 0">${mkSort==='top'?'Les cryptos à regarder selon les règles du robot.':mkSort==='prix'?'Les cryptos les plus chères à l’unité. Attention : un prix élevé ne veut pas dire « meilleure » ou « plus grosse ». Ça dépend surtout du nombre de jetons qui existent.':mkSort==='int'?'Classées de la plus intéressante à la moins intéressante (memecoins exclus).':mkSort==='fav'?'Tes cryptos favorites.':'Les 50 cryptos les plus échangées en euros sur Bitvavo ces dernières 24 h.'} Prix réels, mis à jour toutes les 20 secondes.</p>`}
   ${marketErr?`<div class="stop">${esc(marketErr)}</div>`:''}
   <section class="card">
-   <div class="tabs mtabs">${[['top','🏆 Top 5'],['vol','Échangées'],['int','Intéressantes'],['fav','★']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
+   <div class="tabs mtabs">${[['top','🏆 Top'],['prix','💰 Prix'],['vol','Volume'],['int','Analyse'],['fav','★']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
    ${mkSort==='top'?'':'<div id="mklist">'+mkRows()+'</div>'}
   </section>
   ${mkSort==='top'?radarView():''}
