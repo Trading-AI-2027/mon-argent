@@ -21,7 +21,7 @@
     '#intro .skip{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:rgba(255,255,255,.8);font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
     '#intro .skip:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
     '#intro .veil{position:absolute;inset:0;background:#000;opacity:1;transition:opacity 1s ease;pointer-events:none;z-index:1}' +
-    'body.intro-on main,body.intro-on #nav,body.intro-on #menubtn{transform:scale(1.04);opacity:0}' +
+    'body.intro-on{overflow:hidden}body.intro-on main,body.intro-on #nav,body.intro-on #menubtn{transform:scale(1.04);opacity:0}' +
     'body.intro-off main,body.intro-off #nav,body.intro-off #menubtn{transition:transform .8s cubic-bezier(.2,.7,.2,1),opacity .6s ease}';
   document.head.appendChild(css);
   var box = document.createElement('div'); box.id = 'intro';
@@ -306,8 +306,9 @@
       if (t < 4.0) {
         drawApp(og, 960, 540, t);
         // travelling : lent puis accélération
-        var k = t < 3.0 ? t / 3.0 * 0.35 : 0.35 + Math.pow((t - 3.0) / 1.0, 3) * 4;
-        var sw = Math.min(W * 0.92, H * 1.1) * (1 + k * 2.2), sh = sw * 9 / 16;
+        var portrait = H > W, k0 = portrait ? 0.08 : 0.35;
+        var k = t < 3.0 ? t / 3.0 * k0 : k0 + Math.pow((t - 3.0) / 1.0, 3) * 4;
+        var sw = Math.min(W * (portrait ? 0.9 : 0.92), H * 1.1) * (1 + k * 2.2), sh = sw * 9 / 16;
         var x = (W - sw) / 2, y = (H - sh) / 2 - H * 0.04 * (1 - Math.min(1, k));
         // halo vert/bleu et bureau sombre
         var grd = g.createRadialGradient(W / 2, H / 2, sw * 0.1, W / 2, H / 2, sw * 0.9);
