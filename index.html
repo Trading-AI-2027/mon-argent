@@ -89,7 +89,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='27';
+window.__APPV='28';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -264,6 +264,7 @@ function home(){
   const used=Math.min(100,Math.max(0,-s.trRes/15*100));
   const g=s.gain>=0?'up':'down', arrow=s.gain>=0?'↗':'↘';
   return `${banner()}
+  ${!ghOn()?'<section class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1" class="muted">Connecte-toi à ton compte pour retrouver tes données sur tous tes appareils.</div><button id="gologin" class="main" style="min-height:40px">Se connecter</button></section>':''}
   <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Mon argent</h1><span class="muted"><span class="dot" style="${priceErr?'background:#ef4444;box-shadow:none':''}"></span>${priceAt?'Bitvavo '+new Date(priceAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'Chargement…'}</span></div>
   ${priceErr?`<div class="stop">${esc(priceErr)}</div>`:''}
   ${stopped()?`<div class="stop"><b>Trading arrêté.</b> Ton trading a perdu ${eur(-s.trRes)} (limite 15 €). Pas de nouveau trade.<br><button class="main" style="margin-top:10px" id="stopmail">Préparer l'e-mail du rapport</button></div>`:''}
@@ -415,6 +416,7 @@ function localInput(ts){const d=new Date(ts);d.setMinutes(d.getMinutes()-d.getTi
 function more(){
   const st=S.settings;
   return `<h1>Réglages</h1>
+  ${accSection()}
   <form class="form card" id="set">
    <label>Mon capital total (€)<input name="capital" inputmode="decimal" value="${st.capital?esc(String(st.capital).replace('.',',')):''}" placeholder="ex. 200"></label>
    <label>Mode<select name="mode"><option value="fictif" ${st.mode==='fictif'?'selected':''}>Argent fictif (1er mois)</option><option value="reel" ${st.mode==='reel'?'selected':''}>Argent réel</option></select></label>
@@ -424,13 +426,13 @@ function more(){
   </form>
   ${msg?`<div class="warn ok" style="margin-top:10px">${esc(msg)}</div>`:''}
   <section class="card form"><h2 style="margin:0">💾 Sauvegarde dans un fichier</h2>
-   <div class="muted">Tes données sont seulement dans ce téléphone. Si tu supprimes l’appli, elles disparaissent. Garde un fichier de sauvegarde (dans Fichiers, iCloud Drive ou par e-mail).</div>
+   <div class="muted">${ghOn()?'Tes données sont déjà sauvegardées automatiquement sur ton compte. Ce fichier est un secours en plus, facultatif.':`Tes données sont seulement dans ce téléphone. Si tu supprimes l’appli, elles disparaissent. Garde un fichier de sauvegarde (dans Fichiers, iCloud Drive ou par e-mail).`}</div>
    <div class="muted">Dernière sauvegarde : <b>${S.lastBackup?esc(shortDT(S.lastBackup)):'jamais'}</b></div>
    <button id="bkexp" class="main">Sauvegarder dans un fichier</button>
    <label class="filebtn">Restaurer depuis un fichier<input type="file" id="bkimp" accept=".json,application/json"></label>
    <div class="muted" style="font-size:12px">Le fichier contient tes réglages, achats, ventes, argent fictif, favoris et alertes. Jamais de mot de passe, de clé ni ton code.</div>
   </section>
-  ${ghSection()}
+  ${ghOn()?ghSection():""}
   <section class="card form"><h2 style="margin:0">🔒 Verrouillage</h2>
    ${S.lock?`<div class="muted"><b class="up">Activé</b> : code à ${S.lock.len} chiffres${S.lock.cred?' + Face ID':''}. L’appli se verrouille à l’ouverture et après 1 minute en arrière-plan.</div>
     ${!S.lock.cred&&faceOK?'<button id="lkface">Ajouter Face ID</button>':''}
@@ -1037,8 +1039,8 @@ document.getElementById('app').addEventListener('submit',async e=>{
 // ---------- sauvegarde automatique dans un dépôt GitHub PRIVÉ ----------
 // La clé reste seulement dans ce téléphone (jamais dans les sauvegardes ni les copies).
 const GHK='monargent_gh',GHREPO_DEF='Trading-AI-2027/mon-argent-sauvegarde',GHFILE='sauvegarde.json';
-let GH=(()=>{try{return JSON.parse(localStorage.getItem(GHK))||{}}catch(e){return {}}})();
-const ghSave=()=>{try{localStorage.setItem(GHK,JSON.stringify(GH))}catch(e){}};
+let GH=(()=>{try{return JSON.parse(localStorage.getItem(GHK)||sessionStorage.getItem(GHK))||{}}catch(e){return {}}})();
+const ghSave=()=>{try{if(GH.temp){sessionStorage.setItem(GHK,JSON.stringify(GH));localStorage.removeItem(GHK)}else{localStorage.setItem(GHK,JSON.stringify(GH));sessionStorage.removeItem(GHK)}}catch(e){}};
 const ghOn=()=>!!(GH.token&&GH.repo);
 const u8b64=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)};
 const b64u8=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
@@ -1057,6 +1059,7 @@ async function ghSync(force){
     const sig=body.replace(/"at":"[^"]*",/,'');
     if(!force&&sig===GH.lastSig){ghBusy=false;return}
     const cur=await ghApi('/contents/'+GHFILE,{allow404:true});
+    if(cur&&ghAdoptIfNewer(cur)){ghBusy=false;return}
     await ghApi('/contents/'+GHFILE,{method:'PUT',body:JSON.stringify({message:'Sauvegarde auto '+new Date().toLocaleString('fr-BE',{timeZone:TZ}),content:u8b64(body),...(cur&&cur.sha?{sha:cur.sha}:{})})});
     GH.lastSig=sig;GH.lastOk=Date.now();GH.err='';ghSave();
   }catch(e){GH.err=e.message;ghSave()}
@@ -1064,12 +1067,27 @@ async function ghSync(force){
   const st=document.getElementById('ghstat');if(st)st.innerHTML=ghStatus();
 }
 const ghStatus=()=>GH.err?`<b class="down">Erreur : ${esc(GH.err)}</b>`:GH.lastOk?`<b class="up">Sauvegardé</b> le ${esc(shortDT(GH.lastOk))}`:'En attente de la première sauvegarde…';
-async function ghConnect(token,repo){
-  const old={...GH};GH={token:token.trim(),repo:(repo||GHREPO_DEF).trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'')};
+// ---------- synchro entre appareils : la version la plus récente gagne ----------
+const remMod=j=>+(j&&j.data&&j.data.mod)||Date.parse(j&&j.at)||0;
+const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
+function ghAdopt(j){const d=j.data;if(!d||!Array.isArray(d.tx)||!d.settings)return false;
+  if(S.lock)d.lock=S.lock;else delete d.lock;d.mod=remMod(j);S=d;_save0();
+  GH.lastSig=JSON.stringify({app:'mon-argent',v:1,at:'',data:pub()},null,1).replace(/"at":"[^"]*",/,'');ghSave();
+  repCache=null;pRepCache=null;return true}
+function ghAdoptIfNewer(cur){try{const j=JSON.parse(b64u8(cur.content));if(remMod(j)>(+S.mod||0)){ghAdopt(j);if(!typing()){const y=scrollY;render();scrollTo(0,y)}return true}}catch(e){}return false}
+let ghPulling=false;
+async function ghPull(){if(!ghOn()||ghPulling||ghBusy||typing())return;ghPulling=true;
+  try{const cur=await ghApi('/contents/'+GHFILE,{allow404:true});if(cur)ghAdoptIfNewer(cur)}catch(e){}ghPulling=false}
+async function ghConnect(token,repo,temp){
+  const old={...GH};GH={token:token.trim(),repo:(repo||GHREPO_DEF).trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''),...(temp?{temp:true}:{}),...(old.user?{user:old.user}:{})};
   try{const r=await fetch('https://api.github.com/repos/'+GH.repo,{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+GH.token}});
     if(!r.ok)throw new Error(r.status===401?'clé refusée':'dépôt introuvable avec cette clé');
     const j=await r.json();if(!j.private)throw new Error('ce dépôt est PUBLIC : tes montants seraient visibles par tout le monde');
-    ghSave();await ghSync(true);if(GH.err)throw new Error(GH.err);return true}
+    ghSave();
+    // s'il existe déjà une sauvegarde plus récente (autre appareil), on la reprend au lieu de l'écraser
+    const cur=await ghApi('/contents/'+GHFILE,{allow404:true});
+    if(cur){const jj=JSON.parse(b64u8(cur.content));if(remMod(jj)>=(+S.mod||0)||!S.tx.length&&!(S.paper&&S.paper.tx&&S.paper.tx.length)){ghAdopt(jj);GH.lastOk=Date.now();GH.err='';ghSave();return true}}
+    await ghSync(true);if(GH.err)throw new Error(GH.err);return true}
   catch(e){GH=old;ghSave();throw e}
 }
 async function ghRestore(){
@@ -1078,7 +1096,10 @@ async function ghRestore(){
   if(S.lock)d.lock=S.lock;S=d;localStorage.setItem(KEY,JSON.stringify(S));GH.lastSig='';ghSave();repCache=null;pRepCache=null;
   return j.at;
 }
-const _save0=save;save=function(){_save0();ghSchedule()};
+const _save0=save;save=function(){S.mod=Date.now();_save0();ghSchedule()};
+setInterval(()=>{if(document.visibilityState==='visible')ghPull()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ghPull()});
+if(ghOn())setTimeout(ghPull,1500);
 setInterval(()=>ghSchedule(0),30*60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')ghSchedule(0)});
 if(ghOn())ghSchedule(8000);
@@ -1101,6 +1122,40 @@ function ghSection(){
    <form id="ghf" style="display:flex;flex-direction:column;gap:10px"><label>2. Colle la clé ici<input name="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label><button class="main">Activer la sauvegarde automatique</button></form>`}
   <div class="muted" style="font-size:12px">La clé ne donne accès qu’à ce dépôt privé. Si tu perds ton téléphone, supprime-la sur GitHub (Settings → Developer settings → Personal access tokens).</div></section>`;
 }
+
+
+// ---------- compte : connexion de cet appareil à ta sauvegarde (clé GitHub), retenue ou non ----------
+let accOutSure=false;
+function accSection(){
+  if(ghOn())return `<section class="card form"><h2 style="margin:0">👤 Mon compte</h2>
+   <div class="muted"><b class="up">Connecté</b>${GH.temp?' (pas retenu sur cet appareil)':' · retenu sur cet appareil'}. Tes données sont les mêmes sur tous tes appareils connectés, mises à jour chaque minute.</div>
+   <div class="muted" id="ghstat2">${ghStatus()}</div>
+   <details><summary class="muted" style="cursor:pointer">Connecter un autre appareil (PC…)</summary>
+    <div class="muted" style="margin-top:8px">1. Copie ta clé de connexion. 2. Envoie-la-toi (Notes iCloud ou un mail à toi-même). 3. Sur l’autre appareil : Réglages → Se connecter → colle la clé. Ne la donne à personne d’autre.</div>
+    <button id="acccopy" style="margin-top:8px">Copier ma clé de connexion</button></details>
+   <button id="accout">${accOutSure?'Sûr ? Les données quittent cet appareil (elles restent sur ton compte)':'Se déconnecter'}</button></section>`;
+  return `<section class="card form"><h2 style="margin:0">👤 Se connecter</h2>
+   <div class="muted">Colle ta clé de connexion (celle qui commence par github_pat_) pour retrouver les mêmes données que sur ton téléphone.</div>
+   <form id="acclog" style="display:flex;flex-direction:column;gap:10px">
+    <label>Clé de connexion<input name="tok" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <label style="flex-direction:row;align-items:center;gap:10px;display:flex"><input name="r" type="checkbox" checked style="width:22px;height:22px;min-height:0"> Retenir mon compte sur cet appareil</label>
+    <button class="main">Se connecter</button></form></section>`;
+}
+document.getElementById('app').addEventListener('submit',async e=>{
+  if(e.target.id!=='acclog')return;e.preventDefault();e.stopImmediatePropagation();
+  const f=e.target.elements,btn=e.target.querySelector('button.main');if(!f.tok.value.trim())return;btn.disabled=true;btn.textContent='Connexion…';
+  try{await ghConnect(f.tok.value,null,!f.r.checked);msg='Connecté ✓ Tes données sont à jour.'}catch(err){msg='Connexion impossible : '+err.message}
+  if(document.activeElement)document.activeElement.blur();render();
+},true);
+document.getElementById('app').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='gologin'){goView('more');return}
+  if(b.id==='acccopy'){navigator.clipboard.writeText(GH.token||'').then(()=>{msg='Clé copiée. Colle-la seulement sur ton autre appareil.';render()}).catch(()=>{msg='Copie impossible.';render()});return}
+  if(b.id!=='accout')return;
+  if(!accOutSure){accOutSure=true;render();return}accOutSure=false;
+  await ghSync(true);GH={};try{localStorage.removeItem(GHK);sessionStorage.removeItem(GHK)}catch(err){}
+  const lock=S.lock;S=blank();if(lock)S.lock=lock;_save0();repCache=null;pRepCache=null;msg='Déconnecté.';render();
+});
 let ghRestSure=false;
 document.getElementById('app').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -1125,7 +1180,7 @@ function ptrShow(d){ptr.classList.remove('back');ptr.style.opacity=Math.min(1,d/
 function ptrHide(){ptr.classList.add('back');ptr.classList.remove('spin');ptr.style.opacity=0;ptr.style.transform='translateY(-70px)'}
 async function refreshAll(){
   candleCache={};repCache=null;pRepCache=null;histAt=0;ficheHtml={};autoIdx=null;autoCache={};
-  await Promise.all([getPrices(),getMarket(),S.paper?getAllP():null,checkUpdate(true)].map(p=>Promise.resolve(p).catch(()=>{})));
+  await Promise.all([getPrices(),getMarket(),S.paper?getAllP():null,checkUpdate(true),ghPull()].map(p=>Promise.resolve(p).catch(()=>{})));
   const y=scrollY;render();scrollTo(0,y);
 }
 document.addEventListener('touchstart',e=>{
