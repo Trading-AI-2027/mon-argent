@@ -2,7 +2,12 @@ name: Rapport du soir
 on:
   schedule:
     - cron: '7,37 * * * *'   # toutes les 30 min (GitHub peut retarder ou sauter des passages) : alertes ; entre 20 h et 22 h à Bruxelles : rapport du soir
-  workflow_dispatch:
+  workflow_dispatch:   # lancé aussi par cron-job.org toutes les 10 min (sans « force » : pas de rapport en double)
+    inputs:
+      force:
+        description: 'Forcer le rapport du soir et les actus maintenant'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: rapport
@@ -25,12 +30,12 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           PORTEFEUILLE: ${{ secrets.PORTEFEUILLE }}
           SAUVEGARDE_CLE: ${{ secrets.SAUVEGARDE_CLE }}
-          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          FORCE: ${{ inputs.force && '1' || '0' }}
         run: node scripts/rapport.mjs
       - name: Actualités (titres des flux RSS publics)
         continue-on-error: true
         env:
-          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          FORCE: ${{ inputs.force && '1' || '0' }}
         run: node scripts/actus.mjs
       - name: Garder l'état des alertes
         uses: actions/cache/save@v4
