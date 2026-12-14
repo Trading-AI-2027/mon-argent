@@ -46,7 +46,7 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .pv{border-radius:6px;padding:0 3px}.fl-up{animation:flu 1.2s ease}.fl-dn{animation:fld 1.2s ease}@keyframes flu{0%{background:rgba(34,197,94,.45)}100%{background:transparent}}@keyframes fld{0%{background:rgba(239,68,68,.45)}100%{background:transparent}}
 main.vin{animation:vin .28s ease}@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .filebtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:600;cursor:pointer}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
-#toast{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:95;max-width:520px;margin:0 auto;background:#f4f4f5;color:#000;border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:15px;transform:translateY(-140%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}#toast.on{transform:none}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:95;max-width:520px;margin:0 auto;background:#f4f4f5;color:#000;border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:15px;transform:translateY(calc(100% + 140px));opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}#toast.on{transform:none;opacity:1}@media(min-width:900px){#toast{bottom:24px}}
 #lock{position:fixed;inset:0;z-index:3000;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .25s}#lock.out{opacity:0}body.locked{overflow:hidden}.lkbox{text-align:center;width:min(320px,88vw)}
 .lkdots{display:flex;justify-content:center;gap:14px;margin:22px 0 26px}.lkdots i{width:14px;height:14px;border-radius:50%;border:2px solid #52525b}.lkdots i.on{background:var(--up);border-color:var(--up)}.lkdots.shake{animation:shk .4s}@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .lkpad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;justify-items:center}.lkpad button{width:72px;height:72px;border-radius:50%;font-size:28px;font-weight:500;background:#1b1b1f;border:1px solid #26262b;padding:0;display:grid;place-items:center}.lkpad button:active{background:#3f3f46}.lklink{margin-top:18px;background:none;border:0;color:var(--soft);font-size:14px;min-height:36px}
@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='53';
+window.__APPV='54';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
