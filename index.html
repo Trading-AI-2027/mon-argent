@@ -89,7 +89,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='22';
+window.__APPV='23';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -323,7 +323,7 @@ async function buildReports(){
 let repCache=null, repMore=false;
 function reports(){
   const now=new Date();
-  return `${banner()}<h1>Rapports</h1><div class="muted" style="margin:0 4px">Un rapport chaque soir à 20 h, avec les prix Bitvavo de 20 h. Il est calculé quand tu ouvres l'appli, donc il est juste même si tu l'ouvres le lendemain. Les 60 derniers jours sont disponibles.</div><section class="card" id="autorep"><h2>Rapport du marché (20 h, automatique)</h2><p class="muted">Chargement…</p></section><div class="tabs mtabs"><button class="${repMode==='reel'?'sel':''}" data-rmode="reel">Argent réel</button><button class="${repMode==='fictif'?'sel':''}" data-rmode="fictif">Argent fictif</button></div><div id="reps" style="display:flex;flex-direction:column;gap:12px"><p class="muted">Calcul des rapports…</p></div>`;
+  return `${banner()}<h1>Rapports</h1><div class="muted" style="margin:0 4px">Chaque soir à 20 h : tes cryptos, ce que tu as investi, ton gain ou ta perte, et tes achats et ventes du jour.</div><div class="tabs mtabs"><button class="${repMode==='reel'?'sel':''}" data-rmode="reel">Argent réel</button><button class="${repMode==='fictif'?'sel':''}" data-rmode="fictif">Argent fictif</button></div><div id="reps" style="display:flex;flex-direction:column;gap:12px"><p class="muted">Calcul des rapports…</p></div>`;
 }
 function reportText(r){
   const ca=costAt(r.end);
