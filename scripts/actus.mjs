@@ -20,18 +20,18 @@ const tag = (x, t) => { const m = new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, '
 // cryptos connues de Bitvavo, pour relier un titre à une crypto
 let assets = [];
 try { assets = await (await fetch('https://api.bitvavo.com/v2/assets')).json(); } catch (e) {}
-const COMMON = new Set(['ONE', 'SUN', 'GAS', 'KEY', 'MASK', 'ACT', 'CAT', 'BAT', 'DAO', 'FUN', 'GO', 'ID', 'OM', 'OP', 'S', 'T', 'X', 'AI', 'ME', 'IO', 'MOVE', 'TRUMP', 'NOT', 'PEOPLE', 'MEME', 'DOGS', 'ZRO', 'BIG', 'FLOW', 'RUNE', 'SAFE', 'WAVES', 'CORE', 'ALPHA', 'UNI', 'NEAR', 'EDGE', 'BLUR', 'HIGH', 'LINK', 'BEAM', 'PORTAL', 'CELO']);
+const COMMON = new Set(['ONE', 'SUN', 'GAS', 'KEY', 'MASK', 'ACT', 'CAT', 'BAT', 'DAO', 'FUN', 'GO', 'ID', 'OM', 'OP', 'S', 'T', 'X', 'AI', 'ME', 'IO', 'MOVE', 'TRUMP', 'NOT', 'PEOPLE', 'MEME', 'DOGS', 'ZRO', 'BIG', 'FLOW', 'RUNE', 'SAFE', 'WAVES', 'CORE', 'ALPHA', 'UNI', 'NEAR', 'EDGE', 'BLUR', 'HIGH', 'LINK', 'BEAM', 'PORTAL', 'CELO', 'EUR', 'USD', 'SOON', 'BABY', 'HOME', 'LIVE', 'GOOD', 'OPEN', 'SAGA', 'STORY', 'PRIME', 'MAGIC', 'TRUE', 'ZERO', 'LAYER', 'WALLET', 'POWER', 'STAR', 'TOWN', 'BOUNTY', 'MORE', 'NEXT', 'STRK', 'HYPE', 'SPELL', 'PUMP', 'MINT', 'TREE']);
 const matchers = [];
 for (const a of assets) {
   const sym = a.symbol, nm = (a.name || '').trim();
   if (!sym) continue;
   const pats = [];
   if (sym.length >= 3 && !COMMON.has(sym)) pats.push(new RegExp(`(^|[^A-Za-z0-9$])\\$?${sym}([^A-Za-z0-9]|$)`));
-  if (nm.length >= 4 && !COMMON.has(nm.toUpperCase())) pats.push(new RegExp(`(^|[^A-Za-zÀ-ÿ])${nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-zÀ-ÿ]|$)`, 'i'));
+  if (nm.length >= 4 && !COMMON.has(nm.toUpperCase()) && !COMMON.has(sym)) pats.push(new RegExp(`(^|[^A-Za-zÀ-ÿ])${nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-zÀ-ÿ]|$)`, 'i'));
   if (pats.length) matchers.push([sym, pats]);
 }
 // quelques noms courants
-const ALIAS = { BTC: [/bitcoin/i], ETH: [/ethereum|ether\b/i], XRP: [/\bripple\b|\bXRP\b/], SOL: [/\bsolana\b/i], ADA: [/\bcardano\b/i], LINK: [/\bchainlink\b/i], UNI: [/\buniswap\b/i], NEAR: [/\bnear protocol\b/i] };
+const ALIAS = { BTC: [/bitcoin/i], ETH: [/\bethereum\b|\bether\b/i], XRP: [/\bripple\b|\bXRP\b/], SOL: [/\bsolana\b/i], ADA: [/\bcardano\b/i], LINK: [/\bchainlink\b/i], UNI: [/\buniswap\b/i], NEAR: [/\bnear protocol\b/i] };
 for (const [k, r] of Object.entries(ALIAS)) matchers.push([k, r]);
 
 const items = [];
