@@ -89,7 +89,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='26';
+window.__APPV='27';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -860,20 +860,19 @@ function alertBox(t){const f=document.getElementById('f');let w=document.getElem
 
 // ---------- mises à jour ----------
 const APP_VERSION=window.__APPV;
-async function checkUpdate(){
+// Mises à jour : jamais de bandeau pendant que tu utilises l'appli.
+// La nouvelle version s'installe toute seule à l'ouverture, ou quand tu reviens après plus d'1 minute.
+let updHiddenAt=0;
+async function checkUpdate(apply){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
-    if(j&&j.version&&String(j.version)!==APP_VERSION&&!document.getElementById('upd')){
-      const d=document.createElement('div');d.id='upd';d.setAttribute('role','status');
-      d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;z-index:60;background:#f4f4f5;color:#000;border-radius:18px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)';
-      const t=document.createElement('div');t.style.cssText='flex:1;font-size:14px';t.innerHTML='<b>Mise à jour disponible</b><br>Tes données sont gardées.';
-      const b=document.createElement('button');b.textContent='Mettre à jour';b.style.cssText='background:#000;color:#fff;border:0;font-weight:700';
-      b.addEventListener('click',()=>{try{sessionStorage.setItem('introVue','1')}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(j.version))});
-      d.append(t,b);document.body.appendChild(d);}
+    const nv=String(j&&j.version||'');
+    if(nv&&+nv>+APP_VERSION&&(apply===true||performance.now()<8000)){
+      try{if(sessionStorage.getItem('updTry')===nv)return;sessionStorage.setItem('updTry',nv);sessionStorage.setItem('introVue','1')}catch(e){return}
+      location.replace(location.pathname+'?v='+encodeURIComponent(nv));}
   }catch(e){}
 }
-checkUpdate();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
-setInterval(checkUpdate,600000);
+checkUpdate(true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')updHiddenAt=Date.now();else if(updHiddenAt&&Date.now()-updHiddenAt>60000)checkUpdate(true)});
 
 // ---------- cinématique de mise à jour ----------
 (function(){
@@ -1126,7 +1125,7 @@ function ptrShow(d){ptr.classList.remove('back');ptr.style.opacity=Math.min(1,d/
 function ptrHide(){ptr.classList.add('back');ptr.classList.remove('spin');ptr.style.opacity=0;ptr.style.transform='translateY(-70px)'}
 async function refreshAll(){
   candleCache={};repCache=null;pRepCache=null;histAt=0;ficheHtml={};autoIdx=null;autoCache={};
-  await Promise.all([getPrices(),getMarket(),S.paper?getAllP():null,checkUpdate()].map(p=>Promise.resolve(p).catch(()=>{})));
+  await Promise.all([getPrices(),getMarket(),S.paper?getAllP():null,checkUpdate(true)].map(p=>Promise.resolve(p).catch(()=>{})));
   const y=scrollY;render();scrollTo(0,y);
 }
 document.addEventListener('touchstart',e=>{
