@@ -178,7 +178,8 @@ function split(st,p,cash){
 }
 
 // ---------- écrans ----------
-const banner=()=>(S.demo?'<div class="banner" style="background:#e8f0ff;color:#0a3fa8">Exemple : achats fictifs. Tout effacer dans Réglages.</div>':'')+(S.settings.mode==='fictif'?`<div class="banner">Argent fictif · jour ${Math.max(1,Math.floor((Date.parse(dayKey(Date.now()))-Date.parse(S.settings.start))/864e5)+1)} sur 30</div>`:'');
+const alertSig=()=>S.tx.length+':'+(S.tx.length?S.tx[S.tx.length-1].id:'')+':'+(S.settings.capital||0);
+const banner=()=>(S.alertsOn&&S.alertsSig!==alertSig()?'<div class="banner" style="background:#3a0d0d;color:#fecaca">Tes alertes ne sont pas à jour. <button id="alertcopy" style="min-height:30px;padding:0 10px;font-size:13px;margin-left:6px">Copier</button> puis colle dans GitHub (Réglages).</div>':'')+(S.demo?'<div class="banner" style="background:#e8f0ff;color:#0a3fa8">Exemple : achats fictifs. Tout effacer dans Réglages.</div>':'')+(S.settings.mode==='fictif'?`<div class="banner">Argent fictif · jour ${Math.max(1,Math.floor((Date.parse(dayKey(Date.now()))-Date.parse(S.settings.start))/864e5)+1)} sur 30</div>`:'');
 function home(){
   const p=prices, s=summary(Date.now(),p), cap=S.settings.capital||0, cash=Math.max(0,cap-s.inv);
   const sp=split(s,p,cash);
@@ -329,6 +330,13 @@ function more(){
    <label>2. Sur l'autre appareil, colle le texte ici<textarea id="paste" rows="3" placeholder="Colle ici le texte copié"></textarea></label>
    <button id="imp">Remplacer par ces données</button>
    <div class="muted">Le texte contient seulement tes réglages, achats et ventes. Jamais de mot de passe ni de clé.</div>
+  </section>
+  <section class="card form"><h2 style="margin:0">Alertes sur ton téléphone</h2>
+   <div class="muted">Notification quand ton stop ou ton objectif est touché, quand ton portefeuille bouge de 5 %, et ton bilan perso dans le rapport de 20 h.</div>
+   <div class="muted">${S.alertsOn?(S.alertsSig===alertSig()?'<b class="up">Alertes à jour.</b>':'<b class="down">Pas à jour : refais les 2 étapes.</b>'):'Pas encore activées.'} À refaire après chaque achat ou vente.</div>
+   <button id="alertcopy">1. Copier mes données pour les alertes</button>
+   <a href="https://github.com/Trading-AI-2027/mon-argent/settings/secrets/actions/PORTEFEUILLE" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);text-decoration:none;font-weight:600">2. Ouvrir GitHub et coller dans « PORTEFEUILLE »</a>
+   <div class="muted">Sur GitHub : efface l'ancien texte, colle, puis « Update secret ». Tes données restent privées : seul le service des alertes peut les lire.</div>
   </section>
   <section class="card form"><h2 style="margin:0">Essayer</h2><button id="demo">Charger un exemple (achats fictifs)</button><button id="wipe">Tout effacer</button></section>
   <p class="muted" style="margin:4px">Prix : API publique de Bitvavo, sans compte ni clé. Aucun conseil d'achat, aucune promesse de gain.</p>`;
@@ -485,6 +493,8 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.id==='more'){repMore=true;drawReports();return}
   if(b.id==='stopmail'){const s=summary(Date.now(),prices);
     mail('Arrêt du trading : perte de 15 € atteinte',`Mon trading a atteint la limite de perte.\n\nRésultat du trading : ${sgn(s.trRes)}\nArgent investi au total : ${eur(s.inv)}\nValeur actuelle : ${eur(s.val)} (prix Bitvavo de ${new Date(priceAt).toLocaleString('fr-BE',{timeZone:TZ})})\nPositions de trading ouvertes : ${s.open}\n\nTransactions de trading :\n`+S.tx.filter(x=>x.pocket==='Trading').map(x=>`- ${shortDT(x.ts)} : ${x.type} ${x.coin}, ${eur(x.eur)} à ${eur(x.price)}`).join('\n')+`\n\nRègle : on arrête le trading et on fait le point.`);return}
+  if(b.id==='alertcopy'){S.alertsOn=true;S.alertsSig=alertSig();save();const t='MONARGENT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+    navigator.clipboard.writeText(t).then(()=>{msg='Copié. Maintenant ouvre GitHub et colle-le dans PORTEFEUILLE.';view='more';render()}).catch(()=>{view='more';render();const pa=document.getElementById('paste');if(pa){pa.value=t;pa.select()}msg='';});return}
   if(b.id==='copy'){const t='MONARGENT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
     navigator.clipboard.writeText(t).then(()=>{msg='Données copiées. Colle-les sur l’autre appareil.';render()}).catch(()=>{document.getElementById('paste').value=t;msg='';b.textContent='Copie impossible : sélectionne le texte ci-dessous'});return}
   if(b.id==='imp'){try{const t=document.getElementById('paste').value.trim().replace(/^MONARGENT1:/,'');const d=JSON.parse(decodeURIComponent(escape(atob(t))));
@@ -522,7 +532,7 @@ document.getElementById('app').addEventListener('submit',e=>{
 function alertBox(t){const f=document.getElementById('f');let w=document.getElementById('ferr');if(!w){w=document.createElement('div');w.id='ferr';w.className='warn no';f.prepend(w)}w.textContent=t;w.scrollIntoView({block:'center'})}
 
 // ---------- mises à jour ----------
-const APP_VERSION='9';
+const APP_VERSION='10';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&j.version&&String(j.version)!==APP_VERSION&&!document.getElementById('upd')){
