@@ -36,7 +36,7 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .tabs{display:flex;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px}.tabs button{flex:1;border:0;background:transparent;min-height:38px;color:var(--soft)}.tabs button.sel{background:var(--ink);color:#000}.mtabs button{white-space:nowrap;font-size:14px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card2);margin-top:8px}
 .row .s{font-size:12px;color:var(--soft)}
-.chartbox{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:crosshair;padding-top:4px}.ctip{display:none;position:absolute;top:-6px;z-index:5;pointer-events:none;background:#f4f4f5;color:#000;border-radius:12px;padding:6px 10px;box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap;transform:translateY(-100%)}.ctip b{display:block;font-size:16px}.ctip span{display:block;font-size:12px;font-weight:700}.ctip span.up{color:#15803d}.ctip span.down{color:#b91c1c}.ctip small{display:block;font-size:11px;color:#52525b}
+.chartbox{position:relative;touch-action:none;-webkit-touch-callout:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;cursor:crosshair;padding-top:4px}.ctip{display:none;position:absolute;top:-6px;z-index:5;pointer-events:none;background:#f4f4f5;color:#000;border-radius:12px;padding:6px 10px;box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap;transform:translateY(-100%)}.ctip b{display:block;font-size:16px}.ctip span{display:block;font-size:12px;font-weight:700}.ctip span.up{color:#15803d}.ctip span.down{color:#b91c1c}.ctip small{display:block;font-size:11px;color:#52525b}
 .arw{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--card2);color:var(--soft)}.arw.up{background:rgba(34,197,94,.16);color:var(--up)}.arw.down{background:rgba(239,68,68,.16);color:var(--down)}
 .chg{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--soft)}.chg.up{background:rgba(34,197,94,.16);color:var(--up)}.chg.down{background:rgba(239,68,68,.16);color:var(--down)}
 .row.coin>.r{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:8px}.row.coin>div:first-child{flex:1;min-width:0}.row.coin .s{white-space:nowrap}.vd{font-weight:700}.vd.up{color:var(--up)}.vd.down{color:var(--down)}.vd.mid{color:var(--ink)}
@@ -68,7 +68,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='13';
+window.__APPV='14';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -208,6 +208,10 @@ function chartHide(box){const t=box.querySelector('.ctip');if(t)t.style.display=
 let chTimer=0,chBox=null;
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.chartbox');if(chBox&&chBox!==b)chartHide(chBox);if(!b)return;chBox=b;clearTimeout(chTimer);chartTouch(b,e.clientX)});
 document.addEventListener('pointermove',e=>{if(!chBox||!(e.buttons||e.pointerType==='touch'||e.pointerType==='mouse'))return;const b=e.target.closest&&e.target.closest('.chartbox');if(b===chBox)chartTouch(b,e.clientX)});
+// sur iPhone : la page ne bouge pas quand le doigt est sur un graphique
+document.addEventListener('touchmove',e=>{if(e.target.closest&&e.target.closest('.chartbox')){e.preventDefault();const t=e.touches[0],b=e.target.closest('.chartbox');if(t){chBox=b;chartTouch(b,t.clientX)}}},{passive:false});
+document.addEventListener('touchstart',e=>{const b=e.target.closest&&e.target.closest('.chartbox');if(b&&e.touches[0]){chBox=b;clearTimeout(chTimer);chartTouch(b,e.touches[0].clientX)}},{passive:true});
+document.addEventListener('touchend',()=>{if(chBox){const b=chBox;clearTimeout(chTimer);chTimer=setTimeout(()=>chartHide(b),4000)}});
 document.addEventListener('pointerup',()=>{if(chBox){const b=chBox;clearTimeout(chTimer);chTimer=setTimeout(()=>chartHide(b),4000)}});
 function split(st,p,cash){
   const parts=Object.keys(COINS).map(c=>[COINS[c].n,COINS[c].c,(st.q[c]>1e-12&&p[c])?st.q[c]*p[c]:0]).filter(x=>x[2]>0);
