@@ -39,6 +39,9 @@
     timeBars: 36,        // 6 jours sans atteindre +0,5R → sortie
     coolBars: 6,         // 24 h de pause sur une crypto après une perte
     monthLossPct: 7.5,   // pause jusqu'au mois suivant si le mois perd plus (15 € sur 200 €)
+    dayLossPct: 3,       // perte max sur une journée : pas de nouvel achat le lendemain
+    btc200: true,        // filtre : pas d'achat si le Bitcoin est sous sa moyenne 200 jours (bougies 1 j)
+    volMax: 0,           // filtre : pas d'achat si l'agitation du Bitcoin (ATR %) dépasse ce seuil (0 = sans)
     maxLossEur: 0        // si > 0 : arrêt définitif après cette perte réalisée (mode « mois fictif »)
   };
   const NAMES = {
@@ -70,6 +73,7 @@
     let cash = cfg.cap, realized = 0, halted = false, pauseMonth = null, monthStartEq = cfg.cap, curMonth = null;
     const pos = {}, ops = [], trades = [], curve = [], cool = {}, events = [];
     let pending = []; // ordres d'achat décidés à la clôture, exécutés à l'ouverture suivante
+    let prevEq = null, dayBlock = false;
 
     const equityAt = (t, useClose) => {
       let v = cash;
@@ -130,6 +134,10 @@
         pauseMonth = mk; events.push({ t: t + BAR, type: 'pause', msg: 'Le mois perd plus de ' + cfg.monthLossPct + ' % : pause des achats jusqu’au mois prochain.' });
       }
       curve.push({ t: t + BAR, eq: eqNow });
+      // perte max par jour : si la journée perd trop, pas de nouvel achat décidé ce jour-là
+      const dayLoss = prevEq ? (eqNow / prevEq - 1) * 100 : 0; prevEq = eqNow;
+      if (cfg.dayLossPct > 0 && dayLoss <= -cfg.dayLossPct) { if (!dayBlock) events.push({ t: t + BAR, type: 'jour', msg: 'La journée perd ' + Math.abs(dayLoss).toFixed(1).replace('.', ',') + ' % : pas de nouvel achat demain.' }); dayBlock = true; continue; }
+      dayBlock = false;
       if (halted || pauseMonth === mk || t + BAR < start) continue;
       // pause manuelle : pas de nouvel achat pendant une pause (les positions restent protégées par leur stop)
       if ((opts.pauses || []).some(p => t + BAR >= p[0] && t + BAR < (p[1] || Infinity))) continue;
@@ -137,6 +145,8 @@
       // 4. météo du marché
       const bi = bIdx && bIdx.get(t); if (bi == null) continue;
       const bm = sma(btc, bi, cfg.regimeLen); if (!bm || btc[bi].c <= bm) continue;
+      if (cfg.btc200) { const b2 = sma(btc, bi, Math.round(200 * 24 / cfg.bar)); if (!b2 || btc[bi].c <= b2) continue; }
+      if (cfg.volMax > 0) { const ba = atr(btc, bi, cfg.atrLen); if (ba && ba / btc[bi].c * 100 > cfg.volMax) continue; }
       // 5. chercher les cassures en tendance
       const cand = [];
       for (const k of coins) {
@@ -172,6 +182,9 @@
     for (const p of c) { const d = Math.floor(p.t / 864e5); if (d !== lastDay && lastDay !== null) { daily.push(prevEq / prev - 1); prev = prevEq; } lastDay = d; var prevEq = p.eq; }
     const mean = daily.reduce((s, x) => s + x, 0) / (daily.length || 1);
     const sd = Math.sqrt(daily.reduce((s, x) => s + (x - mean) ** 2, 0) / (daily.length || 1));
+    const neg = daily.filter(x => x < 0), dsd = Math.sqrt(daily.reduce((s, x) => s + Math.min(0, x) ** 2, 0) / (daily.length || 1));
+    // temps passé à plus de 10 % sous un ancien sommet, et plus longue période sans nouveau sommet (jours)
+    let under = 0, longest = 0; { let pk2 = first, since = c[0].t; for (const p of c) { if (p.eq >= pk2) { pk2 = p.eq; since = p.t; } else longest = Math.max(longest, (p.t - since) / 864e5); if (p.eq < pk2 * 0.9) under++; } }
     const T = R.trades, wins = T.filter(x => x.res > 0), loss = T.filter(x => x.res <= 0);
     const gw = wins.reduce((s, x) => s + x.res, 0), gl = -loss.reduce((s, x) => s + x.res, 0);
     const yrs = (days || (c[c.length - 1].t - c[0].t) / 864e5) / 365;
@@ -180,6 +193,9 @@
       cagr: yrs > 0.2 ? (Math.pow(last / first, 1 / yrs) - 1) * 100 : null,
       mdd: mdd * 100,
       sharpe: sd ? mean / sd * Math.sqrt(365) : 0,
+      sortino: dsd ? mean / dsd * Math.sqrt(365) : 0,
+      underPct: c.length ? under / c.length * 100 : 0,
+      longestDays: Math.round(longest),
       trades: T.length,
       win: T.length ? wins.length / T.length * 100 : 0,
       pf: gl ? gw / gl : null,
@@ -205,7 +221,7 @@
     const cfg = Object.assign({}, DEFAULTS, opts.cfg || {}), BAR = cfg.bar * H, NOW = opts.now || Date.now();
     const lastDone = a => { let i = a.length - 1; while (i >= 0 && a[i].t + BAR > NOW + 1) i--; return i; };
     let weather = null;
-    if (data.BTC) { const i = lastDone(data.BTC), m = sma(data.BTC, i, cfg.regimeLen); if (m) weather = { ok: data.BTC[i].c > m, px: data.BTC[i].c, avg: m, gap: (data.BTC[i].c / m - 1) * 100 }; }
+    if (data.BTC) { const i = lastDone(data.BTC), m = sma(data.BTC, i, cfg.regimeLen), m2 = cfg.btc200 ? sma(data.BTC, i, Math.round(200 * 24 / cfg.bar)) : null, px = data.BTC[i].c; if (m) weather = { ok: px > m && (!cfg.btc200 || (m2 && px > m2)), px, avg: m, gap: (px / m - 1) * 100, avg200: m2, gap200: m2 ? (px / m2 - 1) * 100 : null }; }
     const list = [];
     for (const k of Object.keys(data)) {
       const A = data[k], i = lastDone(A); if (i < Math.max(cfg.trendLen, cfg.breakLen, cfg.momLen) + 1) continue;

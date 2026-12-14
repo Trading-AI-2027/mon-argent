@@ -92,7 +92,7 @@ if (top50.length < 10) throw new Error('Trop peu de cryptos reçues de Bitvavo')
 const res = [], daily = {};
 for (const o of top50) {
   try {
-    const raw = (await get(`/${o.c}-EUR/candles?interval=1d&limit=400`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((a, b) => a.t - b.t).filter((x) => x.c > 0);
+    const raw = (await get(`/${o.c}-EUR/candles?interval=1d&limit=1000`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((a, b) => a.t - b.t).filter((x) => x.c > 0);
     daily[o.c] = raw;
     const d = raw.slice(-210).map((x) => x.c);
     res.push({ ...o, ...analyse(o.c, d, o) });
@@ -184,7 +184,7 @@ if (S && S.bot && S.bot.on && S.bot.start) {
     let list = b.all !== false ? ['BTC', 'ETH', ...top50.map((x) => x.c)].filter((k, i, a) => a.indexOf(k) === i && !MEME.has(k)).slice(0, 50) : ['BTC', ...(b.coins || [])];
     const data = {};
     for (const k of list) {
-      if (!daily[k]) try { daily[k] = (await get(`/${k}-EUR/candles?interval=1d&limit=400`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((a, b) => a.t - b.t); } catch (e) {}
+      if (!daily[k]) try { daily[k] = (await get(`/${k}-EUR/candles?interval=1d&limit=1000`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((a, b) => a.t - b.t); } catch (e) {}
       if (daily[k]) data[k] = daily[k];
     }
     const cfg = { cap, riskPct: +b.riskPct || 1, maxPos: +b.maxPos || 3, stopMax: b.stopMode === 'regles' ? 6 : 15, targetR: +b.targetR || 0, bar: 24, regimeLen: 50, trendLen: 50, fastLen: 20, breakLen: 20, momLen: 20, atrLen: 14, timeBars: 0, coolBars: 3, monthLossPct: 7.5, maxLossEur: Math.round(cap * 0.075 * 100) / 100 };
@@ -203,6 +203,16 @@ if (S && S.bot && S.bot.on && S.bot.start) {
         await notify(`🤖 Robot : achat ${nm(o.coin)} (fictif)`, `Il a acheté pour ${money(o.eur)} à ${eur(o.price)}.\nPourquoi : ${o.why}.\nStop à ${eur(o.stop)}${o.tgt ? ', objectif ' + eur(o.tgt) : ', il laisse courir le gain'}.\nSimulation : ce n'est pas un conseil.`, ['robot']);
       else
         await notify(`🤖 Robot : vente ${nm(o.coin)} (fictif)`, `Vendu ${money(o.eur)} à ${eur(o.price)} : ${sgn(o.res)}.\nPourquoi : ${o.why}.\nValeur du robot : ${money(R.val)} (${pct((R.val / cap - 1) * 100)}).`, [o.res >= 0 ? 'green_circle' : 'red_circle']);
+    }
+    // écart avec le grand test (mêmes seuils que l'écran « Réel vs test » de l'appli)
+    {
+      const T = R.trades, S2 = BotEngine.stats(R) || { mdd: 0 }; let st = 0; for (const t of T) st = t.res < 0 ? st + 1 : 0;
+      const avgR = T.length ? T.reduce((a, t) => a + t.r, 0) / T.length : 0, why = [];
+      if (S2.mdd < -25.6) why.push(`pire baisse ${pct(S2.mdd)} (le test : −25,6 % au pire)`);
+      if (st > 12) why.push(`${st} pertes d'affilée (le test : 12 au plus, 95 fois sur 100)`);
+      if (T.length >= 20 && avgR < 0) why.push(`gain moyen négatif après ${T.length} ventes`);
+      if (why.length && !first && once(`botecart:${b.start}:${why.length}:${Math.floor(Date.now() / (7 * 864e5))}`))
+        await notify('🤖 Robot : écart avec le test', `Le robot ne se comporte plus comme prévu : ${why.join(' ; ')}.\nMets-le en pause et regarde l'écran « Réel vs test » dans l'appli.`, ['warning']);
     }
     for (const e of R.events) {
       const key = `botev:${e.type}:${Math.round(e.t / 6e4)}`;
