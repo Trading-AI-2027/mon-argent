@@ -1,33 +1,33 @@
 {
  "date": "2026-12-14",
- "at": "2026-12-14T17:43:44.527Z",
+ "at": "2026-12-14T18:21:54.420Z",
  "source": "Bitvavo",
  "test": true,
  "btc": {
-  "p": 43556,
-  "ch": -2.015657338252497,
+  "p": 43326,
+  "ch": -2.644765521425522,
   "v": "Plutôt mauvais signal",
-  "c7": -0.17875968281615254,
-  "c30": -25.303973521291006
+  "c7": -0.705871568043269,
+  "c30": -25.69841024849514
  },
  "eth": {
-  "p": 1347.18,
-  "ch": -1.6455917997838947,
+  "p": 1339.19,
+  "ch": -2.3023892029910593,
   "v": "Plutôt mauvais signal",
-  "c7": 1.516133407683158,
-  "c30": -16.22014925373134
+  "c7": 0.9140506081111712,
+  "c30": -16.71703980099502
  },
- "ups": 19,
+ "ups": 18,
  "downs": 25,
  "best": {
   "c": "O",
   "n": "o1.exchange",
-  "ch": 53.53789279112754
+  "ch": 57.333871352322966
  },
  "worst": {
-  "c": "SENT",
-  "n": "Sentient",
-  "ch": -19.140530516810454
+  "c": "PROMPT",
+  "n": "Wayfinder",
+  "ch": -24.48603568657875
  },
  "good": [],
  "conseil": "Aucun signal clairement bon ce soir. « Aucun trade aujourd’hui » est un bon choix.",
@@ -35,403 +35,403 @@
   {
    "c": "BTC",
    "n": "Bitcoin",
-   "p": 43556,
-   "ch": -2.015657338252497,
+   "p": 43326,
+   "ch": -2.644765521425522,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "XRP",
    "n": "XRP",
-   "p": 0.71341,
-   "ch": -2.113033575280247,
+   "p": 0.71001,
+   "ch": -2.945759746295582,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "HYPE",
    "n": "Hyperliquid",
-   "p": 58.028,
-   "ch": 2.029046664556733,
+   "p": 57.649,
+   "ch": 0.7233336245304473,
    "v": "À vérifier",
    "k": "mid"
   },
   {
    "c": "SOL",
    "n": "Solana",
-   "p": 53.127,
-   "ch": -0.6377646442732121,
+   "p": 52.753,
+   "ch": -1.6407808625286717,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "ETH",
    "n": "Ethereum",
-   "p": 1347.18,
-   "ch": -1.6455917997838947,
+   "p": 1339.19,
+   "ch": -2.3023892029910593,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "ADA",
    "n": "Cardano",
-   "p": 0.11282,
-   "ch": -1.9127108328986206,
+   "p": 0.11173,
+   "ch": -3.238936520308312,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "ICNT",
    "n": "Impossible Cloud Network",
-   "p": 0.37211,
-   "ch": 13.93447642375995,
+   "p": 0.38034,
+   "ch": 17.35628991946682,
    "v": "À vérifier",
    "k": "mid"
   },
   {
    "c": "TAO",
    "n": "Bittensor",
-   "p": 140.98,
-   "ch": 2.5383664266491968,
+   "p": 138.86,
+   "ch": 0.6450677683554503,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "TRUMP",
    "n": "OFFICIAL TRUMP",
-   "p": 0.7167,
-   "ch": 4.262438172825137,
+   "p": 0.7119,
+   "ch": 3.3386558281318077,
    "v": "Exclu par tes règles",
    "k": "down"
   },
   {
    "c": "EDEN",
    "n": "OpenEden",
-   "p": 0.157995,
-   "ch": 32.887277743199824,
+   "p": 0.153353,
+   "ch": 29.361598029456914,
    "v": "À vérifier",
    "k": "mid"
   },
   {
    "c": "O",
    "n": "o1.exchange",
-   "p": 0.83064,
-   "ch": 53.53789279112754,
+   "p": 0.8578,
+   "ch": 57.333871352322966,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "SAPIEN",
+   "n": "Sapien",
+   "p": 0.036565,
+   "ch": 17.240605361036295,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "PEPE",
    "n": "Pepe",
-   "p": 0.0000033269,
-   "ch": -1.4018137632624015,
+   "p": 0.0000033295,
+   "ch": -1.7817634738487826,
    "v": "Exclu par tes règles",
    "k": "down"
   },
   {
-   "c": "SAPIEN",
-   "n": "Sapien",
-   "p": 0.036667,
-   "ch": 16.29610834469852,
-   "v": "Plutôt mauvais signal",
-   "k": "down"
+   "c": "NEAR",
+   "n": "Near Protocol",
+   "p": 2.1973,
+   "ch": -5.925418504088722,
+   "v": "À vérifier",
+   "k": "mid"
   },
   {
    "c": "INIT",
    "n": "Initia",
-   "p": 0.167645,
-   "ch": -5.157246225128854,
+   "p": 0.159845,
+   "ch": -7.050107868278599,
    "v": "À vérifier",
    "k": "mid"
   },
   {
    "c": "MON",
    "n": "Monad",
-   "p": 0.006953,
-   "ch": 10.558117347750033,
+   "p": 0.006904,
+   "ch": 9.39629218824276,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
-   "c": "NEAR",
-   "n": "Near Protocol",
-   "p": 2.2292,
-   "ch": -4.169890809044793,
-   "v": "À vérifier",
-   "k": "mid"
-  },
-  {
    "c": "ENA",
    "n": "Ethena",
-   "p": 0.09433,
-   "ch": 2.1108465035721946,
+   "p": 0.09447,
+   "ch": 1.5151515151515094,
    "v": "À vérifier",
    "k": "mid"
   },
   {
    "c": "ACT",
    "n": "Act I : The AI Prophecy",
-   "p": 0.007311,
-   "ch": -14.601098002569787,
+   "p": 0.007078,
+   "ch": -15.998101115594581,
    "v": "Exclu par tes règles",
    "k": "down"
   },
   {
    "c": "FET",
    "n": "Fetch.ai",
-   "p": 0.07844,
-   "ch": -1.38295197384964,
+   "p": 0.0784,
+   "ch": -1.19722747321992,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "WLFI",
    "n": "World Liberty Financial",
-   "p": 0.00621,
-   "ch": 4.194630872483225,
+   "p": 0.00622,
+   "ch": 5.602716468590825,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "QNT",
    "n": "Quant",
-   "p": 106.005,
-   "ch": -4.123403639520999,
+   "p": 105.792,
+   "ch": -3.9729869564033398,
    "v": "À vérifier",
    "k": "mid"
   },
   {
    "c": "ALGO",
    "n": "Algorand",
-   "p": 0.085131,
-   "ch": -2.288665710186509,
+   "p": 0.085638,
+   "ch": -1.7417045298086093,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "MIRA",
+   "n": "Mira",
+   "p": 0.033019,
+   "ch": 43.58584101582885,
    "v": "À vérifier",
    "k": "mid"
   },
   {
    "c": "DOT",
    "n": "Polkadot",
-   "p": 0.5087,
-   "ch": -0.722092115534724,
+   "p": 0.5077,
+   "ch": -1.4557453416148975,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
-   "c": "MIRA",
-   "n": "Mira",
-   "p": 0.033707,
-   "ch": 46.41212753018851,
-   "v": "À vérifier",
-   "k": "mid"
-  },
-  {
    "c": "USELESS",
    "n": "Useless",
-   "p": 0.072453,
-   "ch": 0.8617089400562525,
+   "p": 0.073147,
+   "ch": 1.4901558142438993,
    "v": "Exclu par tes règles",
    "k": "down"
   },
   {
    "c": "XPL",
    "n": "Plasma",
-   "p": 0.024668,
-   "ch": 2.9635194924451076,
+   "p": 0.02438,
+   "ch": 1.4565126924677472,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "TAIKO",
    "n": "Taiko",
-   "p": 0.05366,
-   "ch": 35.77935222672065,
-   "v": "Plutôt mauvais signal",
-   "k": "down"
-  },
-  {
-   "c": "SQD",
-   "n": "Subsquid",
-   "p": 0.00889,
-   "ch": -9.45202688938684,
-   "v": "Plutôt mauvais signal",
-   "k": "down"
-  },
-  {
-   "c": "UNI",
-   "n": "Uniswap",
-   "p": 3.6807,
-   "ch": 0.11423908608731081,
+   "p": 0.05505,
+   "ch": 38.83984867591426,
    "v": "À vérifier",
    "k": "mid"
   },
   {
    "c": "LINK",
    "n": "Chainlink",
-   "p": 6.6166,
-   "ch": -1.4169286469895914,
+   "p": 6.5822,
+   "ch": -1.8241479603251558,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "UNI",
+   "n": "Uniswap",
+   "p": 3.6419,
+   "ch": -1.2419665374081363,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "NES",
+   "n": "Nesa",
+   "p": 0.09255,
+   "ch": 21.218074656188595,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "SUI",
    "n": "Sui",
-   "p": 0.52993,
-   "ch": -1.9120423499796302,
+   "p": 0.52895,
+   "ch": -2.333868793736957,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
-   "c": "NES",
-   "n": "Nesa",
-   "p": 0.10164,
-   "ch": 33.368324366880984,
+   "c": "SQD",
+   "n": "Subsquid",
+   "p": 0.008743,
+   "ch": -12.44742639695573,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "WLD",
    "n": "Worldcoin",
-   "p": 0.18931,
-   "ch": -1.308518402669161,
+   "p": 0.18849,
+   "ch": -1.8894440974391118,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "MOG",
    "n": "Mog Coin",
-   "p": 6.091e-8,
-   "ch": 14.063670411985004,
+   "p": 6.152e-8,
+   "ch": 11.95632393084622,
    "v": "Exclu par tes règles",
    "k": "down"
   },
   {
    "c": "WOO",
    "n": "WOO",
-   "p": 0.011873,
-   "ch": 3.450379018907385,
+   "p": 0.011812,
+   "ch": 4.383174266525273,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "STRN",
    "n": "Saturn",
-   "p": 0.058047,
-   "ch": -15.88854112328291,
+   "p": 0.057467,
+   "ch": -17.075036075036078,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "XLM",
+   "n": "Stellar",
+   "p": 0.11209,
+   "ch": -2.479554550200109,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "PORTAL",
    "n": "Portal",
-   "p": 0.013318,
-   "ch": -2.9371037096421584,
+   "p": 0.013697,
+   "ch": 2.8457726385343207,
    "v": "À vérifier",
    "k": "mid"
   },
   {
-   "c": "XLM",
-   "n": "Stellar",
-   "p": 0.11264,
-   "ch": -1.6072676450034893,
-   "v": "Plutôt mauvais signal",
-   "k": "down"
-  },
-  {
    "c": "PUMP",
    "n": "Pump.fun",
-   "p": 0.002272,
-   "ch": 1.5873015873015843,
+   "p": 0.0022575,
+   "ch": 0.24422735346358182,
    "v": "Exclu par tes règles",
    "k": "down"
   },
   {
    "c": "LTC",
    "n": "Litecoin",
-   "p": 37.059,
-   "ch": 0.25158253530270086,
+   "p": 36.879,
+   "ch": -0.9800236279669262,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "KAIA",
    "n": "Kaia",
-   "p": 0.024292,
-   "ch": 2.792823290453626,
+   "p": 0.024127,
+   "ch": 2.393583160039038,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "BIRB",
    "n": "Moonbirds",
-   "p": 0.06047,
-   "ch": -1.0310965630114544,
+   "p": 0.06013,
+   "ch": -1.2481524059779878,
    "v": "À vérifier",
    "k": "mid"
   },
   {
    "c": "AAVE",
    "n": "Aave",
-   "p": 81.74,
-   "ch": -1.884527667746978,
+   "p": 81.53,
+   "ch": -3.044357236294449,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "TOWNS",
    "n": "Towns",
-   "p": 0.0006751,
-   "ch": 16.03643863870745,
-   "v": "Plutôt mauvais signal",
-   "k": "down"
-  },
-  {
-   "c": "PROMPT",
-   "n": "Wayfinder",
-   "p": 0.008213,
-   "ch": -13.043938591847542,
-   "v": "Plutôt mauvais signal",
-   "k": "down"
-  },
-  {
-   "c": "HBAR",
-   "n": "Hedera",
-   "p": 0.043321,
-   "ch": -1.3436268816469683,
+   "p": 0.0006694,
+   "ch": 14.741172437435726,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "SENT",
    "n": "Sentient",
-   "p": 0.020058,
-   "ch": -19.140530516810454,
+   "p": 0.020629,
+   "ch": -17.444373299183603,
    "v": "À vérifier",
    "k": "mid"
   },
   {
-   "c": "ONDO",
-   "n": "Ondo",
-   "p": 0.19645,
-   "ch": -1.0127985488259519,
+   "c": "HBAR",
+   "n": "Hedera",
+   "p": 0.043222,
+   "ch": -1.7927336347731364,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "MANTRA",
    "n": "Mantra",
-   "p": 0.001292,
-   "ch": -6.308919506889053,
+   "p": 0.001288,
+   "ch": -6.801736613603467,
    "v": "Plutôt mauvais signal",
    "k": "down"
   },
   {
    "c": "TRX",
    "n": "Tron",
-   "p": 0.2587,
-   "ch": 0.9836833476461733,
+   "p": 0.25901,
+   "ch": 1.057354662504895,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "DOGE",
+   "n": "Dogecoin",
+   "p": 0.043541,
+   "ch": -2.3043439238915817,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "PROMPT",
+   "n": "Wayfinder",
+   "p": 0.007787,
+   "ch": -24.48603568657875,
    "v": "Plutôt mauvais signal",
    "k": "down"
   }
  ],
- "text": "BTC 43 556,00 € (−2,0 % sur 24 h) : Plutôt mauvais signal\nETH 1 347,18 € (−1,6 % sur 24 h) : Plutôt mauvais signal\nMarché : 19 en hausse, 25 en baisse sur 24 h.\nPlus forte hausse : O +53,5 %. Plus forte baisse : SENT −19,1 %.\nAucun signal clairement bon ce soir. « Aucun trade aujourd’hui » est un bon choix."
+ "text": "BTC 43 326,00 € (−2,6 % sur 24 h) : Plutôt mauvais signal\nETH 1 339,19 € (−2,3 % sur 24 h) : Plutôt mauvais signal\nMarché : 18 en hausse, 25 en baisse sur 24 h.\nPlus forte hausse : O +57,3 %. Plus forte baisse : PROMPT −24,5 %.\nAucun signal clairement bon ce soir. « Aucun trade aujourd’hui » est un bon choix."
 }
