@@ -160,6 +160,20 @@ if (S && Array.isArray(S.tx) && S.tx.length) {
   }
 }
 
+// ---------- alertes de prix réglées dans l'appli (une seule notification par alerte) ----------
+st.pa = st.pa || {};
+if (S && Array.isArray(S.palerts)) {
+  for (const a of S.palerts) {
+    if (!a || !a.id || a.on === false || st.pa[a.id]) continue;
+    const x = price[a.coin]; if (!x || !(a.price > 0)) continue;
+    const hit = a.dir === 'down' ? x.p <= a.price : x.p >= a.price;
+    if (!hit) continue;
+    st.pa[a.id] = Date.now();
+    await notify(`Alerte prix : ${x.n} (${a.coin})`,
+      `${x.n} est ${a.dir === 'down' ? 'passé sous' : 'passé au-dessus de'} ${eur(a.price)} : il est à ${eur(x.p)} (prix Bitvavo).\nCe n'est pas un conseil : vérifie la fiche dans l'appli.`, ['bell']);
+  }
+}
+
 // ---------- rapport du soir ----------
 if (evening) {
   const by = (c) => res.find((x) => x.c === c);

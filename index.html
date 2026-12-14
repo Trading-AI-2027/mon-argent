@@ -40,6 +40,25 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .arw{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--card2);color:var(--soft)}.arw.up{background:rgba(34,197,94,.16);color:var(--up)}.arw.down{background:rgba(239,68,68,.16);color:var(--down)}
 .chg{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--soft)}.chg.up{background:rgba(34,197,94,.16);color:var(--up)}.chg.down{background:rgba(239,68,68,.16);color:var(--down)}
 .row.coin>.r{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:8px}.row.coin>div:first-child{flex:1;min-width:0}.row.coin .s{white-space:nowrap}.row .r b{white-space:nowrap}.quick{flex-wrap:nowrap!important}.quick button{flex:1;min-width:0;padding:0 6px}#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);z-index:90;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#1b1b1f;border:1px solid #26262b;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.6);transform:translateY(-70px);opacity:0;pointer-events:none}#ptr svg{width:22px;height:22px}#ptr.spin svg{animation:ptrspin .8s linear infinite}#ptr.back{transition:transform .3s ease,opacity .3s ease}@keyframes ptrspin{to{transform:rotate(360deg)}}html,body{overscroll-behavior-y:none}
+.cic{position:relative;flex:none;width:32px;height:32px;border-radius:50%;background:#26262b;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--soft);overflow:hidden}.cic img{position:absolute;inset:0;width:100%;height:100%;background:#fff;border-radius:50%}.cic b{font-weight:800}
+.star{color:#facc15;margin-left:4px;font-size:13px}button.favon{color:#facc15;border-color:#3f3a1e}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px;color:var(--soft)}.search input{flex:1;border:0;background:transparent;min-height:46px;color:var(--ink);font:inherit;outline:none;padding:0}
+.pv{border-radius:6px;padding:0 3px}.fl-up{animation:flu 1.2s ease}.fl-dn{animation:fld 1.2s ease}@keyframes flu{0%{background:rgba(34,197,94,.45)}100%{background:transparent}}@keyframes fld{0%{background:rgba(239,68,68,.45)}100%{background:transparent}}
+main.vin{animation:vin .28s ease}@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.filebtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:600;cursor:pointer}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#toast{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:95;max-width:520px;margin:0 auto;background:#f4f4f5;color:#000;border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:15px;transform:translateY(-140%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}#toast.on{transform:none}
+#lock{position:fixed;inset:0;z-index:3000;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .25s}#lock.out{opacity:0}body.locked{overflow:hidden}.lkbox{text-align:center;width:min(320px,88vw)}
+.lkdots{display:flex;justify-content:center;gap:14px;margin:22px 0 26px}.lkdots i{width:14px;height:14px;border-radius:50%;border:2px solid #52525b}.lkdots i.on{background:var(--up);border-color:var(--up)}.lkdots.shake{animation:shk .4s}@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lkpad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;justify-items:center}.lkpad button{width:72px;height:72px;border-radius:50%;font-size:28px;font-weight:500;background:#1b1b1f;border:1px solid #26262b;padding:0;display:grid;place-items:center}.lkpad button:active{background:#3f3f46}.lklink{margin-top:18px;background:none;border:0;color:var(--soft);font-size:14px;min-height:36px}
+#tabbar,#setbtn{display:none}
+@media(max-width:899px){#menubtn,#nav,#shade{display:none!important}
+ #tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(10,10,12,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;align-items:center}
+ #tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#71717a;font-size:11px;font-weight:600;min-height:52px;padding:4px 0}#tabbar button.on{color:var(--ink)}#tabbar button.on svg{stroke:var(--up)}
+ #tabbar button.plus{flex:none;width:54px;height:54px;min-height:54px;border-radius:50%;background:var(--up);color:#000;margin:-18px 6px 0;box-shadow:0 6px 18px rgba(34,197,94,.35)}#tabbar button.plus svg{stroke:#000;width:26px;height:26px}#tabbar button.plus.on{background:#4ade80}
+ #setbtn{display:grid;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:30;width:44px;height:44px;padding:0;place-items:center;border-radius:50%;background:rgba(27,27,31,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}#setbtn.on{color:var(--up)}
+ main{padding-top:14px!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+ main>:first-child{margin-right:52px!important}
+}
 .vd{font-weight:700}.vd.up{color:var(--up)}.vd.down{color:var(--down)}.vd.mid{color:var(--ink)}
 .row.coin{width:100%;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:0}.row.coin:active{border-color:#3f3f46}
 .why{list-style:none;padding:0;margin:10px 0 0}.why li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);line-height:1.45}.why li:first-child{border-top:0}.why i{font-style:normal;flex:none;width:18px;text-align:center}
@@ -69,7 +88,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='17';
+window.__APPV='18';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -80,6 +99,14 @@ window.__APPV='17';
 <script src="intro.js?v=4"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<button id="setbtn" data-v="more" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></button>
+<div id="tabbar" role="navigation" aria-label="Onglets">
+<button data-v="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+<button data-v="marche"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span>Marché</span></button>
+<button data-v="add" class="plus" aria-label="Ajouter un achat ou une vente"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button data-v="fictif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/></svg><span>Fictif</span></button>
+<button data-v="reports"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Rapports</span></button>
+</div>
 <div id="shade"></div>
 <nav id="nav" aria-label="Menu">
 <div class="brand">Mon argent<button id="closebtn" aria-label="Fermer le menu" style="width:44px;padding:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -102,7 +129,7 @@ const blank=()=>({v:1,settings:{capital:0,mode:'fictif',start:dayKey(Date.now())
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tx)return s}catch(e){}return blank()}
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-let market=null, marketAt=0, marketErr='', marketLoading=false, names={}, coinSel=null, mkSort='vol', hist={}, histAt=0, histLoading=false, ficheHtml={};
+let marketAll=[], mkQ='', fType='ligne', lastP={}, viewAnim=false, market=null, marketAt=0, marketErr='', marketLoading=false, names={}, coinSel=null, mkSort='vol', hist={}, histAt=0, histLoading=false, ficheHtml={};
 let prices={}, priceAt=0, priceErr='', view='home', range='1j', candleCache={}, msg='';
 
 // ---------- outils ----------
@@ -170,7 +197,7 @@ async function series(interval,limit){
 }
 
 // ---------- graphique ----------
-const CH={};let chN=0;
+const CH={},CHR={},CHO={};let chN=0;
 function chart(pts,h){
   if(pts.length<2)return '<p class="muted">Pas encore assez de données pour une courbe.</p>';
   const cid='ch'+(++chN);CH[cid]=pts;const old=Object.keys(CH);if(old.length>60)for(const k of old.slice(0,old.length-60))delete CH[k];
@@ -193,7 +220,7 @@ function chartTouch(box,clientX){
   const svg=box.querySelector('svg'),r=svg.getBoundingClientRect(),W=340,H=+box.dataset.h,pad=8;
   const fx=(clientX-r.left)/r.width*W,n=pts.length;
   const i=Math.max(0,Math.min(n-1,Math.round((fx-pad)/(W-2*pad)*(n-1))));
-  const vs=pts.flatMap(p=>p[2]==null?[p[1]]:[p[1],p[2]]),mn=Math.min(...vs),mx=Math.max(...vs),sp=(mx-mn)||1;
+  const vs=pts.flatMap(p=>p[2]==null?[p[1]]:[p[1],p[2]]),[mn,mx]=CHR[box.dataset.ch]||[Math.min(...vs),Math.max(...vs)],sp=(mx-mn)||1;
   const x=pad+(W-2*pad)*i/(n-1),y=H-pad-(H-2*pad)*(pts[i][1]-mn)/sp;
   const cx=svg.querySelector('.cx'),cd=svg.querySelector('.cd');
   cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.style.display='';cd.setAttribute('cx',x);cd.setAttribute('cy',y);cd.style.display='';
@@ -201,7 +228,9 @@ function chartTouch(box,clientX){
   const d=new Date(t).toLocaleString('fr-BE',Object.assign({timeZone:TZ,day:'numeric',month:'short'},step<864e5?{hour:'2-digit',minute:'2-digit'}:{year:'numeric'}));
   const ch=pts[0][1]?(v-pts[0][1])/pts[0][1]*100:null;
   const tip=box.querySelector('.ctip');
-  tip.innerHTML=`<b>${eurP(v)}</b>${inv!=null?`<span class="${cls(v-inv)}">${sgn(v-inv)} sur ${eur(inv)} investis</span>`:ch!=null?`<span class="${cls(ch)}">${pct(ch)} depuis le début</span>`:''}<small>${esc(d)}</small>`;
+  const oh=CHO[box.dataset.ch];
+  if(oh){const [,o,hh,l,c]=oh[i];tip.innerHTML=`<b>${eurP(c)}</b><span class="${cls(c-o)}">${pct((c-o)/o*100)} ce jour-là</span><small>Haut ${eurP(hh)} · Bas ${eurP(l)}</small><small>${esc(new Date(oh[i][0]).toLocaleDateString('fr-BE',{timeZone:TZ,day:'numeric',month:'short',year:'numeric'}))}</small>`}
+  else tip.innerHTML=`<b>${eurP(v)}</b>${inv!=null?`<span class="${cls(v-inv)}">${sgn(v-inv)} sur ${eur(inv)} investis</span>`:ch!=null?`<span class="${cls(ch)}">${pct(ch)} depuis le début</span>`:''}<small>${esc(d)}</small>`;
   tip.style.display='block';
   const left=x/W*r.width,tw=tip.offsetWidth||120;
   tip.style.left=Math.max(0,Math.min(r.width-tw,left-tw/2))+'px';
@@ -224,8 +253,9 @@ function split(st,p,cash){
 }
 
 // ---------- écrans ----------
-const alertSig=()=>S.tx.length+':'+(S.tx.length?S.tx[S.tx.length-1].id:'')+':'+(S.settings.capital||0);
-const banner=()=>(S.alertsOn&&S.alertsSig!==alertSig()?'<div class="banner" style="background:#3a0d0d;color:#fecaca">Tes alertes ne sont pas à jour. <button id="alertcopy" style="min-height:30px;padding:0 10px;font-size:13px;margin-left:6px">Copier</button> puis colle dans GitHub (Réglages).</div>':'')+(S.demo?'<div class="banner" style="background:#e8f0ff;color:#0a3fa8">Exemple : achats fictifs. Tout effacer dans Réglages.</div>':'')+(S.settings.mode==='fictif'?`<div class="banner">Argent fictif · jour ${Math.max(1,Math.floor((Date.parse(dayKey(Date.now()))-Date.parse(S.settings.start))/864e5)+1)} sur 30</div>`:'');
+const alertSig=()=>S.tx.length+':'+(S.tx.length?S.tx[S.tx.length-1].id:'')+':'+(S.settings.capital||0)+':'+JSON.stringify((S.palerts||[]).filter(a=>a.on!==false).map(a=>a.id));
+const pub=()=>{const o={...S};delete o.lock;return o};
+const banner=()=>(((S.tx.length||S.paper)&&Date.now()-(S.lastBackup||0)>7*864e5)?'<div class="banner" style="background:#1c1917;color:#fde68a;border-color:#3f3a1e">💾 Pense à sauvegarder tes données. <button data-gov="more" style="min-height:30px;padding:0 10px;font-size:13px;margin-left:6px">Sauvegarder</button></div>':'')+(S.alertsOn&&S.alertsSig!==alertSig()?'<div class="banner" style="background:#3a0d0d;color:#fecaca">Tes alertes ne sont pas à jour. <button id="alertcopy" style="min-height:30px;padding:0 10px;font-size:13px;margin-left:6px">Copier</button> puis colle dans GitHub (Réglages).</div>':'')+(S.demo?'<div class="banner" style="background:#e8f0ff;color:#0a3fa8">Exemple : achats fictifs. Tout effacer dans Réglages.</div>':'')+(S.settings.mode==='fictif'?`<div class="banner">Argent fictif · jour ${Math.max(1,Math.floor((Date.parse(dayKey(Date.now()))-Date.parse(S.settings.start))/864e5)+1)} sur 30</div>`:'');
 function home(){
   const p=prices, s=summary(Date.now(),p), cap=S.settings.capital||0, cash=Math.max(0,cap-s.inv);
   const sp=split(s,p,cash);
@@ -370,6 +400,22 @@ function more(){
    <button class="main" type="submit">Enregistrer les réglages</button>
   </form>
   ${msg?`<div class="warn ok" style="margin-top:10px">${esc(msg)}</div>`:''}
+  <section class="card form"><h2 style="margin:0">💾 Sauvegarde</h2>
+   <div class="muted">Tes données sont seulement dans ce téléphone. Si tu supprimes l’appli, elles disparaissent. Garde un fichier de sauvegarde (dans Fichiers, iCloud Drive ou par e-mail).</div>
+   <div class="muted">Dernière sauvegarde : <b>${S.lastBackup?esc(shortDT(S.lastBackup)):'jamais'}</b></div>
+   <button id="bkexp" class="main">Sauvegarder dans un fichier</button>
+   <label class="filebtn">Restaurer depuis un fichier<input type="file" id="bkimp" accept=".json,application/json"></label>
+   <div class="muted" style="font-size:12px">Le fichier contient tes réglages, achats, ventes, argent fictif, favoris et alertes. Jamais de mot de passe, de clé ni ton code.</div>
+  </section>
+  <section class="card form"><h2 style="margin:0">🔒 Verrouillage</h2>
+   ${S.lock?`<div class="muted"><b class="up">Activé</b> : code à ${S.lock.len} chiffres${S.lock.cred?' + Face ID':''}. L’appli se verrouille à l’ouverture et après 1 minute en arrière-plan.</div>
+    ${!S.lock.cred&&faceOK?'<button id="lkface">Ajouter Face ID</button>':''}
+    <button id="lkoff">${lkOffSure?'Sûr ? Appuie encore pour désactiver':'Désactiver le verrouillage'}</button>`
+   :`<div class="muted">Protège l’écran de l’appli avec un code (et Face ID si ton iPhone le permet).</div>
+    <form id="lkset" style="display:flex;flex-direction:column;gap:10px"><label>Nouveau code (4 à 6 chiffres)<input name="a" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"></label><label>Confirme le code<input name="b" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"></label><button class="main">Activer le verrouillage</button></form>`}
+   <div class="muted" style="font-size:12px">Le verrou cache l’appli à quelqu’un qui prend ton téléphone. Ce n’est pas un coffre-fort : garde aussi le code de ton iPhone.</div>
+  </section>
+  ${(S.palerts||[]).length?`<section class="card form"><h2 style="margin:0">🔔 Mes alertes de prix</h2>${S.palerts.map(a=>`<div class="row"><div><b>${esc(nameOf(a.coin))}</b> ${a.dir==='down'?'sous':'au-dessus de'} ${eurP(a.price)}<div class="s">${a.on===false?'Déclenchée':'Active'}</div></div><button data-padel="${esc(a.id)}" style="min-height:36px">Supprimer</button></div>`).join('')}<div class="muted" style="font-size:12px">Pour les recevoir sur le téléphone même appli fermée : refais les 2 étapes « Alertes sur ton téléphone » ci-dessous après chaque changement.</div></section>`:''}
   <section class="card form"><h2 style="margin:0">Mêmes données sur PC et téléphone</h2>
    <div class="muted">1. Sur l'appareil à jour, copie tes données et envoie-les-toi (e-mail, message à toi-même).</div>
    <button id="copy">Copier mes données</button>
@@ -378,8 +424,8 @@ function more(){
    <div class="muted">Le texte contient seulement tes réglages, achats et ventes. Jamais de mot de passe ni de clé.</div>
   </section>
   <section class="card form"><h2 style="margin:0">Alertes sur ton téléphone</h2>
-   <div class="muted">Notification quand ton stop ou ton objectif est touché, quand ton portefeuille bouge de 5 %, et ton bilan perso dans le rapport de 20 h.</div>
-   <div class="muted">${S.alertsOn?(S.alertsSig===alertSig()?'<b class="up">Alertes à jour.</b>':'<b class="down">Pas à jour : refais les 2 étapes.</b>'):'Pas encore activées.'} À refaire après chaque achat ou vente.</div>
+   <div class="muted">Notification quand ton stop ou ton objectif est touché, quand ton portefeuille bouge de 5 %, quand une de tes alertes de prix se déclenche, et ton bilan perso dans le rapport de 20 h.</div>
+   <div class="muted">${S.alertsOn?(S.alertsSig===alertSig()?'<b class="up">Alertes à jour.</b>':'<b class="down">Pas à jour : refais les 2 étapes.</b>'):'Pas encore activées.'} À refaire après chaque achat, vente ou nouvelle alerte de prix.</div>
    <button id="alertcopy">1. Copier mes données pour les alertes</button>
    <a href="https://github.com/Trading-AI-2027/mon-argent/settings/secrets/actions/PORTEFEUILLE" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);text-decoration:none;font-weight:600">2. Ouvrir GitHub et coller dans « PORTEFEUILLE »</a>
    <div class="muted">Sur GitHub : efface l'ancien texte, colle, puis « Update secret ». Tes données restent privées : seul le service des alertes peut les lire.</div>
@@ -394,6 +440,8 @@ const STABLE=new Set(['USDC','USDT','EURC','EUROC','DAI','EURT','PYUSD','USDE','
 // memecoins : interdits par tes règles
 const MEME=new Set(['DOGE','SHIB','PEPE','BONK','WIF','FLOKI','TRUMP','MELANIA','MOG','USELESS','POPCAT','PENGU','FARTCOIN','SPX','BRETT','TURBO','NEIRO','MEW','BOME','PNUT','GOAT','MOODENG','DOGS','WEN','MYRO','SLERF','BABYDOGE','LADYS','ELON','CAT','MAGA','PEOPLE','MEME','SNEK','TOSHI','GIGA','AI16Z','CHILLGUY','BAN','PONKE','MICHI','SUNDOG','APU','BOBO','WOJAK','COQ','KEKIUS','PUMP','DEGEN','HIPPO','SATS','ORDI','1000SATS','LUCE','ACT','VINE','JELLYJELLY','PIPPIN']);
 const eurP=v=>v>=1?eur(v):v.toLocaleString('fr-BE',{maximumSignificantDigits:4})+' €';
+const ICO='https://cdn.jsdelivr.net/npm/cryptocurrency-icons@0.18.1/svg/color/';
+const icon=(c,sz)=>`<span class="cic" style="${sz?'width:'+sz+'px;height:'+sz+'px;font-size:'+Math.round(sz*.42)+'px':''}"><b>${esc(String(c).slice(0,1))}</b><img src="${ICO+esc(String(c).toLowerCase())}.svg" alt="" loading="lazy" onerror="this.remove()"></span>`;
 const nameOf=c=>names[c]||(COINS[c]&&COINS[c].n)||c;
 async function getMarket(){
   if(marketLoading)return;marketLoading=true;
@@ -404,7 +452,7 @@ async function getMarket(){
     for(const o of await r.json()){const m=/^([A-Z0-9]+)-EUR$/.exec(o.market);if(!m||STABLE.has(m[1]))continue;
       const last=+o.last,open=+o.open;if(!(last>0))continue;
       L.push({c:m[1],p:last,ch:open>0?(last-open)/open*100:null,vq:+o.volumeQuote||0})}
-    L.sort((a,b)=>b.vq-a.vq);market=L.slice(0,50);marketAt=Date.now();marketErr='';
+    L.sort((a,b)=>b.vq-a.vq);marketAll=L;market=L.slice(0,50);checkPA();marketAt=Date.now();marketErr='';
   }catch(e){marketErr='Marché indisponible pour le moment ('+e.message+'). Rien n’est inventé : réessaie plus tard.'}
   marketLoading=false;
 }
@@ -415,37 +463,77 @@ async function getHist(){
   await Promise.all([work(),work(),work(),work()]);
   histAt=Date.now();histLoading=false;
 }
-function marche(){
-  if(coinSel)return fiche();
+function mkRows(){
   let L=market?[...market]:[];
   const VC={up:['up','Bon signal'],mid:['mid','À vérifier'],down:['down','Mauvais signal']};
   if(mkSort==='int'){
     L=L.filter(o=>!MEME.has(o.c)&&hist[o.c]&&hist[o.c].length>=2).map(o=>{const e=evalCoin(o.c,hist[o.c],o.p,o);return {...o,sc:e.sc,vd:e.v[0]}});
     L.sort((a,b)=>b.sc-a.sc||(b.ch??-1e9)-(a.ch??-1e9));
   }
-  const arrow=ch=>`<span class="arw ${ch>0?'up':ch<0?'down':''}">${ch>0?'▲':ch<0?'▼':'■'}</span>`;
+  const fav=S.fav||[];
+  if(mkQ.trim()){const q=mkQ.trim().toLowerCase();L=marketAll.filter(o=>o.c.toLowerCase().includes(q)||nameOf(o.c).toLowerCase().includes(q)).slice(0,60)}
+  else if(mkSort==='fav')L=fav.map(c=>marketAll.find(o=>o.c===c)).filter(Boolean);
+  const fl=o=>{const v=lastP[o.c];return v&&v!==o.p?(o.p>v?' fl-up':' fl-dn'):''};
+  const out=L.length?L.map(o=>`<button class="row coin" data-coin="${esc(o.c)}"><div style="display:flex;align-items:center;gap:10px;min-width:0">${icon(o.c)}<div style="min-width:0"><b>${esc(nameOf(o.c))}</b> <span class="s">${esc(o.c)}</span>${fav.includes(o.c)?'<span class="star">★</span>':''}${MEME.has(o.c)?'<span class="tag">memecoin · exclu</span>':''}<div class="s">${mkSort==='int'&&o.vd&&!mkQ.trim()?`<span class="vd ${VC[o.vd][0]}">${VC[o.vd][1]}</span>`:(o.vq>=1e6?(o.vq/1e6).toLocaleString('fr-BE',{maximumFractionDigits:1})+' M€':o.vq>=1e3?Math.round(o.vq/1e3)+' k€':Math.round(o.vq)+' €')+' échangés'}</div></div></div><div class="r"><b class="pv${fl(o)}">${eurP(o.p)}</b><div class="chg ${cls(o.ch)}">${o.ch==null?'—':(o.ch>0?'▲ ':o.ch<0?'▼ ':'')+pct(o.ch)}</div></div></button>`).join('')
+   :`<p class="muted" style="margin-top:12px">${mkQ.trim()?'Aucune crypto trouvée sur Bitvavo pour « '+esc(mkQ.trim())+' ».':mkSort==='fav'?'Pas encore de favori. Ouvre une crypto et touche l’étoile ☆ pour l’ajouter ici.':mkSort==='int'&&market?'Analyse des cryptos en cours… (quelques secondes)':'Chargement des prix…'}</p>`;
+  for(const o of marketAll)lastP[o.c]=o.p;
+  return out;
+}
+function marche(){
+  if(coinSel)return fiche();
   const t=marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
   return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Marché crypto</h1><span class="muted"><span class="dot" style="${marketErr?'background:#ef4444;box-shadow:none':''}"></span>${t?'Bitvavo '+t:'Chargement…'}</span></div>
-  <p class="muted" style="margin:6px 4px 0">${mkSort==='int'?'Classées de la plus intéressante à la moins intéressante, selon l’analyse sur les vrais prix (memecoins exclus).':'Les 50 cryptos les plus échangées en euros sur Bitvavo ces dernières 24 h.'} Prix réels, mis à jour toutes les 20 secondes. Touche une crypto pour voir l’analyse.</p>
+  <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="mksearch" type="search" placeholder="Rechercher (ex. sol, bitcoin)" value="${esc(mkQ)}" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Rechercher une crypto"></div>
+  <p class="muted" style="margin:6px 4px 0">${mkSort==='int'?'Classées de la plus intéressante à la moins intéressante (memecoins exclus).':mkSort==='fav'?'Tes cryptos favorites.':'Les 50 cryptos les plus échangées en euros sur Bitvavo ces dernières 24 h.'} Prix réels, mis à jour toutes les 20 secondes.</p>
   ${marketErr?`<div class="stop">${esc(marketErr)}</div>`:''}
   <section class="card">
-   <div class="tabs mtabs">${[['vol','Plus échangées'],['int','Plus intéressantes']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
-   ${L.length?L.map(o=>`<button class="row coin" data-coin="${esc(o.c)}"><div style="display:flex;align-items:center;gap:10px;min-width:0">${arrow(o.ch)}<div style="min-width:0"><b>${esc(nameOf(o.c))}</b> <span class="s">${esc(o.c)}</span>${MEME.has(o.c)?'<span class="tag">memecoin · exclu</span>':''}<div class="s">${mkSort==='int'?`<span class="vd ${VC[o.vd][0]}">${VC[o.vd][1]}</span>`:(o.vq>=1e6?(o.vq/1e6).toLocaleString('fr-BE',{maximumFractionDigits:1})+' M€':o.vq>=1e3?Math.round(o.vq/1e3)+' k€':Math.round(o.vq)+' €')+' échangés'}</div></div></div><div class="r"><b>${eurP(o.p)}</b><div class="chg ${cls(o.ch)}">${o.ch==null?'—':(o.ch>0?'▲ ':o.ch<0?'▼ ':'')+pct(o.ch)}</div></div></button>`).join(''):`<p class="muted" style="margin-top:12px">${mkSort==='int'&&market?'Analyse des cryptos en cours… (quelques secondes)':'Chargement des prix…'}</p>`}
+   <div class="tabs mtabs">${[['vol','Échangées'],['int','Intéressantes'],['fav','★ Favoris']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
+   <div id="mklist">${mkRows()}</div>
   </section>`;
 }
 function fiche(){
-  const c=coinSel,o=(market||[]).find(x=>x.c===c),p=o?o.p:prices[c];
-  return `<button data-back="1" style="margin:8px 0 0">← Marché</button>
-  <section class="card kpi" style="margin-top:12px"><small>${esc(nameOf(c))} · ${esc(c)}</small>
+  const c=coinSel,o=(marketAll.length?marketAll:market||[]).find(x=>x.c===c),p=o?o.p:prices[c];
+  const isFav=(S.fav||[]).includes(c),pa=(S.palerts||[]).filter(a=>a.coin===c);
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 0"><button data-back="1">← Marché</button><button data-fav="${esc(c)}" class="${isFav?'favon':''}" aria-pressed="${isFav}" style="min-width:48px">${isFav?'★ Favori':'☆ Favori'}</button></div>
+  <section class="card kpi" style="margin-top:12px"><div style="display:flex;align-items:center;gap:10px">${icon(c,34)}<small>${esc(nameOf(c))} · ${esc(c)}</small></div>
    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${p?eurP(p):'—'}</span>${o&&o.ch!=null?`<span class="pill ${o.ch>=0?'up':'down'}">${o.ch>=0?'↗':'↘'} ${pct(o.ch)} 24 h</span>`:''}</div>
    <div class="muted">Prix Bitvavo de ${marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'—'}</div></section>
-  <div id="fiche">${ficheHtml[c]||'<section class="card"><p class="muted">Analyse en cours…</p></section>'}</div>`;
+  <div id="fiche">${ficheHtml[c]||'<section class="card"><p class="muted">Analyse en cours…</p></section>'}</div>
+  <section class="card"><h2>🔔 Alerte de prix</h2>
+   <form id="paf" style="display:flex;flex-direction:column;gap:10px"><input type="hidden" name="coin" value="${esc(c)}">
+    <div class="muted">Préviens-moi quand ${esc(nameOf(c))} passe…</div>
+    <div class="tabs mtabs"><button type="button" class="${paDir==='down'?'sel':''}" data-padir="down">En dessous de</button><button type="button" class="${paDir==='up'?'sel':''}" data-padir="up">Au-dessus de</button></div>
+    <label>Prix (€)<input name="price" inputmode="decimal" placeholder="${p?esc(eurP(paDir==='down'?p*0.95:p*1.05).replace(' €','')):''}" autocomplete="off"></label>
+    <button class="main">Créer l’alerte</button></form>
+   ${pa.length?pa.map(a=>`<div class="row"><div><b>${a.dir==='down'?'Sous':'Au-dessus de'} ${eurP(a.price)}</b><div class="s">${a.on===false?'Déclenchée le '+esc(shortDT(a.hit||Date.now())):'Active'}</div></div><button data-padel="${esc(a.id)}" style="min-height:36px">Supprimer</button></div>`).join(''):''}
+   <div class="muted" style="font-size:12px;margin-top:8px">Dans l’appli : vérifiée toutes les 20 s quand elle est ouverte. Sur ton téléphone : vérifiée chaque heure, après avoir mis à jour « PORTEFEUILLE » (Réglages).</div></section>`;
+}
+// bougies : ouverture, plus haut, plus bas, clôture (vrais prix journaliers Bitvavo)
+const ohlcCache={};
+async function ohlc(c){const k=c,o=ohlcCache[k];if(o&&Date.now()-o.at<120000)return o.d;
+  const r=await fetch(`${API}/${c}-EUR/candles?interval=1d&limit=90`);if(!r.ok)throw new Error('HTTP '+r.status);
+  const d=(await r.json()).map(x=>[+x[0],+x[1],+x[2],+x[3],+x[4]]).filter(x=>x[4]>0).sort((a,b)=>a[0]-b[0]);ohlcCache[k]={at:Date.now(),d};return d}
+function candleChart(d,H){
+  if(d.length<2)return '<p class="muted">Pas assez d’historique.</p>';
+  const W=340,pad=8,n=d.length,mn=Math.min(...d.map(x=>x[3])),mx=Math.max(...d.map(x=>x[2])),sp=(mx-mn)||1;
+  const X=i=>pad+(W-2*pad)*i/(n-1),Y=v=>H-pad-(H-2*pad)*(v-mn)/sp,bw=Math.max(1.2,(W-2*pad)/n*0.62);
+  let g='';for(let k=1;k<4;k++)g+=`<line x1="0" x2="${W}" y1="${(H*k/4).toFixed(1)}" y2="${(H*k/4).toFixed(1)}" stroke="#26262b" stroke-dasharray="2 4"/>`;
+  for(let i=0;i<n;i++){const [t,o,h,l,c]=d[i],u=c>=o,col=u?'#22c55e':'#ef4444',x=X(i),y1=Y(Math.max(o,c)),y2=Y(Math.min(o,c));
+    g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Y(h).toFixed(1)}" y2="${Y(l).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(x-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,y2-y1).toFixed(1)}" fill="${col}" rx="0.6"/>`}
+  const cid='ch'+(++chN);CH[cid]=d.map(x=>[x[0]+864e5,x[4],null]);CHR[cid]=[mn,mx];CHO[cid]=d;
+  return `<div class="chartbox" data-ch="${cid}" data-h="${H}"><div class="ctip"></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible" role="img" aria-label="Graphique en bougies : vert = jour en hausse, rouge = jour en baisse. Touche une bougie pour voir les prix.">${g}<line class="cx" x1="0" x2="0" y1="0" y2="${H}" stroke="#a1a1aa" stroke-width="1" stroke-dasharray="3 3" style="display:none"/><circle class="cd" r="4" fill="#fff" stroke="#000" stroke-width="2" style="display:none"/></svg></div>
+  <div class="muted" style="margin-top:8px;font-size:13px"><span class="up">▮</span> jour en hausse · <span class="down">▮</span> jour en baisse · trait fin = plus haut et plus bas du jour</div>`;
+}
+async function drawCandles(c){
+  try{const d=await ohlc(c);const el=document.getElementById('fchart');if(el&&coinSel===c&&fType==='bougies')el.innerHTML=candleChart(d,190)}
+  catch(e){const el=document.getElementById('fchart');if(el)el.innerHTML='<p class="muted">Bougies indisponibles (Bitvavo ne répond pas).</p>'}
 }
 async function drawFiche(){
   const c=coinSel;if(!c)return;
   try{const d=await candles(c,'1d',210);if(coinSel!==c)return;ficheHtml[c]=analyse(c,d)}
   catch(e){if(coinSel!==c)return;ficheHtml[c]=`<section class="card"><div class="stop">Historique indisponible (${esc(e.message)}). Pas d’analyse sans vraies données.</div></section>`}
   const el=document.getElementById('fiche');if(el&&coinSel===c)el.innerHTML=ficheHtml[c];
+  if(fType==='bougies')drawCandles(c);
 }
 // calcule les points positifs/négatifs et le verdict avec le prix en direct
 function evalCoin(c,cl,last,o){
@@ -479,7 +567,7 @@ function evalCoin(c,cl,last,o){
   return {sc,P,N,v,chg,c30};
 }
 function analyse(c,d){
-  const o=(market||[]).find(x=>x.c===c),cl=d.map(x=>x[1]).filter(v=>v>0),n=cl.length;
+  const o=(marketAll.length?marketAll:market||[]).find(x=>x.c===c),cl=d.map(x=>x[1]).filter(v=>v>0),n=cl.length;
   if(n<2)return '<section class="card"><p class="muted">Pas assez d’historique pour analyser cette crypto.</p></section>';
   const last=o?o.p:cl[n-1];
   const {P,N,v,chg,c30}=evalCoin(c,cl,last,o);
@@ -490,7 +578,7 @@ function analyse(c,d){
   const list=(a,k)=>a.length?a.map(t=>`<div class="pt ${k}"><b>${k==='up'?'✓':'✕'}</b><span>${t}</span></div>`).join(''):`<div class="muted" style="padding:6px 2px">Rien de notable</div>`;
   return `<section class="card" style="background:${bg};border-color:${bd};text-align:center;padding:20px 16px">
     <div class="verdict ${v[0]==='mid'?'':v[0]}" style="margin:0">${ic} ${v[1]}</div></section>
-  <section class="card"><h2>90 derniers jours</h2>${chart(pts,170)}
+  <section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">90 derniers jours</h2><div class="tabs mtabs" style="flex:none"><button class="${fType==='ligne'?'sel':''}" data-ftype="ligne" style="padding:0 12px">Ligne</button><button class="${fType==='bougies'?'sel':''}" data-ftype="bougies" style="padding:0 12px">Bougies</button></div></div><div id="fchart" style="margin-top:12px">${fType==='ligne'?chart(pts,170):'<p class="muted">Bougies en chargement…</p>'}</div>
    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">${tile('7 jours',chg(7))}${tile('30 jours',c30)}${tile('90 jours',chg(90))}</div></section>
   <section class="card"><h2 class="up">Points positifs</h2>${list(P,'up')}</section>
   <section class="card"><h2 class="down">Points négatifs</h2>${list(N,'down')}</section>
@@ -526,11 +614,11 @@ let pRange='7j', pCoin='BTC', pSide='achat', pAmt='', allP={}, allPAt=0, allPErr
 async function getAllP(){
   try{const r=await fetch(API+'/ticker/price');if(!r.ok)throw new Error('HTTP '+r.status);const p={};
     for(const o of await r.json()){const m=/^([A-Z0-9]+)-EUR$/.exec(o.market);if(m&&+o.price>0)p[m[1]]=+o.price}
-    allP=p;allPAt=Date.now();allPErr='';
+    allP=p;allPAt=Date.now();allPErr='';checkPA();
     for(const c in COINS)if(p[c])prices[c]=p[c];
   }catch(e){allPErr='Prix indisponibles pour le moment ('+e.message+'). Rien n’est inventé : réessaie plus tard.'}
 }
-const pPrice=c=>allP[c]||((market||[]).find(x=>x.c===c)||{}).p;
+const pPrice=c=>allP[c]||((marketAll.length?marketAll:market||[]).find(x=>x.c===c)||{}).p;
 // état du portefeuille fictif à l'instant t
 function pState(t){
   const q={},cost={};let cash=S.paper.capital;
@@ -667,7 +755,8 @@ let confirmWipe=false;
 function render(){
   const app=document.getElementById('app');
   app.innerHTML=view==='home'?home():view==='marche'?marche():view==='reports'?reports():view==='add'?add():view==='fictif'?fictif():more();
-  for(const b of document.querySelectorAll('#nav button[data-v]'))b.classList.toggle('on',b.dataset.v===view);
+  for(const b of document.querySelectorAll('#nav button[data-v],#tabbar button[data-v],#setbtn'))b.classList.toggle('on',b.dataset.v===view);
+  if(viewAnim){app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin');viewAnim=false}
   msg='';
   if(view==='home')drawChart();
   if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()});else if(mkSort==='int'&&market&&!histLoading&&Date.now()-histAt>=1800000)getHist().then(()=>{if(view==='marche'&&mkSort==='int'&&!coinSel)render()})}
@@ -684,7 +773,9 @@ function syncForm(f){
 const navEl=document.getElementById('nav'),shade=document.getElementById('shade'),mb=document.getElementById('menubtn');
 function menu(open){navEl.classList.toggle('open',open);shade.classList.toggle('open',open);mb.setAttribute('aria-expanded',open)}
 mb.addEventListener('click',()=>menu(true));shade.addEventListener('click',()=>menu(false));document.getElementById('closebtn').addEventListener('click',()=>menu(false));
-navEl.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;coinSel=null;menu(false);render();scrollTo(0,0)});
+const goView=v=>{view=v;coinSel=null;mkQ='';viewAnim=true;menu(false);render();scrollTo(0,0)};
+for(const el of [document.getElementById('tabbar'),document.getElementById('setbtn')])el.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)goView(b.dataset.v)});
+navEl.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;coinSel=null;viewAnim=true;menu(false);render();scrollTo(0,0)});
 document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.r){range=b.dataset.r;render();return}
@@ -699,14 +790,14 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.id==='more'){repMore=true;if(repMode==='fictif')drawPReports();else drawReports();return}
   if(b.id==='stopmail'){const s=summary(Date.now(),prices);
     mail('Arrêt du trading : perte de 15 € atteinte',`Mon trading a atteint la limite de perte.\n\nRésultat du trading : ${sgn(s.trRes)}\nArgent investi au total : ${eur(s.inv)}\nValeur actuelle : ${eur(s.val)} (prix Bitvavo de ${new Date(priceAt).toLocaleString('fr-BE',{timeZone:TZ})})\nPositions de trading ouvertes : ${s.open}\n\nTransactions de trading :\n`+S.tx.filter(x=>x.pocket==='Trading').map(x=>`- ${shortDT(x.ts)} : ${x.type} ${x.coin}, ${eur(x.eur)} à ${eur(x.price)}`).join('\n')+`\n\nRègle : on arrête le trading et on fait le point.`);return}
-  if(b.id==='alertcopy'){S.alertsOn=true;S.alertsSig=alertSig();save();const t='MONARGENT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  if(b.id==='alertcopy'){S.alertsOn=true;S.alertsSig=alertSig();save();const t='MONARGENT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(pub()))));
     navigator.clipboard.writeText(t).then(()=>{msg='Copié. Maintenant ouvre GitHub et colle-le dans PORTEFEUILLE.';view='more';render()}).catch(()=>{view='more';render();const pa=document.getElementById('paste');if(pa){pa.value=t;pa.select()}msg='';});return}
-  if(b.id==='copy'){const t='MONARGENT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  if(b.id==='copy'){const t='MONARGENT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(pub()))));
     navigator.clipboard.writeText(t).then(()=>{msg='Données copiées. Colle-les sur l’autre appareil.';render()}).catch(()=>{document.getElementById('paste').value=t;msg='';b.textContent='Copie impossible : sélectionne le texte ci-dessous'});return}
   if(b.id==='imp'){try{const t=document.getElementById('paste').value.trim().replace(/^MONARGENT1:/,'');const d=JSON.parse(decodeURIComponent(escape(atob(t))));
-    if(!d||!Array.isArray(d.tx)||!d.settings)throw 0;S=d;save();repCache=null;msg='Données remplacées.';}catch(e){msg='Ce texte n’est pas valide. Recopie-le en entier.'}render();return}
+    if(!d||!Array.isArray(d.tx)||!d.settings)throw 0;if(S.lock)d.lock=S.lock;S=d;save();repCache=null;msg='Données remplacées.';}catch(e){msg='Ce texte n’est pas valide. Recopie-le en entier.'}render();return}
   if(b.id==='demo'){const n=Date.now(),D=864e5;
-    S={v:1,demo:true,settings:{capital:200,mode:'fictif',start:dayKey(n-12*D),email:S.settings.email||''},tx:[]};
+    S={...S,v:1,demo:true,settings:{capital:200,mode:'fictif',start:dayKey(n-12*D),email:S.settings.email||''},tx:[]};
     // exemple : achats à des prix récupérés chez Bitvavo, pas inventés
     demoLoad(n,D);return}
   if(b.id==='wipe'){if(confirmWipe){S=blank();save();confirmWipe=false;msg='Tout est effacé.';render()}else{confirmWipe=true;b.textContent='Sûr ? Appuie encore pour tout effacer'}return}
@@ -809,6 +900,113 @@ setInterval(checkUpdate,600000);
   setTimeout(end,DUR+3000);
 })();
 
+// ---------- alertes de prix (dans l'appli) ----------
+let paDir='down';
+function toast(t){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el)}
+  el.innerHTML=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),7000)}
+function checkPA(){
+  if(!(S.palerts||[]).length)return;let ch=false;
+  for(const a of S.palerts){if(a.on===false)continue;const pr=allP[a.coin]||(marketAll.find(o=>o.c===a.coin)||{}).p;if(!pr)continue;
+    if(a.dir==='down'?pr<=a.price:pr>=a.price){a.on=false;a.hit=Date.now();ch=true;
+      toast(`🔔 <b>${esc(nameOf(a.coin))}</b> est ${a.dir==='down'?'passé sous':'passé au-dessus de'} ${eurP(a.price)} : ${eurP(pr)}`);
+      try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}}
+  if(ch)save();
+}
+const paActive=()=>(S.palerts||[]).some(a=>a.on!==false);
+
+// ---------- sauvegarde en fichier ----------
+async function backupExport(){
+  const data=JSON.stringify({app:'mon-argent',v:1,at:new Date().toISOString(),data:pub()},null,1);
+  const name='mon-argent-sauvegarde-'+dayKey(Date.now())+'.json';
+  let done=false;
+  try{const f=new File([data],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sauvegarde Mon argent'});done=true}}
+  catch(e){if(e&&e.name==='AbortError'){msg='Sauvegarde annulée.';render();return}}
+  if(!done){const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+  S.lastBackup=Date.now();save();msg='Sauvegarde créée : '+name;render();
+}
+function backupImport(file){
+  const r=new FileReader();
+  r.onload=()=>{try{const j=JSON.parse(r.result),d=j&&j.data?j.data:j;
+      if(!d||!Array.isArray(d.tx)||!d.settings)throw 0;
+      if(S.lock)d.lock=S.lock;else delete d.lock;
+      S=d;save();repCache=null;pRepCache=null;msg='Sauvegarde restaurée ('+d.tx.length+' opérations'+(d.paper?', argent fictif':'')+').'}
+    catch(e){msg='Ce fichier n’est pas une sauvegarde de Mon argent.'}
+    render()};
+  r.readAsText(file);
+}
+
+// ---------- verrouillage (code + Face ID) ----------
+let faceOK=false,lkOffSure=false;
+try{window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(v=>{faceOK=!!v}).catch(()=>{})}catch(e){}
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function pinHash(pin,salt){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return b64(h)}
+async function faceRegister(){
+  const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Mon argent'},
+    user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'mon-argent',displayName:'Mon argent'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+  return b64(cred.rawId);
+}
+async function faceCheck(){
+  await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:unb64(S.lock.cred),transports:['internal']}],userVerification:'required',timeout:60000}});
+  return true;
+}
+let lkPin='';
+function lockShow(){
+  if(!S.lock||document.getElementById('lock'))return;
+  lkPin='';const o=document.createElement('div');o.id='lock';o.setAttribute('role','dialog');o.setAttribute('aria-label','Appli verrouillée');
+  const keys=['1','2','3','4','5','6','7','8','9',S.lock.cred?'face':'','0','del'];
+  o.innerHTML=`<div class="lkbox"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+   <h2 style="margin:10px 0 4px">Mon argent</h2><div class="muted" id="lkmsg">Entre ton code</div>
+   <div class="lkdots" id="lkdots">${'<i></i>'.repeat(S.lock.len)}</div>
+   <div class="lkpad">${keys.map(k=>k===''?'<span></span>':`<button data-k="${k}" aria-label="${k==='del'?'Effacer':k==='face'?'Face ID':k}">${k==='del'?'⌫':k==='face'?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>':k}</button>`).join('')}</div>
+   <button id="lkforgot" class="lklink">Code oublié ?</button></div>`;
+  document.body.appendChild(o);document.body.classList.add('locked');
+  o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.id==='lkforgot'){document.getElementById('lkmsg').textContent=S.lock.cred?'Utilise Face ID. Sinon : supprime l’appli, réinstalle-la et restaure ton fichier de sauvegarde.':'Supprime l’appli, réinstalle-la et restaure ton fichier de sauvegarde (Réglages).';return}
+    const k=b.dataset.k;if(!k)return;
+    if(k==='face'){try{await faceCheck();unlock()}catch(err){document.getElementById('lkmsg').textContent='Face ID annulé. Entre ton code.'}return}
+    if(k==='del')lkPin=lkPin.slice(0,-1);else if(lkPin.length<S.lock.len)lkPin+=k;
+    const dots=document.querySelectorAll('#lkdots i');dots.forEach((d,i)=>d.classList.toggle('on',i<lkPin.length));
+    if(lkPin.length===S.lock.len){const h=await pinHash(lkPin,S.lock.salt);
+      if(h===S.lock.hash)unlock();else{lkPin='';const dd=document.getElementById('lkdots');dd.classList.add('shake');setTimeout(()=>{dd.classList.remove('shake');dd.querySelectorAll('i').forEach(d=>d.classList.remove('on'))},450);document.getElementById('lkmsg').textContent='Code incorrect';try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}}
+  });
+}
+function unlock(){const o=document.getElementById('lock');if(o){o.classList.add('out');setTimeout(()=>o.remove(),250)}document.body.classList.remove('locked');try{sessionStorage.setItem('unlocked','1')}catch(e){}}
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hiddenAt=Date.now();else if(S.lock&&hiddenAt&&Date.now()-hiddenAt>60000){try{sessionStorage.removeItem('unlocked')}catch(e){}lockShow()}});
+if(S.lock&&!sessionStorage.getItem('unlocked'))lockShow();
+
+// ---------- événements des nouveautés ----------
+document.getElementById('app').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.gov){view=b.dataset.gov;coinSel=null;viewAnim=true;render();scrollTo(0,0);return}
+  if(b.dataset.fav){const c=b.dataset.fav;S.fav=S.fav||[];S.fav=S.fav.includes(c)?S.fav.filter(x=>x!==c):[...S.fav,c];save();render();return}
+  if(b.dataset.padir){paDir=b.dataset.padir;const f=document.getElementById('paf');const v=f?f.elements.price.value:'';render();const f2=document.getElementById('paf');if(f2)f2.elements.price.value=v;return}
+  if(b.dataset.padel){S.palerts=(S.palerts||[]).filter(a=>a.id!==b.dataset.padel);save();render();return}
+  if(b.dataset.ftype){fType=b.dataset.ftype;const el=document.getElementById('fchart');
+    for(const x of document.querySelectorAll('[data-ftype]'))x.classList.toggle('sel',x.dataset.ftype===fType);
+    if(fType==='bougies'){if(el)el.innerHTML='<p class="muted">Bougies en chargement…</p>';drawCandles(coinSel)}else{ficheHtml[coinSel]=null;drawFiche()}return}
+  if(b.id==='bkexp'){backupExport();return}
+  if(b.id==='lkoff'){if(lkOffSure){S.lock=null;delete S.lock;lkOffSure=false;save();msg='Verrouillage désactivé.'}else lkOffSure=true;render();return}
+  if(b.id==='lkface'){try{S.lock.cred=await faceRegister();save();msg='Face ID activé.'}catch(err){msg='Face ID n’a pas pu être activé ('+(err&&err.name||'erreur')+').'}render();return}
+});
+document.getElementById('app').addEventListener('change',e=>{if(e.target.id==='bkimp'&&e.target.files[0])backupImport(e.target.files[0])});
+document.getElementById('app').addEventListener('input',e=>{if(e.target.id==='mksearch'){mkQ=e.target.value;const el=document.getElementById('mklist');if(el)el.innerHTML=mkRows()}});
+document.getElementById('app').addEventListener('submit',async e=>{
+  const f=e.target;
+  if(f.id==='paf'){e.preventDefault();e.stopImmediatePropagation();const pr=num(f.elements.price.value);if(!(pr>0)){f.elements.price.focus();return}
+    S.palerts=S.palerts||[];S.palerts.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),coin:f.elements.coin.value,dir:paDir,price:pr,on:true,at:Date.now()});save();
+    if(!allPAt)getAllP();toast('🔔 Alerte créée : '+esc(nameOf(f.elements.coin.value))+(paDir==='down'?' sous ':' au-dessus de ')+eurP(pr));render();return}
+  if(f.id==='lkset'){e.preventDefault();e.stopImmediatePropagation();const a=f.elements.a.value.trim(),b=f.elements.b.value.trim();
+    if(!/^\d{4,6}$/.test(a)){msg='Le code doit avoir 4 à 6 chiffres.';render();return}
+    if(a!==b){msg='Les deux codes ne sont pas identiques.';render();return}
+    const salt=b64(crypto.getRandomValues(new Uint8Array(12)));S.lock={len:a.length,salt,hash:await pinHash(a,salt),cred:null};
+    try{sessionStorage.setItem('unlocked','1')}catch(err){}
+    if(faceOK){try{S.lock.cred=await faceRegister()}catch(err){}}
+    save();msg='Verrouillage activé'+(S.lock.cred?' avec Face ID.':'.');render();return}
+},true);
+
 // ---------- tirer vers le bas pour recharger ----------
 const ptr=document.createElement('div');ptr.id='ptr';ptr.setAttribute('aria-hidden','true');
 ptr.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>';
@@ -840,7 +1038,8 @@ render();
 getPrices().then(render);
 setInterval(()=>{if(document.visibilityState!=='visible'||document.activeElement.matches('input,select,textarea'))return;
   if(view==='home')getPrices().then(()=>{if(view==='home')render()});
-  if(view==='marche')getMarket().then(()=>{if(view==='marche')render()});
+  if(view==='marche')getMarket().then(()=>{if(view==='marche'){if(coinSel)render();else{const el=document.getElementById('mklist');if(el)el.innerHTML=mkRows();else render()}}});
+  if(paActive()&&view!=='fictif')getAllP().then(checkPA);
   if(view==='fictif'){const y=scrollY;Promise.all([getAllP(),getMarket()]).then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select,textarea')){render();scrollTo(0,y)}})}},20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){getPrices().then(()=>{if(view==='home')render()});if(view==='marche')getMarket().then(()=>{if(view==='marche')render()})}});
 }
