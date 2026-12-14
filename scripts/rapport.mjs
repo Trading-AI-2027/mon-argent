@@ -189,7 +189,8 @@ if (S && S.bot && S.bot.on && S.bot.start) {
     }
     const cfg = BotEngine.profileCfg({ ...b, cap }, false);
     const live = Object.fromEntries(Object.keys(data).filter((k) => price[k]).map((k) => [k, price[k].p]));
-    const R = BotEngine.run(data, { start: Math.floor(b.start / 864e5) * 864e5, now: Date.now(), cfg, live, pauses: b.pauses || [] });
+    let news = []; try { news = JSON.parse(fs.readFileSync('actus/actus.json', 'utf8')).items || []; } catch (e) {}
+    const R = BotEngine.run(data, { start: Math.floor(b.start / 864e5) * 864e5, now: Date.now(), cfg, live, pauses: b.pauses || [], news });
     bot = { val: R.val, cap, open: R.open.length };
     const first = !st.botInit || st.botInit !== String(b.start);
     st.botInit = String(b.start);
@@ -208,7 +209,7 @@ if (S && S.bot && S.bot.on && S.bot.start) {
     {
       const T = R.trades, S2 = BotEngine.stats(R) || { mdd: 0 }; let st = 0; for (const t of T) st = t.res < 0 ? st + 1 : 0;
       const avgR = T.length ? T.reduce((a, t) => a + t.r, 0) / T.length : 0, why = [];
-      const ddMax = b.profile === 'dynamique' ? -49.7 : -25.6;
+      const ddMax = b.profile === 'audacieux' ? -54.2 : b.profile === 'dynamique' ? -49.7 : -25.6;
       if (S2.mdd < ddMax) why.push(`pire baisse ${pct(S2.mdd)} (le test : ${pct(ddMax)} au pire)`);
       if (st > 12) why.push(`${st} pertes d'affilée (le test : 12 au plus, 95 fois sur 100)`);
       if (T.length >= 20 && avgR < 0) why.push(`gain moyen négatif après ${T.length} ventes`);

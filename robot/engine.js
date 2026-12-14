@@ -41,6 +41,7 @@
     monthLossPct: 7.5,   // pause jusqu'au mois suivant si le mois perd plus (15 € sur 200 €)
     dayLossPct: 3,       // perte max sur une journée : pas de nouvel achat le lendemain
     btc200: true,        // filtre : pas d'achat si le Bitcoin est sous sa moyenne 200 jours (bougies 1 j)
+    newsBoost: 0,        // bonus de classement par titre d'actu récent (max 3 titres)
     volMax: 0,           // filtre : pas d'achat si l'agitation du Bitcoin (ATR %) dépasse ce seuil (0 = sans)
     maxLossEur: 0        // si > 0 : arrêt définitif après cette perte réalisée (mode « mois fictif »)
   };
@@ -144,7 +145,7 @@
       const free = cfg.maxPos - Object.keys(pos).length; if (free <= 0) continue;
       // 4. météo du marché
       const bi = bIdx && bIdx.get(t); if (bi == null) continue;
-      const bm = sma(btc, bi, cfg.regimeLen); if (!bm || btc[bi].c <= bm) continue;
+      if (cfg.regimeLen > 0) { const bm = sma(btc, bi, cfg.regimeLen); if (!bm || btc[bi].c <= bm) continue; }
       if (cfg.btc200) { const b2 = sma(btc, bi, Math.round(200 * 24 / cfg.bar)); if (!b2 || btc[bi].c <= b2) continue; }
       if (cfg.volMax > 0) { const ba = atr(btc, bi, cfg.atrLen); if (ba && ba / btc[bi].c * 100 > cfg.volMax) continue; }
       // 5. chercher les cassures en tendance
@@ -159,9 +160,11 @@
         const mom = (c / A[i - cfg.momLen].c - 1) * 100; if (mom <= 0) continue;
         const a = atr(A, i, cfg.atrLen); if (!a) continue;
         const stopPct = Math.min(cfg.stopMax, Math.max(cfg.stopMin, cfg.stopAtr * a / c * 100));
-        cand.push({ coin: k, mom, atr: a, stopPct, why: 'cassure du plus haut ' + Math.round(cfg.breakLen * cfg.bar / 24) + ' jours, tendance haussière, +' + mom.toFixed(1).replace('.', ',') + ' % sur ' + Math.round(cfg.momLen * cfg.bar / 24) + ' jours' });
+        // actus : nombre de titres citant la crypto dans les 48 h avant la décision (seulement en direct, pas d'historique d'actus pour les backtests)
+        let buzz = 0; if (cfg.newsBoost > 0 && opts.news) for (const n of opts.news) if (n.t <= t + BAR && n.t > t + BAR - 48 * H && n.coins && n.coins.includes(k)) buzz++;
+        cand.push({ coin: k, mom, buzz, score: mom + cfg.newsBoost * Math.min(buzz, 3), atr: a, stopPct, why: (buzz ? 'citée ' + buzz + ' fois dans les actus, ' : '') + 'cassure du plus haut ' + Math.round(cfg.breakLen * cfg.bar / 24) + ' jours, tendance haussière, +' + mom.toFixed(1).replace('.', ',') + ' % sur ' + Math.round(cfg.momLen * cfg.bar / 24) + ' jours' });
       }
-      cand.sort((x, y) => y.mom - x.mom);
+      cand.sort((x, y) => (y.score ?? y.mom) - (x.score ?? x.mom));
       pending = cand.slice(0, free);
     }
     // valeur actuelle (prix en direct si fourni)
@@ -237,7 +240,9 @@
   const BASE_DAY = { bar: 24, regimeLen: 50, trendLen: 50, fastLen: 20, breakLen: 20, momLen: 20, atrLen: 14, timeBars: 0, coolBars: 3, btc200: true };
   const PROFILES = {
     prudent: { riskPct: 1, maxPos: 3, maxWeightPct: 34, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 7.5 },
-    dynamique: { riskPct: 2, maxPos: 5, maxWeightPct: 25, breakLen: 10, monthLossPct: 15, dayLossPct: 6, stopLossTotalPct: 15 }
+    dynamique: { riskPct: 2, maxPos: 5, maxWeightPct: 25, breakLen: 10, monthLossPct: 15, dayLossPct: 6, stopLossTotalPct: 15 },
+    // audacieux : météo courte (Bitcoin au-dessus de sa moyenne 20 jours), pas de filtre 200 jours, priorité aux cryptos dont on parle dans les actus
+    audacieux: { riskPct: 2, maxPos: 5, maxWeightPct: 25, breakLen: 10, regimeLen: 20, btc200: false, newsBoost: 10, monthLossPct: 20, dayLossPct: 8, stopLossTotalPct: 20 }
   };
   // s = réglages de l'utilisateur {profile, cap, riskPct?, maxPos?, stopMode, targetR}; backtest = true → pas d'arrêt définitif
   function profileCfg(s, backtest) {
