@@ -89,7 +89,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='23';
+window.__APPV='24';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -451,8 +451,8 @@ function more(){
    <div class="muted">Notification quand ton stop ou ton objectif est touché, quand ton portefeuille bouge de 5 %, quand une de tes alertes de prix se déclenche, et ton bilan perso dans le rapport de 20 h.</div>
    <div class="muted">${S.alertsOn?(S.alertsSig===alertSig()?'<b class="up">Alertes à jour.</b>':'<b class="down">Pas à jour : refais les 2 étapes.</b>'):'Pas encore activées.'} À refaire après chaque achat, vente ou nouvelle alerte de prix.</div>
    <button id="alertcopy">1. Copier mes données pour les alertes</button>
-   <a href="https://github.com/Trading-AI-2027/mon-argent/settings/secrets/actions/PORTEFEUILLE" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);text-decoration:none;font-weight:600">2. Ouvrir GitHub et coller dans « PORTEFEUILLE »</a>
-   <div class="muted">Sur GitHub : efface l'ancien texte, colle, puis « Update secret ». Tes données restent privées : seul le service des alertes peut les lire.</div>
+   <a href="https://github.com/Trading-AI-2027/mon-argent/settings/secrets/actions" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);text-decoration:none;font-weight:600">2. Ouvrir GitHub et coller dans « PORTEFEUILLE »</a>
+   <div class="muted">Sur GitHub : touche le crayon à côté de « PORTEFEUILLE », efface l'ancien texte, colle, puis « Update secret ». Tes données restent privées : seul le service des alertes peut les lire.</div>
   </section>
   <section class="card form"><h2 style="margin:0">Essayer</h2><button id="demo">Charger un exemple (achats fictifs)</button><button id="wipe">Tout effacer</button></section>
   <p class="muted" style="margin:4px">Prix : API publique de Bitvavo, sans compte ni clé. Aucun conseil d'achat, aucune promesse de gain.</p>`;
