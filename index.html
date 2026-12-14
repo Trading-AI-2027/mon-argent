@@ -33,6 +33,7 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:14px;font-weight:600}
 .pill.up{background:rgba(34,197,94,.16);color:var(--up)}.pill.down{background:rgba(239,68,68,.16);color:var(--down)}
 .up{color:var(--up)}.down{color:var(--down)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{flex:1 1 auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--soft);font-size:14px;font-weight:600;white-space:nowrap}.chips button.sel{background:var(--ink);color:#000;border-color:var(--ink)}
 .tabs{display:flex;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px}.tabs button{flex:1;border:0;background:transparent;min-height:38px;color:var(--soft)}.tabs button.sel{background:var(--ink);color:#000}.mtabs button{white-space:nowrap;font-size:14px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card2);margin-top:8px}
 .row .s{font-size:12px;color:var(--soft)}
@@ -109,7 +110,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='55';
+window.__APPV='56';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -561,12 +562,12 @@ function actusCard(c){
 function marche(){
   if(coinSel)return fiche();
   const t=marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
-  return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Marché crypto</h1><span class="muted"><span class="dot" style="${marketErr?'background:#ef4444;box-shadow:none':''}"></span>${t?'Bitvavo '+t:'Chargement…'}</span></div>
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0;white-space:nowrap">Marché crypto</h1><span class="muted" style="white-space:nowrap;font-size:13px"><span class="dot" style="${marketErr?'background:#ef4444;box-shadow:none':''}"></span>${t?'Bitvavo '+t:'Chargement…'}</span></div>
   ${mkSort==='top'?'':`<div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="mksearch" type="search" placeholder="Rechercher (ex. sol, bitcoin)" value="${esc(mkQ)}" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Rechercher une crypto"></div>`}
-  ${mkSort==='top'?'':`<p class="muted" style="margin:6px 4px 0">${mkSort==='top'?'Les cryptos à regarder selon les règles du robot.':mkSort==='prix'?'Les cryptos les plus chères à l’unité. Attention : un prix élevé ne veut pas dire « meilleure » ou « plus grosse ». Ça dépend surtout du nombre de jetons qui existent.':mkSort==='int'?'Classées de la plus intéressante à la moins intéressante (memecoins exclus).':mkSort==='fav'?'Tes cryptos favorites.':'Les 50 cryptos les plus échangées en euros sur Bitvavo ces dernières 24 h.'} Prix réels, mis à jour toutes les 20 secondes.</p>`}
+  ${mkSort==='top'?'':`<p class="muted" style="margin:6px 4px 0">${mkSort==='top'?'Les cryptos à regarder selon les règles du robot.':mkSort==='prix'?'De la plus chère à la moins chère (prix d’une unité). Cher ne veut pas dire meilleure.':mkSort==='int'?'Classées de la plus intéressante à la moins intéressante (memecoins exclus).':mkSort==='fav'?'Tes cryptos favorites.':'Les 50 cryptos les plus échangées en euros sur Bitvavo ces dernières 24 h.'} Prix réels, mis à jour toutes les 20 secondes.</p>`}
   ${marketErr?`<div class="stop">${esc(marketErr)}</div>`:''}
   <section class="card">
-   <div class="tabs mtabs">${[['top','🏆 Top'],['prix','💰 Prix'],['vol','Volume'],['int','Analyse'],['fav','★']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
+   <div class="chips">${[['top','🏆 Top 5'],['prix','💰 Plus chères'],['vol','📊 Plus échangées'],['int','🔍 Analyse'],['fav','★ Favoris']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
    ${mkSort==='top'?'':'<div id="mklist">'+mkRows()+'</div>'}
   </section>
   ${mkSort==='top'?radarView():''}
