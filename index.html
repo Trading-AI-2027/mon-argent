@@ -59,6 +59,7 @@ main.vin{animation:vin .28s ease}@keyframes vin{from{opacity:0;transform:transla
  main{padding-top:14px!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
  main>:first-child{margin-right:52px!important}
 }
+.linkbtn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);text-decoration:none;font-weight:600}
 .vd{font-weight:700}.vd.up{color:var(--up)}.vd.down{color:var(--down)}.vd.mid{color:var(--ink)}
 .row.coin{width:100%;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:0}.row.coin:active{border-color:#3f3f46}
 .why{list-style:none;padding:0;margin:10px 0 0}.why li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);line-height:1.45}.why li:first-child{border-top:0}.why i{font-style:normal;flex:none;width:18px;text-align:center}
@@ -88,7 +89,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='19';
+window.__APPV='20';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -128,7 +129,7 @@ const RANGES={'1j':['15m',96],'7j':['1h',168],'30j':['4h',180],'Tout':['1d',null
 const blank=()=>({v:1,settings:{capital:0,mode:'fictif',start:dayKey(Date.now()),email:''},tx:[]});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tx)return s}catch(e){}return blank()}
 let S=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let save=function(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let marketAll=[], mkQ='', fType='ligne', lastP={}, viewAnim=false, market=null, marketAt=0, marketErr='', marketLoading=false, names={}, coinSel=null, mkSort='vol', hist={}, histAt=0, histLoading=false, ficheHtml={};
 let prices={}, priceAt=0, priceErr='', view='home', range='1j', candleCache={}, msg='';
 
@@ -400,13 +401,14 @@ function more(){
    <button class="main" type="submit">Enregistrer les réglages</button>
   </form>
   ${msg?`<div class="warn ok" style="margin-top:10px">${esc(msg)}</div>`:''}
-  <section class="card form"><h2 style="margin:0">💾 Sauvegarde</h2>
+  <section class="card form"><h2 style="margin:0">💾 Sauvegarde dans un fichier</h2>
    <div class="muted">Tes données sont seulement dans ce téléphone. Si tu supprimes l’appli, elles disparaissent. Garde un fichier de sauvegarde (dans Fichiers, iCloud Drive ou par e-mail).</div>
    <div class="muted">Dernière sauvegarde : <b>${S.lastBackup?esc(shortDT(S.lastBackup)):'jamais'}</b></div>
    <button id="bkexp" class="main">Sauvegarder dans un fichier</button>
    <label class="filebtn">Restaurer depuis un fichier<input type="file" id="bkimp" accept=".json,application/json"></label>
    <div class="muted" style="font-size:12px">Le fichier contient tes réglages, achats, ventes, argent fictif, favoris et alertes. Jamais de mot de passe, de clé ni ton code.</div>
   </section>
+  ${ghSection()}
   <section class="card form"><h2 style="margin:0">🔒 Verrouillage</h2>
    ${S.lock?`<div class="muted"><b class="up">Activé</b> : code à ${S.lock.len} chiffres${S.lock.cred?' + Face ID':''}. L’appli se verrouille à l’ouverture et après 1 minute en arrière-plan.</div>
     ${!S.lock.cred&&faceOK?'<button id="lkface">Ajouter Face ID</button>':''}
@@ -1005,6 +1007,88 @@ document.getElementById('app').addEventListener('submit',async e=>{
     try{sessionStorage.setItem('unlocked','1')}catch(err){}
     if(faceOK){try{S.lock.cred=await faceRegister()}catch(err){}}
     save();msg='Verrouillage activé'+(S.lock.cred?' avec Face ID.':'.');render();return}
+},true);
+
+// ---------- sauvegarde automatique dans un dépôt GitHub PRIVÉ ----------
+// La clé reste seulement dans ce téléphone (jamais dans les sauvegardes ni les copies).
+const GHK='monargent_gh',GHREPO_DEF='Trading-AI-2027/mon-argent-sauvegarde',GHFILE='sauvegarde.json';
+let GH=(()=>{try{return JSON.parse(localStorage.getItem(GHK))||{}}catch(e){return {}}})();
+const ghSave=()=>{try{localStorage.setItem(GHK,JSON.stringify(GH))}catch(e){}};
+const ghOn=()=>!!(GH.token&&GH.repo);
+const u8b64=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)};
+const b64u8=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function ghApi(path,opt={}){
+  const r=await fetch('https://api.github.com/repos/'+GH.repo+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+GH.token,...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(r.status===404&&opt.allow404)return null;
+  if(!r.ok){const e=new Error(r.status===401?'clé refusée ou expirée':r.status===403?'la clé n’a pas le droit d’écrire':r.status===404?'dépôt introuvable avec cette clé':'GitHub '+r.status);e.status=r.status;throw e}
+  return r.status===204?null:r.json();
+}
+let ghTimer=0,ghBusy=false;
+function ghSchedule(ms){if(!ghOn())return;clearTimeout(ghTimer);ghTimer=setTimeout(ghSync,ms??4000)}
+async function ghSync(force){
+  if(!ghOn()||ghBusy)return;ghBusy=true;
+  try{
+    const body=JSON.stringify({app:'mon-argent',v:1,at:new Date().toISOString(),data:pub()},null,1);
+    const sig=body.replace(/"at":"[^"]*",/,'');
+    if(!force&&sig===GH.lastSig){ghBusy=false;return}
+    const cur=await ghApi('/contents/'+GHFILE,{allow404:true});
+    await ghApi('/contents/'+GHFILE,{method:'PUT',body:JSON.stringify({message:'Sauvegarde auto '+new Date().toLocaleString('fr-BE',{timeZone:TZ}),content:u8b64(body),...(cur&&cur.sha?{sha:cur.sha}:{})})});
+    GH.lastSig=sig;GH.lastOk=Date.now();GH.err='';ghSave();
+  }catch(e){GH.err=e.message;ghSave()}
+  ghBusy=false;
+  const st=document.getElementById('ghstat');if(st)st.innerHTML=ghStatus();
+}
+const ghStatus=()=>GH.err?`<b class="down">Erreur : ${esc(GH.err)}</b>`:GH.lastOk?`<b class="up">Sauvegardé</b> le ${esc(shortDT(GH.lastOk))}`:'En attente de la première sauvegarde…';
+async function ghConnect(token,repo){
+  const old={...GH};GH={token:token.trim(),repo:(repo||GHREPO_DEF).trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'')};
+  try{const r=await fetch('https://api.github.com/repos/'+GH.repo,{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+GH.token}});
+    if(!r.ok)throw new Error(r.status===401?'clé refusée':'dépôt introuvable avec cette clé');
+    const j=await r.json();if(!j.private)throw new Error('ce dépôt est PUBLIC : tes montants seraient visibles par tout le monde');
+    ghSave();await ghSync(true);if(GH.err)throw new Error(GH.err);return true}
+  catch(e){GH=old;ghSave();throw e}
+}
+async function ghRestore(){
+  const cur=await ghApi('/contents/'+GHFILE,{allow404:true});if(!cur)throw new Error('aucune sauvegarde sur GitHub pour le moment');
+  const j=JSON.parse(b64u8(cur.content)),d=j.data||j;if(!d||!Array.isArray(d.tx)||!d.settings)throw new Error('sauvegarde illisible');
+  if(S.lock)d.lock=S.lock;S=d;localStorage.setItem(KEY,JSON.stringify(S));GH.lastSig='';ghSave();repCache=null;pRepCache=null;
+  return j.at;
+}
+const _save0=save;save=function(){_save0();ghSchedule()};
+setInterval(()=>ghSchedule(0),30*60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')ghSchedule(0)});
+if(ghOn())ghSchedule(8000);
+function ghSection(){
+  const tokUrl='https://github.com/settings/personal-access-tokens/new?name=Mon%20argent%20sauvegarde&description=Sauvegarde%20auto%20de%20l%27appli&target_name=Trading-AI-2027&expires_in=366&contents=write';
+  return `<section class="card form"><h2 style="margin:0">☁️ Sauvegarde automatique GitHub</h2>
+  ${ghOn()?`<div class="muted">Dépôt privé : <b>${esc(GH.repo)}</b>. L’appli sauvegarde quelques secondes après chaque changement, toutes les 30 min et quand tu la quittes.</div>
+   <div class="muted" id="ghstat">${ghStatus()}</div>
+   <button id="ghnow" class="main">Sauvegarder maintenant</button>
+   <button id="ghrest">${ghRestSure?'Sûr ? Ça remplace les données de ce téléphone':'Restaurer depuis GitHub'}</button>
+   <button id="ghoff">Déconnecter (oublier la clé)</button>`
+  :`<div class="muted">Ton dépôt privé <b>mon-argent-sauvegarde</b> est prêt. Il manque une clé que <b>toi seul</b> crées et colles ici. Elle reste dans ton téléphone : je ne la vois jamais.</div>
+   <ol class="muted" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
+    <li>Ouvre le lien ci-dessous (connecté à GitHub).</li>
+    <li><b>Repository access</b> → « Only select repositories » → choisis <b>mon-argent-sauvegarde</b>.</li>
+    <li><b>Permissions</b> → <b>Contents</b> → « Read and write ».</li>
+    <li>En bas : <b>Generate token</b>, puis copie la clé (elle commence par github_pat_).</li>
+    <li>Reviens ici, colle-la et appuie sur « Activer ».</li></ol>
+   <a href="${tokUrl}" target="_blank" rel="noopener" class="linkbtn">1. Créer la clé sur GitHub</a>
+   <form id="ghf" style="display:flex;flex-direction:column;gap:10px"><label>2. Colle la clé ici<input name="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label><button class="main">Activer la sauvegarde automatique</button></form>`}
+  <div class="muted" style="font-size:12px">La clé ne donne accès qu’à ce dépôt privé. Si tu perds ton téléphone, supprime-la sur GitHub (Settings → Developer settings → Personal access tokens).</div></section>`;
+}
+let ghRestSure=false;
+document.getElementById('app').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='ghnow'){b.textContent='Sauvegarde…';await ghSync(true);msg=GH.err?'Erreur : '+GH.err:'Sauvegardé sur GitHub.';render();return}
+  if(b.id==='ghoff'){GH={};ghSave();msg='Sauvegarde GitHub déconnectée sur ce téléphone.';render();return}
+  if(b.id==='ghrest'){if(!ghRestSure){ghRestSure=true;render();return}ghRestSure=false;try{const at=await ghRestore();msg='Données restaurées depuis GitHub ('+(at?shortDT(Date.parse(at)):'')+').'}catch(err){msg='Restauration impossible : '+err.message}render();return}
+});
+document.getElementById('app').addEventListener('submit',async e=>{
+  if(e.target.id!=='ghf')return;e.preventDefault();e.stopImmediatePropagation();
+  const t=e.target.elements.tok.value;if(!t.trim())return;
+  const btn=e.target.querySelector('button');btn.textContent='Vérification…';btn.disabled=true;
+  try{await ghConnect(t);msg='Sauvegarde automatique activée ✓';}catch(err){msg='Impossible d’activer : '+err.message}
+  render();
 },true);
 
 // ---------- tirer vers le bas pour recharger ----------
