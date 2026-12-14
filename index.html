@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='49';
+window.__APPV='50';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -648,7 +648,7 @@ function radarView(){const w=RAD&&RAD.w,P={prudent:'Prudent',dynamique:'Dynamiqu
    ${RAD?(()=>{const ok=RAD.w&&RAD.w.ok,sig=RAD.rows.filter(x=>x.sig).length;return `<div class="tile" style="margin-top:10px"><b>Verdict du jour :</b> ${!ok?'<b class="down">attendre.</b> Le Bitcoin est sous sa moyenne : la règle du robot, c’est de ne rien acheter tant que ça dure. C’est ce qui l’a protégé en 2022.':sig?`<b class="up">${sig} crypto${sig>1?'s':''} avec un signal.</b> Le robot achèterait ${sig>1?'celles-ci':'celle-ci'}, avec un stop.`:'<b class="mid">rien de prêt.</b> Météo verte, mais aucune crypto n’a encore cassé son plus haut.'}</div>`})():''}
    <div class="two" style="margin-top:12px"><label>Je mets (€)<input id="radamt" inputmode="decimal" value="${esc(radAmt)}"></label><label>Je veux gagner (€)<input id="radgoal" inputmode="decimal" value="${esc(radGoal)}"></label></div>
    <div id="radlist">${radarRows()}</div>
-   <div class="muted" style="font-size:12px;margin-top:10px">Classement : d’abord les cryptos avec un signal du robot, puis celles en tendance les plus proches d’un signal, puis les autres. Les montants comptent environ 0,5 % de frais (achat et vente). Historique : vrais prix journaliers Bitvavo. Ce n’est pas un conseil personnalisé ni une promesse : c’est toi qui décides et qui achètes.</div></section>`}
+   <div class="muted" style="font-size:12px;margin-top:10px">Classement : d’abord les cryptos avec un signal du robot, puis celles en tendance les plus proches d’un signal, puis les autres. Les montants comptent environ 0,5 % de frais (achat et vente). Historique : vrais prix journaliers Bitvavo.${RAD?' Calculé à '+new Date(RAD.at).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'})+', recalculé tout seul toutes les heures.':''} Ce n’est pas un conseil personnalisé ni une promesse : c’est toi qui décides et qui achètes.</div></section>`}
 document.getElementById('app').addEventListener('click',e=>{if(e.target.closest('#radretry')){radErr='';render()}});
 document.getElementById('app').addEventListener('input',e=>{if(e.target.id==='radamt'||e.target.id==='radgoal'){if(e.target.id==='radamt')radAmt=e.target.value;else radGoal=e.target.value;const el=document.getElementById('radlist');if(el)el.innerHTML=radarRows()}});
 // bougies : ouverture, plus haut, plus bas, clôture (vrais prix journaliers Bitvavo)
@@ -906,7 +906,7 @@ function render(){
   if(viewAnim){app.classList.remove('vin');void app.offsetWidth;app.classList.add('vin');viewAnim=false}
   msg='';
   if(view==='home')drawChart();
-  if(view==='marche'&&!coinSel&&mkSort==='top'&&!RAD&&!radBusy&&!radErr&&window.BotEngine)radarLoad().then(()=>{if(view==='marche'&&mkSort==='top'&&!coinSel)render()});
+  if(view==='marche'&&!coinSel&&mkSort==='top'&&(!RAD||Date.now()-RAD.at>3600000)&&!radBusy&&!radErr&&window.BotEngine)radarLoad().then(()=>{if(view==='marche'&&mkSort==='top'&&!coinSel)render()});
   if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()});else if(mkSort==='int'&&market&&!histLoading&&Date.now()-histAt>=1800000)getHist().then(()=>{if(view==='marche'&&mkSort==='int'&&!coinSel)render()})}
   if(view==='reports'){if(repMode==='fictif')drawPReports();else drawReports();drawAuto()}
   if(view==='fictif'){const c=botCfg();if(c.on&&!botBusy&&(!botData||botData.key!==botKey(c)||Date.now()-botAt>300000))botLoad().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()})}
