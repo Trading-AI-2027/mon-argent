@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='35';
+window.__APPV='36';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -701,12 +701,13 @@ async function pSeries(iv,lim){
   return out;
 }
 function fictif(){
-  return `${fTabs()}`+(fTab==='robot'?robotView():fictifMe()+botMini());
+  return `${fTabs()}`+(fTab==='robot'?robotView():(S.paper?fictifMe():fictifMe()+botMini()));
 }
 function fictifMe(){
   if(!S.paper)return `<h1>Argent fictif</h1>
   <section class="card"><h2>Entraîne-toi sans risque</h2><p class="muted">Tu reçois un capital fictif. Tu achètes et vends la crypto que tu veux, au <b>vrai prix Bitvavo</b> du moment (frais 0,25 % comme en vrai). Tu vois ensuite si tu aurais gagné ou perdu. Aucun vrai argent n’est utilisé.</p>
   <form id="pstart" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"><label>Avec combien veux-tu commencer ? (€)<input name="cap" inputmode="decimal" value="200"></label><button class="main">Commencer avec cet argent fictif</button></form></section>`;
+  const BR=botCfg().on?botRun():null;
   const s=pSum(pPrice),g=s.gain>=0?'up':'down';
   const mk=(market||[]).filter(o=>!STABLE.has(o.c));
   const held=Object.keys(s.q);
@@ -722,7 +723,10 @@ function fictifMe(){
    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${allPAt||!held.length?eur(s.val):'…'}</span><span class="pill ${g}">${s.gain>=0?'↗':'↘'} ${pct(s.gp)}</span></div>
    <div class="two" style="margin-top:14px"><div class="tile"><small>Argent de départ</small><div class="big">${eur(S.paper.capital)}</div></div><div class="tile"><small>Gain ou perte</small><div class="big ${g}">${sgn(s.gain)}</div></div></div>
    <div class="two" style="margin-top:8px"><div class="tile"><small>Euros disponibles</small><div class="big">${eur(s.cash)}</div></div><div class="tile"><small>En crypto</small><div class="big">${eur(s.cv)}</div></div></div>
-   ${s.miss?'<div class="muted" style="margin-top:8px">Un prix manque : la valeur est incomplète.</div>':''}</section>
+   ${s.miss?'<div class="muted" style="margin-top:8px">Un prix manque : la valeur est incomplète.</div>':''}
+   ${BR?`<div class="tile" style="margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><small>🤖 Robot (son argent à lui : ${eur(BR.cfg.cap)})</small><button data-ftab="robot" style="min-height:32px;font-size:13px">Voir →</button></div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px"><span class="big">${eur(BR.val)}</span>${arrowPill(BR.val-BR.cfg.cap,(BR.val-BR.cfg.cap)/BR.cfg.cap*100)}</div>
+    <div class="muted" style="font-size:13px;margin-top:6px">Toi + robot : <b>${eur(s.val+BR.val)}</b> · Toi ${pct(s.gp)} · Robot ${pct((BR.val-BR.cfg.cap)/BR.cfg.cap*100)}</div></div>`:(botCfg().on?'<div class="muted" style="margin-top:8px">🤖 Robot : calcul en cours…</div>':'')}</section>
   <section class="card"><div class="tabs">${Object.keys(RANGES).map(r=>`<button class="${r===pRange?'sel':''}" data-pr="${r}">${r==='1j'?'1 j':r==='7j'?'7 j':r==='30j'?'30 j':'Tout'}</button>`).join('')}</div>
    <div id="pchart" style="margin-top:16px"><p class="muted">${S.paper.tx.length?'Courbe en chargement…':'Fais ton premier achat fictif pour voir ta courbe.'}</p></div>
    <div class="muted" style="margin-top:10px"><span class="up">━</span> monte · <span class="down">━</span> descend · ┄ argent de départ</div></section>
@@ -735,9 +739,9 @@ function fictifMe(){
     <div id="pprev" class="tile" style="font-size:14px"></div>
     <button class="main" id="pgo">${pSide==='achat'?'Acheter':'Vendre'}</button></form>`}
   </section>
-  <section class="card"><h2>Mes cryptos fictives</h2>${held.length?held.map(c=>{const pr=pPrice(c),v=pr?s.q[c]*pr:null,gg=v!=null?v-s.cost[c]:null,gp=gg!=null&&s.cost[c]>0?gg/s.cost[c]*100:null;
-    return `<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(gg)}">${gg>0?'▲':gg<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(nameOf(c))}</b> <span class="s">${esc(c)}</span><div class="s">${qtyF(s.q[c])} ${esc(c)} · payé ${eur(s.cost[c])}</div></div></div><div class="r"><b>${v!=null?eur(v):'—'}</b><div class="chg ${cls(gg)}">${gg==null?'—':sgn(gg)+' ('+pct(gp)+')'}</div></div></div>`}).join(''):'<p class="muted">Rien pour le moment. Choisis une crypto et un montant au-dessus.</p>'}</section>
-  <section class="card"><h2>Historique</h2>${S.paper.tx.length?[...S.paper.tx].reverse().slice(0,30).map(x=>`<div class="row"><div><b class="${x.type==='achat'?'up':'down'}">${x.type==='achat'?'Achat':'Vente'}</b> ${esc(nameOf(x.coin))}<div class="s">${esc(shortDT(x.ts))} · ${qtyF(x.qty)} ${esc(x.coin)} à ${eurP(x.price)}</div></div><div class="r"><b>${eur(x.eur)}</b></div></div>`).join(''):'<p class="muted">Aucune opération.</p>'}
+  <section class="card"><h2>Mes cryptos fictives</h2>${BR&&BR.open.length?BR.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(o.gain)}">${o.gain>0?'▲':o.gain<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(nameOf(o.coin))}</b> <span class="chg">🤖 Robot</span><div class="s">acheté ${eurP(o.px)} · payé ${eur(o.cost)} · stop ${eurP(o.stop)} · objectif ${eurP(o.tgt)}</div></div></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.val)}</b><br>${arrowPill(o.gain,o.gain/o.cost*100)}</div></div>`).join(''):''}${held.length?held.map(c=>{const pr=pPrice(c),v=pr?s.q[c]*pr:null,gg=v!=null?v-s.cost[c]:null,gp=gg!=null&&s.cost[c]>0?gg/s.cost[c]*100:null;
+    return `<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(gg)}">${gg>0?'▲':gg<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(nameOf(c))}</b> <span class="s">${esc(c)}</span><div class="s">${qtyF(s.q[c])} ${esc(c)} · payé ${eur(s.cost[c])}</div></div></div><div class="r"><b>${v!=null?eur(v):'—'}</b><div class="chg ${cls(gg)}">${gg==null?'—':sgn(gg)+' ('+pct(gp)+')'}</div></div></div>`}).join(''):(BR&&BR.open.length?'':'<p class="muted">Rien pour le moment. Choisis une crypto et un montant au-dessus.</p>')}</section>
+  <section class="card"><h2>Historique</h2>${BR&&BR.ops.length?BR.ops.slice(0,10).map(o=>`<div class="row"><div><b class="${o.type==='achat'?'up':'down'}">${o.type==='achat'?'Achat':'Vente'}</b> ${esc(nameOf(o.coin))} <span class="chg">🤖 Robot</span><div class="s">${esc(shortDT(o.t))} · à ${eurP(o.price)} · ${esc(o.why)}</div></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.eur)}</b>${o.res!=null?'<br>'+arrowPill(o.res,o.res/(o.eur-o.res)*100):''}</div></div>`).join(''):''}${S.paper.tx.length?[...S.paper.tx].reverse().slice(0,30).map(x=>`<div class="row"><div><b class="${x.type==='achat'?'up':'down'}">${x.type==='achat'?'Achat':'Vente'}</b> ${esc(nameOf(x.coin))}<div class="s">${esc(shortDT(x.ts))} · ${qtyF(x.qty)} ${esc(x.coin)} à ${eurP(x.price)}</div></div><div class="r"><b>${eur(x.eur)}</b></div></div>`).join(''):(BR&&BR.ops.length?'':'<p class="muted">Aucune opération.</p>')}
    <button id="preset" style="width:100%;margin-top:12px">Recommencer à zéro</button></section>`;
 }
 function pPreview(){
