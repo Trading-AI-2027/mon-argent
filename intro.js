@@ -16,7 +16,7 @@
   // ---------- calque ----------
   var css = document.createElement('style');
   css.textContent =
-    '#intro{position:fixed;inset:0;z-index:1000;background:#000;overflow:hidden;transition:opacity .7s ease}' +
+    '#intro{position:fixed;inset:0;z-index:4000;background:#000;overflow:hidden;transition:opacity .7s ease}' +
     '#intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}' +
     '#intro .skip{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:rgba(255,255,255,.8);font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
     '#intro .skip:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
@@ -135,6 +135,37 @@
       g.fillStyle = flick ? '#22c55e' : '#f4f4f5'; g.font = '600 ' + Math.round(H * 0.032) + 'px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
       var txt = fmt(prices[r[0]]); var tw = g.measureText(txt).width;
       g.fillText(txt, lx + lw * 0.94 - tw, ry + chh * 0.13);
+    });
+  }
+
+  // version portrait (téléphone) : l'appli dans un écran de téléphone
+  function drawAppPortrait(g, W, H, t) {
+    var F = '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+    g.fillStyle = '#0a0a0b'; g.fillRect(0, 0, W, H);
+    var bh = H * 0.075;
+    g.fillStyle = '#1b1b1f'; var ux = W * 0.08, uw = W * 0.84;
+    g.beginPath(); if (g.roundRect) g.roundRect(ux, bh * 0.35, uw, bh * 0.55, bh * 0.27); else g.rect(ux, bh * 0.35, uw, bh * 0.55); g.fill();
+    g.fillStyle = '#9a9ca5'; g.font = Math.round(bh * 0.28) + 'px ' + F;
+    var typed = URLTXT.slice(0, Math.floor(Math.min(1, t / 0.9) * URLTXT.length));
+    g.fillText('🔒 ' + typed, ux + bh * 0.3, bh * 0.72);
+    drawLogo(g, W * 0.07, bh + H * 0.035, H * 0.075, Math.min(1, Math.max(0, (t - 0.5) / 1.4)));
+    var dots = '.'.repeat(1 + Math.floor(t * 3) % 3);
+    g.fillStyle = '#22c55e'; g.beginPath(); g.arc(W * 0.09, bh + H * 0.16, H * 0.007, 0, 7); g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 6); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = '#9a9ca5'; g.font = Math.round(H * 0.024) + 'px ' + F;
+    g.fillText('Analyse IA en cours' + dots, W * 0.12, bh + H * 0.168);
+    var cy = bh + H * 0.2, chh = H * 0.33;
+    g.fillStyle = '#121214'; g.fillRect(W * 0.05, cy, W * 0.9, chh);
+    drawCandles(g, CANDLES, W * 0.08, cy + chh * 0.08, W * 0.84, chh * 0.84, Math.max(0, (t - 0.9) * 26));
+    var rows = [['BTC', 'Bitcoin'], ['ETH', 'Ethereum'], ['SOL', 'Solana'], ['XRP', 'XRP']], ly = cy + chh + H * 0.03, rh = H * 0.075;
+    rows.forEach(function (r, i) {
+      if (t < 1 + i * 0.25) return;
+      var ry = ly + i * (rh + H * 0.012);
+      g.fillStyle = '#121214'; g.fillRect(W * 0.05, ry, W * 0.9, rh);
+      g.fillStyle = '#f4f4f5'; g.font = '600 ' + Math.round(H * 0.024) + 'px ' + F; g.fillText(r[0], W * 0.09, ry + rh * 0.45);
+      g.fillStyle = '#9a9ca5'; g.font = Math.round(H * 0.018) + 'px ' + F; g.fillText(r[1], W * 0.09, ry + rh * 0.78);
+      var flick = Math.floor(t * 4 + i) % 5 === 0;
+      g.fillStyle = flick ? '#22c55e' : '#f4f4f5'; g.font = '600 ' + Math.round(H * 0.022) + 'px ' + F;
+      var txt = fmt(prices[r[0]]); var tw = g.measureText(txt).width; g.fillText(txt, W * 0.91 - tw, ry + rh * 0.6);
     });
   }
   function drawSide(g, W, H, data, t, hue) {
@@ -294,7 +325,8 @@
     var g = cvs.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), W, H;
     function size() { W = innerWidth; H = innerHeight; cvs.width = W * dpr; cvs.height = H * dpr; }
     size(); addEventListener('resize', size);
-    var off = document.createElement('canvas'); off.width = 960; off.height = 540; var og = off.getContext('2d');
+    var PORT = innerHeight > innerWidth, OW = PORT ? 540 : 960, OH = PORT ? 960 : 540;
+    var off = document.createElement('canvas'); off.width = OW; off.height = OH; var og = off.getContext('2d');
     var streaks = []; for (var i = 0; i < 160; i++) streaks.push({ a: Math.random() * 6.283, r: Math.random(), z: Math.random(), up: Math.random() < 0.55, txt: Math.random() < 0.25 ? ['BTC', 'ETH', 'SOL', 'XRP', '1h', '4h'][i % 6] : null });
     veil.style.opacity = '0';
     startT = performance.now();
@@ -304,21 +336,25 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
       if (t < 4.0) {
-        drawApp(og, 960, 540, t);
-        // travelling : lent puis accélération
-        var portrait = H > W, k0 = portrait ? 0.08 : 0.35;
-        var k = t < 3.0 ? t / 3.0 * k0 : k0 + Math.pow((t - 3.0) / 1.0, 3) * 4;
-        var sw = Math.min(W * (portrait ? 0.9 : 0.92), H * 1.1) * (1 + k * 2.2), sh = sw * 9 / 16;
-        var x = (W - sw) / 2, y = (H - sh) / 2 - H * 0.04 * (1 - Math.min(1, k));
-        // halo vert/bleu et bureau sombre
-        var grd = g.createRadialGradient(W / 2, H / 2, sw * 0.1, W / 2, H / 2, sw * 0.9);
+        if (PORT) drawAppPortrait(og, OW, OH, t); else drawApp(og, 960, 540, t);
+        // travelling : lent puis plongée dans l'écran
+        var k = t < 3.0 ? t / 3.0 * 0.06 : 0.06 + Math.pow((t - 3.0) / 1.0, 3) * 4;
+        var sw, sh;
+        if (PORT) { sh = Math.min(H * 0.74, W * 0.8 * 16 / 9); sw = sh * 9 / 16; sw *= (1 + k * 2.2); sh *= (1 + k * 2.2); }
+        else { sw = Math.min(W * 0.92, H * 1.1) * (1 + (t < 3.0 ? t / 3.0 * 0.35 : 0.35 + Math.pow((t - 3.0) / 1.0, 3) * 4) * 2.2); sh = sw * 9 / 16; }
+        var x = (W - sw) / 2, y = (H - sh) / 2 - H * 0.03 * (1 - Math.min(1, k));
+        var grd = g.createRadialGradient(W / 2, H / 2, Math.min(sw, sh) * 0.1, W / 2, H / 2, Math.max(sw, sh) * 0.9);
         grd.addColorStop(0, 'rgba(34,197,94,.18)'); grd.addColorStop(0.5, 'rgba(59,130,246,.08)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
         g.fillStyle = grd; g.fillRect(0, 0, W, H);
-        g.fillStyle = '#0c0d10'; g.fillRect(0, y + sh + sh * 0.12, W, H);
-        var deskTop = y + sh + sh * 0.12; g.save(); g.translate(x, deskTop); g.scale(1, -1); g.globalAlpha = 0.16; g.drawImage(off, 0, -sh, sw, sh); g.restore(); // reflet
-        g.fillStyle = '#111114'; g.fillRect(x - 6, y - 6, sw + 12, sh + 12);
+        var rad = PORT ? sw * 0.11 : 6, bz = PORT ? sw * 0.035 : 6;
+        if (!PORT) { g.fillStyle = '#0c0d10'; g.fillRect(0, y + sh + sh * 0.12, W, H);
+          var deskTop = y + sh + sh * 0.12; g.save(); g.translate(x, deskTop); g.scale(1, -1); g.globalAlpha = 0.16; g.drawImage(off, 0, -sh, sw, sh); g.restore(); }
         g.globalAlpha = Math.min(1, t / 0.8);
-        g.drawImage(off, x, y, sw, sh); g.globalAlpha = 1;
+        g.fillStyle = '#1a1b1f'; g.beginPath(); if (g.roundRect) g.roundRect(x - bz, y - bz, sw + bz * 2, sh + bz * 2, rad + bz); else g.rect(x - bz, y - bz, sw + bz * 2, sh + bz * 2); g.fill();
+        g.save(); g.beginPath(); if (g.roundRect) g.roundRect(x, y, sw, sh, rad); else g.rect(x, y, sw, sh); g.clip();
+        g.drawImage(off, x, y, sw, sh); g.restore();
+        if (PORT) { g.fillStyle = '#000'; var nw = sw * 0.3, nh = sw * 0.075; g.beginPath(); if (g.roundRect) g.roundRect(x + (sw - nw) / 2, y + sw * 0.03, nw, nh, nh / 2); else g.rect(x + (sw - nw) / 2, y + sw * 0.03, nw, nh); g.fill(); }
+        g.globalAlpha = 1;
       } else {
         // tunnel de marché
         var p = (t - 4.0) / 1.6, sp = 0.6 + p * 2.2, cx = W / 2, cy = H / 2;
