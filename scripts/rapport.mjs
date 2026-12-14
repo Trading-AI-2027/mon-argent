@@ -189,7 +189,7 @@ if (S && S.bot && S.bot.on && S.bot.start) {
     }
     const cfg = { cap, riskPct: +b.riskPct || 1, maxPos: +b.maxPos || 3, stopMax: b.stopMode === 'regles' ? 6 : 15, targetR: +b.targetR || 0, bar: 24, regimeLen: 50, trendLen: 50, fastLen: 20, breakLen: 20, momLen: 20, atrLen: 14, timeBars: 0, coolBars: 3, monthLossPct: 7.5, maxLossEur: Math.round(cap * 0.075 * 100) / 100 };
     const live = Object.fromEntries(Object.keys(data).filter((k) => price[k]).map((k) => [k, price[k].p]));
-    const R = BotEngine.run(data, { start: Math.floor(b.start / 864e5) * 864e5, now: Date.now(), cfg, live });
+    const R = BotEngine.run(data, { start: Math.floor(b.start / 864e5) * 864e5, now: Date.now(), cfg, live, pauses: b.pauses || [] });
     bot = { val: R.val, cap, open: R.open.length };
     const first = !st.botInit || st.botInit !== String(b.start);
     st.botInit = String(b.start);

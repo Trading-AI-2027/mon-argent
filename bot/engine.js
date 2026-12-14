@@ -131,6 +131,8 @@
       }
       curve.push({ t: t + BAR, eq: eqNow });
       if (halted || pauseMonth === mk || t + BAR < start) continue;
+      // pause manuelle : pas de nouvel achat pendant une pause (les positions restent protégées par leur stop)
+      if ((opts.pauses || []).some(p => t + BAR >= p[0] && t + BAR < (p[1] || Infinity))) continue;
       const free = cfg.maxPos - Object.keys(pos).length; if (free <= 0) continue;
       // 4. météo du marché
       const bi = bIdx && bIdx.get(t); if (bi == null) continue;
