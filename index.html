@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='31';
+window.__APPV='32';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -701,6 +701,9 @@ async function pSeries(iv,lim){
   return out;
 }
 function fictif(){
+  return `${fTabs()}`+(fTab==='robot'?robotView():fictifMe());
+}
+function fictifMe(){
   if(!S.paper)return `<h1>Argent fictif</h1>
   <section class="card"><h2>Entraîne-toi sans risque</h2><p class="muted">Tu reçois un capital fictif. Tu achètes et vends la crypto que tu veux, au <b>vrai prix Bitvavo</b> du moment (frais 0,25 % comme en vrai). Tu vois ensuite si tu aurais gagné ou perdu. Aucun vrai argent n’est utilisé.</p>
   <form id="pstart" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"><label>Avec combien veux-tu commencer ? (€)<input name="cap" inputmode="decimal" value="200"></label><button class="main">Commencer avec cet argent fictif</button></form></section>`;
@@ -817,7 +820,8 @@ function render(){
   if(view==='home')drawChart();
   if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()});else if(mkSort==='int'&&market&&!histLoading&&Date.now()-histAt>=1800000)getHist().then(()=>{if(view==='marche'&&mkSort==='int'&&!coinSel)render()})}
   if(view==='reports'){if(repMode==='fictif')drawPReports();else drawReports();drawAuto()}
-  if(view==='fictif'){if(S.paper){drawPChart();pPreview()}if(!market&&!marketLoading)getMarket().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()});if(!allPAt)getAllP().then(()=>{if(view==='fictif')render()})}
+  if(view==='fictif'&&fTab==='robot'){const c=botCfg();if(c.on&&!botBusy&&(!botData||botData.key!==botKey(c)||Date.now()-botAt>300000))botLoad().then(()=>{if(view==='fictif'&&fTab==='robot'&&!document.activeElement.matches('input,select'))render()})}
+  if(view==='fictif'&&fTab!=='robot'){if(S.paper){drawPChart();pPreview()}if(!market&&!marketLoading)getMarket().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()});if(!allPAt)getAllP().then(()=>{if(view==='fictif')render()})}
   if(view==='add'){const f=document.getElementById('f');f.elements.ts.value=localInput(Date.now());syncForm(f)}
 }
 function syncForm(f){
@@ -1158,6 +1162,103 @@ function ghSection(){
 }
 
 
+
+// ---------- robot d'entraînement (argent fictif) ----------
+// Il rejoue heure par heure les vrais prix Bitvavo (bougies 1 h) avec tes règles. Rien n'est acheté pour de vrai.
+const BOT_ALL=['BTC','ETH','SOL','XRP','ADA','LINK'];
+let fTab='moi',botData=null,botAt=0,botErr='',botBusy=false,botEdit=false;
+const fTabs=()=>`<div class="tabs mtabs" style="margin-top:4px"><button class="${fTab==='moi'?'sel':''}" data-ftab="moi">Mon portefeuille</button><button class="${fTab==='robot'?'sel':''}" data-ftab="robot">🤖 Robot</button></div>`;
+function botCfg(){return Object.assign({on:false,cap:200,start:(S.paper&&S.paper.start)||Date.now(),strat:'hausse',seuil:3,stop:5,obj:10,coins:['BTC','ETH','SOL']},S.bot||{})}
+const botKey=c=>JSON.stringify([c.start,c.coins]);
+async function botLoad(){
+  if(botBusy)return;botBusy=true;const c=botCfg(),from=c.start-26*36e5,out={};
+  try{for(const coin of c.coins){
+      const r=await fetch(`${API}/${coin}-EUR/candles?interval=1h&start=${from}&end=${Date.now()}&limit=1440`,{cache:'no-store'});
+      if(!r.ok)throw new Error('Bitvavo ne répond pas ('+r.status+')');
+      out[coin]=(await r.json()).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).sort((a,b)=>a.t-b.t);}
+    botData={key:botKey(c),d:out};botAt=Date.now();botErr='';
+  }catch(e){botErr=e.message}
+  botBusy=false;
+}
+function botRun(){
+  const c=botCfg();if(!botData||botData.key!==botKey(c))return null;
+  const D=botData.d,idx={};for(const k in D)idx[k]=new Map(D[k].map((x,i)=>[x.t,i]));
+  const hours=[...new Set(Object.values(D).flatMap(a=>a.map(x=>x.t)))].filter(t=>t>=c.start-36e5).sort((a,b)=>a-b);
+  let cash=c.cap,realized=0,stopped=false;const pos={},ops=[];
+  for(const t of hours){
+    for(const coin of c.coins){
+      const i=idx[coin]&&idx[coin].get(t);if(i==null)continue;const k=D[coin][i],p=pos[coin];
+      if(p){let px=null,why='';
+        if(k.l<=p.stop){px=Math.min(p.stop,k.o);why='stop −'+c.stop+' %'}else if(k.h>=p.tgt){px=Math.max(p.tgt,k.o);why='objectif +'+c.obj+' %'}
+        if(px){const val=p.q*px*(1-FEE),res=val-p.cost;cash+=val;realized+=res;ops.push({t:Math.min(Date.now(),t+36e5),type:'vente',coin,price:px,eur:val,res,why});delete pos[coin];if(realized<=-15)stopped=true}
+        continue}
+      if(stopped||t+36e5<c.start||t+36e5>Date.now()||Object.keys(pos).length>=3)continue;
+      const j=i-24;if(j<0)continue;const ch=(k.c/D[coin][j].c-1)*100;
+      if(!(c.strat==='hausse'?ch>=c.seuil:ch<=-c.seuil))continue;
+      const size=Math.min(cash,c.cap*0.01/(c.stop/100));if(size<5)continue;
+      cash-=size;pos[coin]={q:size*(1-FEE)/k.c,cost:size,px:k.c,stop:k.c*(1-c.stop/100),tgt:k.c*(1+c.obj/100),t:t+36e5};
+      ops.push({t:t+36e5,type:'achat',coin,price:k.c,eur:size,why:pct(ch)+' en 24 h'});
+    }
+  }
+  let inCrypto=0;const open=Object.entries(pos).map(([coin,p])=>{const a=D[coin];const px=pPrice(coin)||a[a.length-1].c;const v=p.q*px;inCrypto+=v;return {coin,...p,cur:px,val:v,gain:v-p.cost}});
+  return {cash,open,ops:ops.reverse(),realized,stopped,val:cash+inCrypto,inCrypto,cfg:c};
+}
+function botForm(c){
+  return `<form id="botf" class="form" style="margin-top:4px">
+   <label>Méthode<select name="strat"><option value="hausse" ${c.strat==='hausse'?'selected':''}>Suivre la hausse : acheter quand ça monte</option><option value="creux" ${c.strat==='creux'?'selected':''}>Acheter le creux : acheter quand ça baisse</option></select></label>
+   <label>Déclencheur : variation sur 24 h (en %)<input name="seuil" inputmode="decimal" value="${String(c.seuil).replace('.',',')}"></label>
+   <div class="two"><label>Stop-loss (3 à 6 %)<input name="stop" inputmode="decimal" value="${String(c.stop).replace('.',',')}"></label><label>Objectif (au moins 2 × le stop)<input name="obj" inputmode="decimal" value="${String(c.obj).replace('.',',')}"></label></div>
+   <div><div style="font-size:14px;font-weight:500;color:var(--soft);margin-bottom:6px">Cryptos surveillées</div><div style="display:flex;flex-wrap:wrap;gap:8px">${BOT_ALL.map(k=>`<label style="flex-direction:row;align-items:center;gap:6px;display:flex;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px"><input type="checkbox" name="coin" value="${k}" ${c.coins.includes(k)?'checked':''} style="width:18px;height:18px;min-height:0">${esc(nameOf(k))}</label>`).join('')}</div></div>
+   <div class="two"><label>Argent fictif du robot (€)<input name="cap" inputmode="decimal" value="${String(c.cap).replace('.',',')}"></label><label>Départ<select name="from"><option value="mois" ${S.paper&&c.start===S.paper.start?'selected':''}>Début de mon mois fictif</option><option value="now">À partir de maintenant</option></select></label></div>
+   <div class="muted" style="font-size:12px">Règles fixes, comme les tiennes : 1 % de risque par trade, 3 positions maximum, arrêt si le robot perd 15 €, frais 0,25 %.</div>
+   <div class="warn no" id="botwarn" style="display:none"></div>
+   <button class="main">${c.on?'Enregistrer et recalculer':'Lancer le robot'}</button></form>`;
+}
+function robotView(){
+  const c=botCfg();
+  const intro=`<section class="card wide"><h2 style="margin:0">🤖 Robot d’entraînement</h2><p class="muted" style="margin:6px 0 0">Il achète et vend <b>tout seul</b>, avec de l’argent <b>fictif</b>, en suivant tes règles sur les vrais prix Bitvavo, heure par heure. Compare-le avec toi. C’est une simulation : pas un conseil, et ce qui a marché avant peut perdre ensuite.</p></section>`;
+  if(!c.on||botEdit)return intro+`<section class="card"><h2 style="margin:0">${c.on?'Changer les règles':'Choisis ses règles'}</h2>${botForm(c)}${c.on?'<button id="botcancel" style="margin-top:10px;width:100%">Annuler</button>':''}</section>`;
+  const R=botRun();
+  if(!R)return intro+`<section class="card"><p class="muted">${botErr?'<b class="down">'+esc(botErr)+'</b> Tire la page vers le bas pour réessayer.':'Le robot rejoue les prix Bitvavo…'}</p></section>`;
+  const g=R.val-c.cap,gp=g/c.cap*100;
+  const me=S.paper?pSum(pPrice):null,meP=me?me.gain/S.paper.capital*100:null;
+  const meth=c.strat==='hausse'?`achète quand une crypto monte d’au moins ${pct(c.seuil).replace('+','')} en 24 h`:`achète quand une crypto baisse d’au moins ${pct(c.seuil).replace('+','')} en 24 h`;
+  return intro+`
+  ${R.stopped?'<div class="stop wide"><b>Robot arrêté :</b> il a perdu 15 €. Il ne fait plus de nouveaux achats.</div>':''}
+  <section class="card"><div class="muted" style="font-size:13px">Valeur du robot (fictive)</div>
+   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="huge">${eur(R.val)}</span>${arrowPill(g,gp)}</div>
+   <div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Départ</small><div class="big">${eur(c.cap)}</div></div><div class="tile"><small class="muted">Euros disponibles</small><div class="big">${eur(R.cash)}</div></div></div>
+   ${me?`<div class="tile" style="margin-top:10px"><small class="muted">Toi contre le robot</small><div style="display:flex;justify-content:space-between;margin-top:4px"><span>Toi <b class="${cls(me.gain)}">${pct(meP)}</b></span><span>Robot <b class="${cls(g)}">${pct(gp)}</b></span></div></div>`:''}
+   <div class="muted" style="font-size:12px;margin-top:10px">Méthode : il ${meth}. Stop −${String(c.stop).replace('.',',')} %, objectif +${String(c.obj).replace('.',',')} %. Depuis le ${esc(shortDT(c.start))}. ${R.ops.length} opération${R.ops.length>1?'s':''}.</div>
+  </section>
+  <section class="card"><h2 style="margin:0 0 4px">Ses positions</h2>${R.open.length?R.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px">${icon(o.coin)}<div><b>${esc(nameOf(o.coin))}</b><div class="s">acheté ${eurP(o.px)} · stop ${eurP(o.stop)} · objectif ${eurP(o.tgt)}</div></div></div><div style="text-align:right"><b>${eur(o.val)}</b><br>${arrowPill(o.gain,o.gain/o.cost*100)}</div></div>`).join(''):'<p class="muted">Aucune position ouverte. Il attend un signal.</p>'}</section>
+  <section class="card"><h2 style="margin:0 0 4px">Ses achats et ventes</h2>${R.ops.length?R.ops.slice(0,40).map(o=>`<div class="row"><div><b class="${o.type==='achat'?'up':'down'}">${o.type==='achat'?'▲ Achat':'▼ Vente'}</b> ${esc(nameOf(o.coin))}<div class="s">${esc(shortDT(o.t))} · ${eurP(o.price)} · ${esc(o.why)}</div></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.eur)}</b>${o.res!=null?'<br>'+arrowPill(o.res,o.res/(o.eur-o.res)*100):''}</div></div>`).join(''):'<p class="muted">Pas encore d’opération : aucun signal pour le moment.</p>'}
+   <div class="muted" style="font-size:12px;margin-top:8px">Calculé sur les bougies d’1 heure. Une vente au stop est comptée au prix du stop : en vrai, le prix peut glisser un peu plus bas.</div></section>
+  <section class="card form"><button id="botedit">Changer les règles</button><button id="botoff">Arrêter et effacer le robot</button></section>`;
+}
+document.getElementById('app').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ftab){fTab=b.dataset.ftab;botEdit=false;render();return}
+  if(b.id==='botedit'){botEdit=true;render();return}
+  if(b.id==='botcancel'){botEdit=false;render();return}
+  if(b.id==='botoff'){if(b.dataset.sure){S.bot={on:false};save();botData=null;render()}else{b.dataset.sure='1';b.textContent='Sûr ? Appuie encore'}return}
+});
+document.getElementById('app').addEventListener('submit',e=>{
+  if(e.target.id!=='botf')return;e.preventDefault();e.stopImmediatePropagation();
+  const f=e.target.elements,w=document.getElementById('botwarn'),bad=t=>{w.textContent=t;w.style.display='block'};
+  const seuil=num(f.seuil.value),stop=num(f.stop.value),obj=num(f.obj.value),cap=num(f.cap.value);
+  const coins=[...e.target.querySelectorAll('input[name=coin]:checked')].map(x=>x.value);
+  if(!(seuil>=0.5&&seuil<=30))return bad('Déclencheur : entre 0,5 et 30 %.');
+  if(!(stop>=3&&stop<=6))return bad('Stop-loss : entre 3 et 6 %.');
+  if(!(obj>=2*stop))return bad('Objectif : au moins 2 × le stop ('+String(2*stop).replace('.',',')+' %).');
+  if(!(cap>=50))return bad('Argent fictif : au moins 50 €.');
+  if(!coins.length)return bad('Choisis au moins une crypto.');
+  const old=botCfg();
+  const ps=(S.paper&&S.paper.start)||Date.now();
+  S.bot={on:true,cap,strat:f.strat.value,seuil,stop,obj,coins,start:f.from.value==='now'?(old.on&&old.start!==ps?old.start:Date.now()):ps};
+  save();botEdit=false;toast('🤖 Robot lancé avec tes règles');render();
+},true);
+
 // ---------- compte : connexion de cet appareil à ta sauvegarde (clé GitHub), retenue ou non ----------
 let accOutSure=false;
 function accSection(){
@@ -1213,7 +1314,7 @@ let ptrY=null,ptrD=0,ptrBusy=false;const PTR_MAX=110,PTR_GO=70;
 function ptrShow(d){ptr.classList.remove('back');ptr.style.opacity=Math.min(1,d/PTR_GO);ptr.style.transform=`translateY(${Math.min(d,PTR_MAX)*0.8-50}px) rotate(${d*3}deg)`}
 function ptrHide(){ptr.classList.add('back');ptr.classList.remove('spin');ptr.style.opacity=0;ptr.style.transform='translateY(-70px)'}
 async function refreshAll(){
-  candleCache={};repCache=null;pRepCache=null;histAt=0;ficheHtml={};autoIdx=null;autoCache={};
+  candleCache={};repCache=null;botAt=0;pRepCache=null;histAt=0;ficheHtml={};autoIdx=null;autoCache={};
   await Promise.all([getPrices(),getMarket(),S.paper?getAllP():null,checkUpdate(true),ghPull()].map(p=>Promise.resolve(p).catch(()=>{})));
   const y=scrollY;render();scrollTo(0,y);
 }
