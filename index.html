@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='51';
+window.__APPV='52';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -127,7 +127,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});})();
 </script>
 <script src="intro.js?v=6"></script>
-<script src="bot/engine.js?v=5"></script>
+<script src="bot/engine.js?v=6"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button id="setbtn" data-v="more" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></button>
@@ -152,13 +152,17 @@ var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(
 {
 const API='https://api.bitvavo.com/v2';
 const COINS={BTC:{n:'Bitcoin',c:'#f4f4f5'},ETH:{n:'Ethereum',c:'#a1a1aa'},SOL:{n:'Solana',c:'#71717a'},XRP:{n:'XRP',c:'#52525b'},BNB:{n:'BNB',c:'#3f3f46'}};
-const CASH='#18181b', FEE=0.0025, KEY='monargent_v1', TZ='Europe/Brussels', HOUR=20, STOPLOSS=-15;
+const CASH='#18181b', KEY='monargent_v1', TZ='Europe/Brussels', HOUR=20, STOPLOSS=-15;
 const RANGES={'1j':['15m',96],'7j':['1h',168],'30j':['4h',180],'Tout':['1d',null]};
 
 // ---------- données ----------
 const blank=()=>({v:1,settings:{capital:0,mode:'fictif',start:dayKey(Date.now()),email:''},tx:[]});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tx)return s}catch(e){}return blank()}
 let S=load();
+// Plateforme où Nathan achète : change les frais utilisés partout (les prix et l’historique restent ceux de Bitvavo)
+const PLAT={bitvavo:{n:'Bitvavo',f:0.25},krakenl:{n:'Kraken Pro (ordre limite)',f:0.40},krakenm:{n:'Kraken Pro (ordre au marché)',f:0.80}};
+const platKey=()=>PLAT[S.platform]?S.platform:'bitvavo';
+let FEE=PLAT[platKey()].f/100;
 let save=function(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let marketAll=[], mkQ='', fType='ligne', lastP={}, viewAnim=false, market=null, marketAt=0, marketErr='', marketLoading=false, names={}, coinSel=null, mkSort='vol', hist={}, histAt=0, histLoading=false, ficheHtml={};
 let prices={}, priceAt=0, priceErr='', view='home', range='1j', candleCache={}, msg='';
@@ -413,7 +417,7 @@ function add(){
    <label>Date et heure<input type="datetime-local" name="ts" required></label>
    <label><span id="eurl">Montant payé (€, frais compris)</span><input name="eur" inputmode="decimal" placeholder="ex. 25,00" required></label>
    <label>Prix (€) affiché par Bitvavo<input name="price" inputmode="decimal" placeholder="ex. le prix de ta transaction" required></label>
-   <label>Quantité (si tu la connais)<input name="qty" inputmode="decimal" placeholder="sinon calculée avec 0,25 % de frais"></label>
+   <label>Quantité (si tu la connais)<input name="qty" inputmode="decimal" placeholder="sinon calculée avec ${String(PLAT[platKey()].f).replace('.',',')} % de frais"></label>
    <div id="tr" class="box tile" hidden>
     <b>Contrôle de tes règles (trading)</b>
     <label>Stop-loss en % (3 à 6)<input name="stop" inputmode="decimal" placeholder="ex. 5"></label>
@@ -443,6 +447,7 @@ function checkRules(f){
 }
 function localInput(ts){const d=new Date(ts);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
 
+function setPlat(k){if(!PLAT[k])return;S.platform=k;FEE=PLAT[k].f/100;if(S.bot)S.bot.feePct=PLAT[k].f;RAD=null;radErr="";}
 function more(){
   const st=S.settings;
   return `<h1>Réglages</h1>
@@ -451,6 +456,7 @@ function more(){
    <label>Mon capital total (€)<input name="capital" inputmode="decimal" value="${st.capital?esc(String(st.capital).replace('.',',')):''}" placeholder="ex. 200"></label>
    <label>Mode<select name="mode"><option value="fictif" ${st.mode==='fictif'?'selected':''}>Argent fictif (1er mois)</option><option value="reel" ${st.mode==='reel'?'selected':''}>Argent réel</option></select></label>
    <label>Début de l'argent fictif<input type="date" name="start" value="${esc(st.start)}"></label>
+   <label>Ma plateforme (pour les frais)<select name="plat">${Object.entries(PLAT).map(([k,v])=>`<option value="${k}" ${platKey()===k?'selected':''}>${v.n} : ${String(v.f).replace('.',',')} % par ordre</option>`).join('')}</select></label>
    <label>Mon adresse e-mail (pour les rapports)<input type="email" name="email" value="${esc(st.email)}" placeholder="ton adresse e-mail"></label>
    <button class="main" type="submit">Enregistrer les réglages</button>
   </form>
@@ -618,7 +624,7 @@ async function radarLoad(){if(radBusy)return;radBusy=true;radErr='';
       for(const [a,b] of [[from,mid],[mid,now]]){const r=await fetch(`${API}/${c}-EUR/candles?interval=1d&start=${a}&end=${b}&limit=1440`);if(!r.ok)continue;out=out.concat((await r.json()).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})))}
       const m=new Map();for(const x of out)if(x.c>0)m.set(x.t,x);const a=[...m.values()].sort((x,y)=>x.t-y.t);if(a.length>60)d[c]=a}));
     if(!d.BTC)throw new Error('Prix du Bitcoin introuvable sur Bitvavo.');
-    const bc=botCfg(),cfg=BotEngine.profileCfg(bc,true),t0=Math.min(...Object.values(d).map(a=>a[0].t));
+    const bc=botCfg(),cfg=engCfg(bc,true),t0=Math.min(...Object.values(d).map(a=>a[0].t));
     const R=BotEngine.run(d,{start:t0+230*864e5,now,cfg}),sc=BotEngine.scan(d,{cfg,now});
     const per={};for(const t of R.trades){const p=per[t.coin]=per[t.coin]||{n:0,w:0,ret:0};p.n++;if(t.res>0)p.w++;p.ret+=t.res/t.cost*100}
     const rows=sc.list.map(x=>{const a=d[x.coin],n=a.length;let tr=0;for(let i=n-14;i<n;i++){const p=a[i-1].c;tr+=Math.max(a[i].h-a[i].l,Math.abs(a[i].h-p),Math.abs(a[i].l-p))}
@@ -631,7 +637,7 @@ async function radarLoad(){if(radBusy)return;radBusy=true;radErr='';
 const n1=v=>String(Math.round(v*10)/10).replace('.',',');
 function radarRows(){
   if(!RAD)return `<p class="muted" style="margin-top:12px">${radErr?'<b class="down">'+esc(radErr)+'</b> <button id="radretry" style="min-height:36px">Réessayer</button>':radBusy?'J’analyse 6 ans de prix Bitvavo pour chaque crypto… (10 à 20 secondes)':'Chargement…'}</p>`;
-  const amt=Math.max(0,parseFloat(String(radAmt).replace(',','.'))||0),goal=Math.max(0,parseFloat(String(radGoal).replace(',','.'))||0),FEE=0.5;
+  const amt=Math.max(0,parseFloat(String(radAmt).replace(',','.'))||0),goal=Math.max(0,parseFloat(String(radGoal).replace(',','.'))||0),FEE=2*PLAT[platKey()].f;
   return RAD.rows.slice(0,5).map((x,i)=>{const h=x.hist,loss=amt*(x.stopPct+FEE)/100,gain=amt*(2*x.stopPct-FEE)/100,need=goal/((2*x.stopPct-FEE)/100);
     const st=x.sig?(RAD.w&&RAD.w.ok?'<b class="up">✅ Signal d’achat du robot</b>':'<b class="mid">Signal, mais météo rouge : le robot attend</b>'):x.near?(x.toBreak<15?`<b class="mid">👀 Presque : il manque ${n1(x.toBreak)} % pour casser son plus haut</b>`:`<span class="mid">En tendance, mais encore ${n1(x.toBreak)} % sous son plus haut</span>`):'<span class="down">❌ Pas en tendance haussière</span>';
     return `<div class="tile" style="margin-top:10px"><div style="display:flex;align-items:center;gap:10px"><b style="font-size:20px;width:22px">${i+1}</b>${icon(x.coin)}<div style="flex:1"><b>${esc(nameOf(x.coin))}</b><div class="s">${st}</div></div><button data-coin="${esc(x.coin)}" style="min-height:36px">Fiche</button></div>
@@ -646,9 +652,11 @@ function radarView(){const w=RAD&&RAD.w,P={prudent:'Prudent',dynamique:'Dynamiqu
    ${w?`<div style="display:flex;align-items:center;gap:10px"><span style="font-size:28px">${w.ok?'☀️':'🌧️'}</span><div><b class="${w.ok?'up':'down'}">${w.ok?'Météo verte : achats possibles':'Météo rouge : le robot n’achète rien'}</b><div class="s">Bitcoin ${pctS(w.gap)} par rapport à sa moyenne · profil ${P[RAD.prof]||'Prudent'}</div></div></div>`:''}
    ${RAD?`<div class="s" style="margin-top:8px">Sur ${RAD.years} ans, le robot a fait <b>${RAD.all} achats</b> : <b>${Math.round(RAD.win/Math.max(1,RAD.all)*100)} % gagnants</b>. Un gain moyen de <b class="up">${pctS(RAD.avgW)}</b> contre une perte moyenne de <b class="down">${pctS(RAD.avgL)}</b>. Il perd plus souvent qu’il ne gagne, mais ses gains sont plus gros.</div>`:''}
    ${RAD?(()=>{const ok=RAD.w&&RAD.w.ok,sig=RAD.rows.filter(x=>x.sig).length;return `<div class="tile" style="margin-top:10px"><b>Verdict du jour :</b> ${!ok?'<b class="down">attendre.</b> Le Bitcoin est sous sa moyenne : la règle du robot, c’est de ne rien acheter tant que ça dure. C’est ce qui l’a protégé en 2022.':sig?`<b class="up">${sig} crypto${sig>1?'s':''} avec un signal.</b> Le robot achèterait ${sig>1?'celles-ci':'celle-ci'}, avec un stop.`:'<b class="mid">rien de prêt.</b> Météo verte, mais aucune crypto n’a encore cassé son plus haut.'}</div>`})():''}
+   <label style="margin-top:12px;display:block">J’achète sur<select id="radplat">${Object.entries(PLAT).map(([k,v])=>`<option value="${k}" ${platKey()===k?'selected':''}>${v.n} (${String(v.f).replace('.',',')} %)</option>`).join('')}</select></label>
    <div class="two" style="margin-top:12px"><label>Je mets (€)<input id="radamt" inputmode="decimal" value="${esc(radAmt)}"></label><label>Je veux gagner (€)<input id="radgoal" inputmode="decimal" value="${esc(radGoal)}"></label></div>
    <div id="radlist">${radarRows()}</div>
-   <div class="muted" style="font-size:12px;margin-top:10px">Classement : d’abord les cryptos avec un signal du robot, puis celles en tendance les plus proches d’un signal, puis les autres. Les montants comptent environ 0,5 % de frais (achat et vente). Historique : vrais prix journaliers Bitvavo.${RAD?' Calculé à '+new Date(RAD.at).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'})+', recalculé tout seul toutes les heures.':''} Ce n’est pas un conseil personnalisé ni une promesse : c’est toi qui décides et qui achètes.</div></section>`}
+   <div class="muted" style="font-size:12px;margin-top:10px">Classement : d’abord les cryptos avec un signal du robot, puis celles en tendance les plus proches d’un signal, puis les autres. Les montants comptent les frais de ${PLAT[platKey()].n} (${String(2*PLAT[platKey()].f).replace('.',',')} % pour l’achat et la vente, à changer dans Réglages). Historique : vrais prix journaliers Bitvavo.${RAD?' Calculé à '+new Date(RAD.at).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'})+', recalculé tout seul toutes les heures.':''} Ce n’est pas un conseil personnalisé ni une promesse : c’est toi qui décides et qui achètes.</div></section>`}
+document.getElementById('app').addEventListener('change',e=>{if(e.target.id==='radplat'){setPlat(e.target.value);save();render()}});
 document.getElementById('app').addEventListener('click',e=>{if(e.target.closest('#radretry')){radErr='';render()}});
 document.getElementById('app').addEventListener('input',e=>{if(e.target.id==='radamt'||e.target.id==='radgoal'){if(e.target.id==='radamt')radAmt=e.target.value;else radGoal=e.target.value;const el=document.getElementById('radlist');if(el)el.innerHTML=radarRows()}});
 // bougies : ouverture, plus haut, plus bas, clôture (vrais prix journaliers Bitvavo)
@@ -968,7 +976,7 @@ document.getElementById('app').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='pstart'){const c=num(f.elements.cap.value);if(!(c>0))return;S.paper={capital:c,start:Date.now(),tx:[]};save();msg='C’est parti avec '+eur(c)+' fictifs.';render();return}
   if(f.id==='pf'){pTrade();return}
-  if(f.id==='set'){const c=num(f.elements.capital.value);S.settings={capital:c>0?c:0,mode:f.elements.mode.value,start:f.elements.start.value||dayKey(Date.now()),email:f.elements.email.value.trim()};save();msg='Réglages enregistrés.';render();return}
+  if(f.id==='set'){const c=num(f.elements.capital.value);S.settings={capital:c>0?c:0,mode:f.elements.mode.value,start:f.elements.start.value||dayKey(Date.now()),email:f.elements.email.value.trim()};setPlat(f.elements.plat.value);save();msg='Réglages enregistrés.';render();return}
   const type=f.elements.type.value,eurv=num(f.elements.eur.value),price=num(f.elements.price.value),ts=new Date(f.elements.ts.value).getTime();
   let qty=num(f.elements.qty.value);
   if(!(eurv>0)||!(price>0)||!isFinite(ts)){alertBox('Montant, prix et date sont obligatoires.');return}
@@ -1268,7 +1276,7 @@ function botCfg(){const o=S.bot||{};
   const c=Object.assign({on:false,cap:200,start:(S.paper&&S.paper.start)||Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},src);
   c.list=c.all?[...new Set(['BTC','ETH',...(market||[]).map(o=>o.c)])].filter(k=>!STABLE.has(k)&&!MEME.has(k)).slice(0,50):[...new Set(['BTC',...c.coins])];
   return Object.assign({on:false,cap:200,start:Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},c)}
-const engCfg=(c,days)=>BotEngine.profileCfg(c,!!days);
+const engCfg=(c,days)=>BotEngine.profileCfg(Object.assign({},c,{feePct:PLAT[platKey()].f}),!!days);
 const isDyn=c=>c.profile==='dynamique'||c.profile==='audacieux';
 const PROF_DD={prudent:-25.6,dynamique:-49.7,audacieux:-54.2},profDD=c=>PROF_DD[c.profile]||BOT_EXP.ddMax;
 const botKey=c=>JSON.stringify([Math.floor(c.start/864e5),c.all?'all':c.list]);
@@ -1305,7 +1313,7 @@ function botForm(c){
    <label>Stop de protection<select name="stopmode"><option value="vol" ${c.stopMode!=='regles'?'selected':''}>Recommandé : selon l’agitation (3 à 15 %)</option><option value="regles" ${c.stopMode==='regles'?'selected':''}>Tes règles : 3 à 6 %</option></select></label>
    <label>Vente<select name="target"><option value="0" ${!c.targetR?'selected':''}>Laisser courir les gains (stop suiveur)</option><option value="2" ${c.targetR==2?'selected':''}>Vendre à 2 × le risque</option><option value="3" ${c.targetR==3?'selected':''}>Vendre à 3 × le risque</option></select></label>
    <div><div style="font-size:14px;font-weight:500;color:var(--soft);margin-bottom:6px">Cryptos surveillées</div><label style="flex-direction:row;align-items:center;gap:8px;display:flex;margin-bottom:8px"><input type="checkbox" name="all" ${c.all?'checked':''} style="width:20px;height:20px;min-height:0"> Les 50 cryptos les plus échangées (sans memecoins ni stablecoins)</label><div style="display:${c.all?'none':'flex'};flex-wrap:wrap;gap:8px" id="botchips">${chips.map(k=>`<label style="flex-direction:row;align-items:center;gap:6px;display:flex;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px"><input type="checkbox" name="coin" value="${esc(k)}" ${c.coins.includes(k)?'checked':''} style="width:18px;height:18px;min-height:0">${esc(nameOf(k))}</label>`).join('')}</div></div>
-   <div class="muted" style="font-size:12px">Toujours : pas de levier, pas de memecoins, frais 0,25 %, le Bitcoin sert de « météo ». Prudent : −3 % par jour, pause à −7,5 % sur le mois, arrêt à −7,5 % au total (15 € sur 200 €). Dynamique : −6 % par jour, pause à −15 % sur le mois, arrêt à −15 % au total (30 € sur 200 €). Audacieux : −8 % par jour, pause à −20 % sur le mois, arrêt à −20 % au total (40 € sur 200 €).</div>
+   <div class="muted" style="font-size:12px">Toujours : pas de levier, pas de memecoins, frais ${String(PLAT[platKey()].f).replace('.',',')} % (${PLAT[platKey()].n}), le Bitcoin sert de « météo ». Prudent : −3 % par jour, pause à −7,5 % sur le mois, arrêt à −7,5 % au total (15 € sur 200 €). Dynamique : −6 % par jour, pause à −15 % sur le mois, arrêt à −15 % au total (30 € sur 200 €). Audacieux : −8 % par jour, pause à −20 % sur le mois, arrêt à −20 % au total (40 € sur 200 €).</div>
    <div class="warn no" id="botwarn" style="display:none"></div>
    <button class="main">${c.on?'Enregistrer et recalculer':'Lancer le robot'}</button></form>`;
 }

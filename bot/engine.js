@@ -249,6 +249,7 @@
     const P = PROFILES[s.profile] || PROFILES.prudent, cap = +s.cap || 200;
     const c = Object.assign({}, BASE_DAY, P, { cap, stopMax: s.stopMode === 'regles' ? 6 : 15, targetR: +s.targetR || 0 });
     if (!PROFILES[s.profile] || s.profile === 'prudent') { if (s.riskPct) c.riskPct = +s.riskPct; if (s.maxPos) c.maxPos = +s.maxPos; }
+    if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme choisie (Bitvavo 0,25 %, Kraken Pro 0,40 ou 0,80 %)
     c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
     delete c.stopLossTotalPct; return c;
   }
