@@ -1,8 +1,7 @@
 name: Rapport du soir
 on:
   schedule:
-    - cron: '0 18 * * *'   # 20 h à Bruxelles en été
-    - cron: '0 19 * * *'   # 20 h à Bruxelles en hiver
+    - cron: '7 * * * *'   # chaque heure : alertes ; vers 20 h à Bruxelles : rapport du soir
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,12 +14,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Créer le rapport
+      - name: Reprendre l'état des alertes
+        uses: actions/cache/restore@v4
+        with:
+          path: etat
+          key: etat-${{ github.run_id }}
+          restore-keys: etat-
+      - name: Rapport et alertes
         env:
-          NTFY_TOPIC: monargent-25b3dfa712a2
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PORTEFEUILLE: ${{ secrets.PORTEFEUILLE }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: node scripts/rapport.mjs
-      - name: Enregistrer le rapport
+      - name: Garder l'état des alertes
+        uses: actions/cache/save@v4
+        with:
+          path: etat
+          key: etat-${{ github.run_id }}
+      - name: Enregistrer le rapport du marché
         run: |
           git config user.name "rapport-du-soir"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
