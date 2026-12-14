@@ -36,6 +36,7 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .tabs{display:flex;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px}.tabs button{flex:1;border:0;background:transparent;min-height:38px;color:var(--soft)}.tabs button.sel{background:var(--ink);color:#000}.mtabs button{white-space:nowrap;font-size:14px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card2);margin-top:8px}
 .row .s{font-size:12px;color:var(--soft)}
+.chartbox{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:crosshair;padding-top:4px}.ctip{display:none;position:absolute;top:-6px;z-index:5;pointer-events:none;background:#f4f4f5;color:#000;border-radius:12px;padding:6px 10px;box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap;transform:translateY(-100%)}.ctip b{display:block;font-size:16px}.ctip span{display:block;font-size:12px;font-weight:700}.ctip span.up{color:#15803d}.ctip span.down{color:#b91c1c}.ctip small{display:block;font-size:11px;color:#52525b}
 .arw{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--card2);color:var(--soft)}.arw.up{background:rgba(34,197,94,.16);color:var(--up)}.arw.down{background:rgba(239,68,68,.16);color:var(--down)}
 .chg{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--soft)}.chg.up{background:rgba(34,197,94,.16);color:var(--up)}.chg.down{background:rgba(239,68,68,.16);color:var(--down)}
 .row.coin>.r{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:8px}.row.coin>div:first-child{flex:1;min-width:0}.row.coin .s{white-space:nowrap}.vd{font-weight:700}.vd.up{color:var(--up)}.vd.down{color:var(--down)}.vd.mid{color:var(--ink)}
@@ -67,7 +68,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='12';
+window.__APPV='13';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -167,8 +168,10 @@ async function series(interval,limit){
 }
 
 // ---------- graphique ----------
+const CH={};let chN=0;
 function chart(pts,h){
   if(pts.length<2)return '<p class="muted">Pas encore assez de données pour une courbe.</p>';
+  const cid='ch'+(++chN);CH[cid]=pts;const old=Object.keys(CH);if(old.length>60)for(const k of old.slice(0,old.length-60))delete CH[k];
   const W=340,H=h||170,pad=8;
   const vs=pts.flatMap(p=>p[2]==null?[p[1]]:[p[1],p[2]]),mn=Math.min(...vs),mx=Math.max(...vs),sp=(mx-mn)||1;
   const X=i=>pad+(W-2*pad)*i/(pts.length-1),Y=v=>H-pad-(H-2*pad)*(v-mn)/sp;
@@ -180,8 +183,32 @@ function chart(pts,h){
   const inv=pts[0][2]==null?'':pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p[2]).toFixed(1)}`).join(' ');
   const lx=X(pts.length-1),ly=Y(pts[pts.length-1][1]);
   let grid='';for(let k=1;k<4;k++)grid+=`<line x1="0" x2="${W}" y1="${(H*k/4).toFixed(1)}" y2="${(H*k/4).toFixed(1)}" stroke="#26262b" stroke-dasharray="2 4"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible" role="img" aria-label="Courbe de la valeur : vert quand ça monte, rouge quand ça descend"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${grid}<polygon points="${area}" fill="url(#${gid})"/>${inv?`<polyline points="${inv}" fill="none" stroke="#71717a" stroke-dasharray="4 4" stroke-width="1.2"/>`:''}${seg}<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="9" fill="${col}" opacity=".25"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="#fff"/></svg>`;
+  return `<div class="chartbox" data-ch="${cid}" data-h="${H}"><div class="ctip"></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible" role="img" aria-label="Courbe de la valeur : vert quand ça monte, rouge quand ça descend. Touche la courbe pour voir le montant."><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${grid}<polygon points="${area}" fill="url(#${gid})"/>${inv?`<polyline points="${inv}" fill="none" stroke="#71717a" stroke-dasharray="4 4" stroke-width="1.2"/>`:''}${seg}<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="9" fill="${col}" opacity=".25"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="#fff"/><line class="cx" x1="0" x2="0" y1="0" y2="${H}" stroke="#a1a1aa" stroke-width="1" stroke-dasharray="3 3" style="display:none"/><circle class="cd" r="5" fill="#fff" stroke="#000" stroke-width="2" style="display:none"/></svg></div>`;
 }
+// toucher un graphique : montre le montant en € à cet endroit
+function chartTouch(box,clientX){
+  const pts=CH[box.dataset.ch];if(!pts)return;
+  const svg=box.querySelector('svg'),r=svg.getBoundingClientRect(),W=340,H=+box.dataset.h,pad=8;
+  const fx=(clientX-r.left)/r.width*W,n=pts.length;
+  const i=Math.max(0,Math.min(n-1,Math.round((fx-pad)/(W-2*pad)*(n-1))));
+  const vs=pts.flatMap(p=>p[2]==null?[p[1]]:[p[1],p[2]]),mn=Math.min(...vs),mx=Math.max(...vs),sp=(mx-mn)||1;
+  const x=pad+(W-2*pad)*i/(n-1),y=H-pad-(H-2*pad)*(pts[i][1]-mn)/sp;
+  const cx=svg.querySelector('.cx'),cd=svg.querySelector('.cd');
+  cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.style.display='';cd.setAttribute('cx',x);cd.setAttribute('cy',y);cd.style.display='';
+  const [t,v,inv]=pts[i],step=n>1?(pts[n-1][0]-pts[0][0])/(n-1):864e5;
+  const d=new Date(t).toLocaleString('fr-BE',Object.assign({timeZone:TZ,day:'numeric',month:'short'},step<864e5?{hour:'2-digit',minute:'2-digit'}:{year:'numeric'}));
+  const ch=pts[0][1]?(v-pts[0][1])/pts[0][1]*100:null;
+  const tip=box.querySelector('.ctip');
+  tip.innerHTML=`<b>${eurP(v)}</b>${inv!=null?`<span class="${cls(v-inv)}">${sgn(v-inv)} sur ${eur(inv)} investis</span>`:ch!=null?`<span class="${cls(ch)}">${pct(ch)} depuis le début</span>`:''}<small>${esc(d)}</small>`;
+  tip.style.display='block';
+  const left=x/W*r.width,tw=tip.offsetWidth||120;
+  tip.style.left=Math.max(0,Math.min(r.width-tw,left-tw/2))+'px';
+}
+function chartHide(box){const t=box.querySelector('.ctip');if(t)t.style.display='none';for(const e of box.querySelectorAll('.cx,.cd'))e.style.display='none'}
+let chTimer=0,chBox=null;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.chartbox');if(chBox&&chBox!==b)chartHide(chBox);if(!b)return;chBox=b;clearTimeout(chTimer);chartTouch(b,e.clientX)});
+document.addEventListener('pointermove',e=>{if(!chBox||!(e.buttons||e.pointerType==='touch'||e.pointerType==='mouse'))return;const b=e.target.closest&&e.target.closest('.chartbox');if(b===chBox)chartTouch(b,e.clientX)});
+document.addEventListener('pointerup',()=>{if(chBox){const b=chBox;clearTimeout(chTimer);chTimer=setTimeout(()=>chartHide(b),4000)}});
 function split(st,p,cash){
   const parts=Object.keys(COINS).map(c=>[COINS[c].n,COINS[c].c,(st.q[c]>1e-12&&p[c])?st.q[c]*p[c]:0]).filter(x=>x[2]>0);
   if(cash>0)parts.push(['Réserve (€ non investis)',CASH,cash]);
