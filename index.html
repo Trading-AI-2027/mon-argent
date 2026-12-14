@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='50';
+window.__APPV='51';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1564,6 +1564,7 @@ getPrices().then(render);
 setInterval(()=>{if(document.visibilityState!=='visible'||document.activeElement.matches('input,select,textarea'))return;
   if(view==='home')getPrices().then(()=>{if(view==='home')render()});
   if(view==='marche')getMarket().then(()=>{if(view==='marche'){if(coinSel)render();else{const el=document.getElementById('mklist');if(el)el.innerHTML=mkRows();else if(mkSort!=='top')render()}}});
+  if(view==='marche'&&!coinSel&&mkSort==='top'&&RAD&&Date.now()-RAD.at>3600000&&!radBusy)radarLoad().then(()=>{if(view==='marche'&&mkSort==='top'&&!coinSel)render()});
   if(paActive()&&view!=='fictif')getAllP().then(checkPA);
   if(view==='fictif'){const y=scrollY;Promise.all([getAllP(),getMarket()]).then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select,textarea')){render();scrollTo(0,y)}})}},20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){getPrices().then(()=>{if(view==='home')render()});if(view==='marche')getMarket().then(()=>{if(view==='marche')render()})}});
