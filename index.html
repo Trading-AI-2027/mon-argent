@@ -89,7 +89,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='25';
+window.__APPV='26';
 (function(){try{
   var q=new URLSearchParams(location.search).get('v'),vu=localStorage.getItem('versionVue');
   var show=(q===window.__APPV&&sessionStorage.getItem('majVue')!==q)||vu!==window.__APPV;
@@ -439,7 +439,7 @@ function more(){
     <form id="lkset" style="display:flex;flex-direction:column;gap:10px"><label>Nouveau code (4 à 6 chiffres)<input name="a" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"></label><label>Confirme le code<input name="b" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"></label><button class="main">Activer le verrouillage</button></form>`}
    <div class="muted" style="font-size:12px">Le verrou cache l’appli à quelqu’un qui prend ton téléphone. Ce n’est pas un coffre-fort : garde aussi le code de ton iPhone.</div>
   </section>
-  ${(S.palerts||[]).length?`<section class="card form"><h2 style="margin:0">🔔 Mes alertes de prix</h2>${S.palerts.map(a=>`<div class="row"><div><b>${esc(nameOf(a.coin))}</b> ${a.dir==='down'?'sous':'au-dessus de'} ${eurP(a.price)}<div class="s">${a.on===false?'Déclenchée':'Active'}</div></div><button data-padel="${esc(a.id)}" style="min-height:36px">Supprimer</button></div>`).join('')}<div class="muted" style="font-size:12px">Pour les recevoir sur le téléphone même appli fermée : refais les 2 étapes « Alertes sur ton téléphone » ci-dessous après chaque changement.</div></section>`:''}
+  ${(S.palerts||[]).length?`<section class="card form"><h2 style="margin:0">🔔 Mes alertes de prix</h2>${S.palerts.map(a=>`<div class="row"><div><b>${esc(nameOf(a.coin))}</b> ${a.dir==='down'?'sous':'au-dessus de'} ${eurP(a.price)}<div class="s">${a.on===false?'Déclenchée':'Active'}</div></div><button data-padel="${esc(a.id)}" style="min-height:36px">Supprimer</button></div>`).join('')}<div class="muted" style="font-size:12px">${S.alertsAuto?'Tu les reçois aussi sur ton téléphone, appli fermée (vérifiées chaque heure).':'Pour les recevoir sur le téléphone appli fermée : fais l’installation « Alertes sur ton téléphone » ci-dessous.'}</div></section>`:''}
   <section class="card form"><h2 style="margin:0">Mêmes données sur PC et téléphone</h2>
    <div class="muted">1. Sur l'appareil à jour, copie tes données et envoie-les-toi (e-mail, message à toi-même).</div>
    <button id="copy">Copier mes données</button>
