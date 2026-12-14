@@ -35,7 +35,10 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 .up{color:var(--up)}.down{color:var(--down)}
 .tabs{display:flex;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px}.tabs button{flex:1;border:0;background:transparent;min-height:38px;color:var(--soft)}.tabs button.sel{background:var(--ink);color:#000}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card2);margin-top:8px}
-.row .s{font-size:12px;color:var(--soft)}.r{text-align:right}
+.row .s{font-size:12px;color:var(--soft)}
+.row.coin{width:100%;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:0}.row.coin:active{border-color:#3f3f46}
+.why{list-style:none;padding:0;margin:10px 0 0}.why li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);line-height:1.45}.why li:first-child{border-top:0}.why i{font-style:normal;flex:none;width:18px;text-align:center}
+.verdict{font-size:24px;font-weight:800;margin:4px 0}.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:6px;color:var(--soft)}.r{text-align:right}
 .box{display:flex;flex-direction:column;gap:8px;font-size:14px}
 .bar{height:10px;background:var(--card2);border-radius:5px;overflow:hidden}.bar i{display:block;height:10px;background:var(--down);border-radius:5px}
 .legend{display:flex;flex-direction:column;gap:6px;font-size:14px}
@@ -65,6 +68,7 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
 <nav id="nav" aria-label="Menu">
 <div class="brand">Mon argent<button id="closebtn" aria-label="Fermer le menu" style="width:44px;padding:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <button data-v="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+<button data-v="marche"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Marché crypto</button>
 <button data-v="reports"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Rapports quotidiens</button>
 <button data-v="add"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter un achat ou une vente</button>
 <button data-v="more"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Réglages et transfert</button>
@@ -81,6 +85,7 @@ const blank=()=>({v:1,settings:{capital:0,mode:'fictif',start:dayKey(Date.now())
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tx)return s}catch(e){}return blank()}
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let market=null, marketAt=0, marketErr='', marketLoading=false, names={}, coinSel=null, mkSort='prix', ficheHtml={};
 let prices={}, priceAt=0, priceErr='', view='home', range='1j', candleCache={}, msg='';
 
 // ---------- outils ----------
@@ -151,17 +156,17 @@ async function series(interval,limit){
 function chart(pts,h){
   if(pts.length<2)return '<p class="muted">Pas encore assez de données pour une courbe.</p>';
   const W=340,H=h||170,pad=8;
-  const vs=pts.flatMap(p=>[p[1],p[2]]),mn=Math.min(...vs),mx=Math.max(...vs),sp=(mx-mn)||1;
+  const vs=pts.flatMap(p=>p[2]==null?[p[1]]:[p[1],p[2]]),mn=Math.min(...vs),mx=Math.max(...vs),sp=(mx-mn)||1;
   const X=i=>pad+(W-2*pad)*i/(pts.length-1),Y=v=>H-pad-(H-2*pad)*(v-mn)/sp;
   const upAll=pts[pts.length-1][1]>=pts[0][1],col=upAll?'#22c55e':'#ef4444',gid='g'+Math.random().toString(36).slice(2,7);
   let seg='';for(let i=1;i<pts.length;i++){const u=pts[i][1]>=pts[i-1][1];
     seg+=`<line x1="${X(i-1).toFixed(1)}" y1="${Y(pts[i-1][1]).toFixed(1)}" x2="${X(i).toFixed(1)}" y2="${Y(pts[i][1]).toFixed(1)}" stroke="${u?'#22c55e':'#ef4444'}" stroke-width="2.5" stroke-linecap="round"/>`}
   const line=pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
   const area=`${X(0).toFixed(1)},${H} ${line} ${X(pts.length-1).toFixed(1)},${H}`;
-  const inv=pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p[2]).toFixed(1)}`).join(' ');
+  const inv=pts[0][2]==null?'':pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p[2]).toFixed(1)}`).join(' ');
   const lx=X(pts.length-1),ly=Y(pts[pts.length-1][1]);
   let grid='';for(let k=1;k<4;k++)grid+=`<line x1="0" x2="${W}" y1="${(H*k/4).toFixed(1)}" y2="${(H*k/4).toFixed(1)}" stroke="#26262b" stroke-dasharray="2 4"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible" role="img" aria-label="Courbe de la valeur : vert quand ça monte, rouge quand ça descend"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${grid}<polygon points="${area}" fill="url(#${gid})"/><polyline points="${inv}" fill="none" stroke="#71717a" stroke-dasharray="4 4" stroke-width="1.2"/>${seg}<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="9" fill="${col}" opacity=".25"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="#fff"/></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible" role="img" aria-label="Courbe de la valeur : vert quand ça monte, rouge quand ça descend"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${grid}<polygon points="${area}" fill="url(#${gid})"/>${inv?`<polyline points="${inv}" fill="none" stroke="#71717a" stroke-dasharray="4 4" stroke-width="1.2"/>`:''}${seg}<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="9" fill="${col}" opacity=".25"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="#fff"/></svg>`;
 }
 function split(st,p,cash){
   const parts=Object.keys(COINS).map(c=>[COINS[c].n,COINS[c].c,(st.q[c]>1e-12&&p[c])?st.q[c]*p[c]:0]).filter(x=>x[2]>0);
@@ -198,7 +203,7 @@ function home(){
   </section>
   <section class="card"><h2>Dans quoi est mon argent</h2>${sp.bar}<div style="margin-top:12px">${sp.legend}</div><div style="margin-top:10px">${plan}</div></section>
   <section class="card"><h2>Prix en direct (€)</h2>
-  ${Object.keys(COINS).map(c=>`<div class="row"><div><b>${COINS[c].n}</b> <span class="s">${c}</span><div class="s">${s.q[c]>1e-12?'Tu as '+s.q[c].toLocaleString('fr-BE',{maximumFractionDigits:6})+' '+c:'Tu n’en as pas'}</div></div><div class="r"><b>${p[c]?eur(p[c]):'—'}</b><div class="s">${p[c]&&s.q[c]>1e-12?eur(s.q[c]*p[c]):''}</div></div></div>`).join('')}</section>
+  ${Object.keys(COINS).map(c=>`<button class="row coin" data-coin="${c}"><div><b>${COINS[c].n}</b> <span class="s">${c}</span><div class="s">${s.q[c]>1e-12?'Tu as '+s.q[c].toLocaleString('fr-BE',{maximumFractionDigits:6})+' '+c:'Tu n’en as pas'}</div></div><div class="r"><b>${p[c]?eur(p[c]):'—'}</b><div class="s">${p[c]&&s.q[c]>1e-12?eur(s.q[c]*p[c]):''}</div></div></button>`).join('')}<button id="tomarket" style="margin-top:12px;width:100%">Voir les 50 cryptos du marché →</button></section>
   <section class="card"><h2>Mes règles</h2>
   <div class="box"><div class="two"><div class="tile"><small class="muted">Positions</small><div class="big">${s.open} / 3</div></div><div class="tile"><small class="muted">Trading</small><div class="big ${cls(s.trRes)}">${sgn(s.trRes)}</div></div></div>
    <div class="muted">Limite de perte du trading : −15 €</div>
@@ -328,14 +333,116 @@ function more(){
   <p class="muted" style="margin:4px">Prix : API publique de Bitvavo, sans compte ni clé. Aucun conseil d'achat, aucune promesse de gain.</p>`;
 }
 
+
+// ---------- marché ----------
+const STABLE=new Set(['USDC','USDT','EURC','EUROC','DAI','EURT','PYUSD','USDE','FDUSD','TUSD','USDS','RLUSD','USD1','EURQ','EURR','USDQ','USDR']);
+// memecoins : interdits par tes règles
+const MEME=new Set(['DOGE','SHIB','PEPE','BONK','WIF','FLOKI','TRUMP','MELANIA','MOG','USELESS','POPCAT','PENGU','FARTCOIN','SPX','BRETT','TURBO','NEIRO','MEW','BOME','PNUT','GOAT','MOODENG','DOGS','WEN','MYRO','SLERF','BABYDOGE','LADYS','ELON','CAT','MAGA','PEOPLE','MEME','SNEK','TOSHI','GIGA','AI16Z','CHILLGUY','BAN','PONKE','MICHI','SUNDOG','APU','BOBO','WOJAK','COQ','KEKIUS','PUMP','DEGEN','HIPPO','SATS','ORDI','1000SATS','LUCE','ACT','VINE','JELLYJELLY','PIPPIN']);
+const eurP=v=>v>=1?eur(v):v.toLocaleString('fr-BE',{maximumSignificantDigits:4})+' €';
+const nameOf=c=>names[c]||(COINS[c]&&COINS[c].n)||c;
+async function getMarket(){
+  if(marketLoading)return;marketLoading=true;
+  try{
+    if(!Object.keys(names).length){try{const r=await fetch(API+'/assets');if(r.ok)for(const a of await r.json())if(a.symbol&&a.name)names[a.symbol]=a.name}catch(e){}}
+    const r=await fetch(API+'/ticker/24h');if(!r.ok)throw new Error('HTTP '+r.status);
+    const L=[];
+    for(const o of await r.json()){const m=/^([A-Z0-9]+)-EUR$/.exec(o.market);if(!m||STABLE.has(m[1]))continue;
+      const last=+o.last,open=+o.open;if(!(last>0))continue;
+      L.push({c:m[1],p:last,ch:open>0?(last-open)/open*100:null,vq:+o.volumeQuote||0})}
+    L.sort((a,b)=>b.vq-a.vq);market=L.slice(0,50);marketAt=Date.now();marketErr='';
+  }catch(e){marketErr='Marché indisponible pour le moment ('+e.message+'). Rien n’est inventé : réessaie plus tard.'}
+  marketLoading=false;
+}
+function marche(){
+  if(coinSel)return fiche();
+  const L=market?[...market]:[];
+  if(mkSort==='prix')L.sort((a,b)=>b.p-a.p);else if(mkSort==='var')L.sort((a,b)=>(b.ch??-1e9)-(a.ch??-1e9));
+  const t=marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Marché crypto</h1><span class="muted"><span class="dot" style="${marketErr?'background:#ef4444;box-shadow:none':''}"></span>${t?'Bitvavo '+t:'Chargement…'}</span></div>
+  <p class="muted" style="margin:6px 4px 0">Les 50 cryptos les plus échangées en euros sur Bitvavo. Prix réels, mis à jour toutes les 20 secondes. Touche une crypto pour voir l’analyse.</p>
+  ${marketErr?`<div class="stop">${esc(marketErr)}</div>`:''}
+  <section class="card">
+   <div class="tabs">${[['prix','Plus cher'],['var','Variation 24 h'],['vol','Plus échangées']].map(([k,l])=>`<button class="${k===mkSort?'sel':''}" data-sort="${k}">${l}</button>`).join('')}</div>
+   ${L.length?L.map(o=>`<button class="row coin" data-coin="${esc(o.c)}"><div><b>${esc(nameOf(o.c))}</b> <span class="s">${esc(o.c)}</span>${MEME.has(o.c)?'<span class="tag">memecoin · exclu</span>':''}<div class="s">${Math.round(o.vq).toLocaleString('fr-BE')} € échangés en 24 h</div></div><div class="r"><b>${eurP(o.p)}</b><div class="s ${cls(o.ch)}">${o.ch==null?'—':pct(o.ch)+' 24 h'}</div></div></button>`).join(''):'<p class="muted" style="margin-top:12px">Chargement des prix…</p>'}
+  </section>`;
+}
+function fiche(){
+  const c=coinSel,o=(market||[]).find(x=>x.c===c),p=o?o.p:prices[c];
+  return `<button data-back="1" style="margin:8px 0 0">← Marché</button>
+  <section class="card kpi" style="margin-top:12px"><small>${esc(nameOf(c))} · ${esc(c)}</small>
+   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${p?eurP(p):'—'}</span>${o&&o.ch!=null?`<span class="pill ${o.ch>=0?'up':'down'}">${o.ch>=0?'↗':'↘'} ${pct(o.ch)} 24 h</span>`:''}</div>
+   <div class="muted">Prix Bitvavo de ${marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'—'}</div></section>
+  <div id="fiche">${ficheHtml[c]||'<section class="card"><p class="muted">Analyse en cours…</p></section>'}</div>`;
+}
+async function drawFiche(){
+  const c=coinSel;if(!c)return;
+  try{const d=await candles(c,'1d',210);if(coinSel!==c)return;ficheHtml[c]=analyse(c,d)}
+  catch(e){if(coinSel!==c)return;ficheHtml[c]=`<section class="card"><div class="stop">Historique indisponible (${esc(e.message)}). Pas d’analyse sans vraies données.</div></section>`}
+  const el=document.getElementById('fiche');if(el&&coinSel===c)el.innerHTML=ficheHtml[c];
+}
+function analyse(c,d){
+  const o=(market||[]).find(x=>x.c===c),cl=d.map(x=>x[1]).filter(v=>v>0),n=cl.length;
+  if(n<2)return '<section class="card"><p class="muted">Pas assez d’historique pour analyser cette crypto.</p></section>';
+  const last=o?o.p:cl[n-1];
+  const chg=k=>n>k?(last-cl[n-1-k])/cl[n-1-k]*100:null;
+  const ma=k=>n>=k?cl.slice(-k).reduce((a,b)=>a+b,0)/k:null;
+  const m50=ma(50),m200=ma(200),c30=chg(30);
+  const rets=[];for(let i=Math.max(1,n-30);i<n;i++)rets.push(cl[i]/cl[i-1]-1);
+  const vol=rets.length>=10?Math.sqrt(rets.reduce((a,r)=>a+r*r,0)/rets.length)*100:null;
+  const hi90=Math.max(...cl.slice(-90)),dd=(last-hi90)/hi90*100;
+  const W=[];let sc=0;const add=(k,t)=>W.push([k,t]);
+  if(m50&&m200){
+    if(last>m50&&m50>m200){sc+=2;add('up','Tendance de fond à la hausse : le prix est au-dessus de sa moyenne des 50 derniers jours, qui est elle-même au-dessus de celle des 200 jours.')}
+    else if(last<m50&&m50<m200){sc-=2;add('down','Tendance de fond à la baisse : le prix est sous sa moyenne des 50 jours, qui est elle-même sous celle des 200 jours. Acheter pendant une baisse, c’est souvent acheter trop tôt.')}
+    else add('mid','Tendance mélangée : le prix et ses moyennes des 50 et 200 jours ne vont pas dans le même sens. Le marché hésite.');
+  }else if(m50){
+    sc-=1;add('mid',`Seulement ${n} jours d’historique sur Bitvavo : crypto récente, donc plus risquée.`);
+    if(last>m50){sc+=1;add('up','Au-dessus de sa moyenne des 50 jours : le court terme est positif.')}else{sc-=1;add('down','Sous sa moyenne des 50 jours : le court terme est négatif.')}
+  }else{sc-=2;add('down',`Seulement ${n} jours d’historique : trop récent pour juger sérieusement.`)}
+  if((m50&&last>m50*1.25)||(c30!=null&&c30>50)){sc-=1;add('down',`Déjà très monté${c30!=null?' ('+pct(c30)+' en 30 jours)':''} : risque d’acheter au plus haut juste avant une correction.`)}
+  if(vol!=null){
+    if(vol>6){sc-=1;add('down',`Très agité : en moyenne ±${vol.toFixed(1).replace('.',',')} % par jour. Un stop entre −3 et −6 % risque d’être touché en une seule journée.`)}
+    else if(vol<3.5)add('up',`Mouvements plutôt calmes (±${vol.toFixed(1).replace('.',',')} % par jour en moyenne) : compatible avec un stop entre −3 et −6 %.`);
+    else add('mid',`Mouvements moyens (±${vol.toFixed(1).replace('.',',')} % par jour) : un stop à −3 % peut sauter vite, vise plutôt −5 à −6 %.`);
+  }
+  if(o){
+    if(o.vq<200000){sc-=1;add('down',`Peu échangée (${Math.round(o.vq).toLocaleString('fr-BE')} € en 24 h) : le prix bouge plus facilement et l’écart entre achat et vente est plus grand.`)}
+    else if(o.vq>5e6)add('up',`Très échangée (${(o.vq/1e6).toLocaleString('fr-BE',{maximumFractionDigits:1})} millions d’€ en 24 h) : facile d’acheter et de vendre au bon prix.`);
+  }
+  if(dd<-30)add('mid',`Elle est à ${pct(dd)} de son plus haut des 90 derniers jours. Une grosse chute n’est pas une promo : elle peut continuer.`);
+  if(c==='BTC'||c==='ETH')add('mid','Fait partie de ta poche achat régulier (60 %). Pour cette poche, tu achètes un peu à date fixe : le bon moment compte moins.');
+  let v;
+  if(MEME.has(c))v=['down','Exclu par tes règles','C’est un memecoin. Tes règles les interdisent, peu importe le graphique.'];
+  else if(sc>=2)v=['up','Plutôt bon signal','Les chiffres sont plutôt favorables. Ça ne garantit rien : vérifie et respecte ton stop.'];
+  else if(sc<=-2)v=['down','Plutôt mauvais signal','Les chiffres sont plutôt défavorables en ce moment. Mieux vaut attendre.'];
+  else v=['mid','À vérifier','Les signaux sont mélangés. « Aucun trade aujourd’hui » est souvent le bon choix.'];
+  const ic={up:'<i class="up">▲</i>',down:'<i class="down">▼</i>',mid:'<i class="muted">•</i>'};
+  const cap=S.settings.capital||0;let size='';
+  if(cap>0&&!MEME.has(c)){const risk=cap*0.01,maxS=Math.min(risk/(0.05+2*FEE),cap*0.15/3);size=`<li>${ic.mid}<span>Taille maximum pour un trade avec un stop à −5 % : <b>${eur(maxS)}</b> (1 % de risque sur ${eur(cap)}, frais compris, et au plus un tiers de ta poche trading).</span></li>`}
+  const g=chg(90),pts=d.slice(-90).map(x=>[x[0],x[1],null]);
+  const row=(l,val)=>`<div class="tile"><small class="muted">${l}</small><div class="big ${cls(val)}">${val==null?'—':pct(val)}</div></div>`;
+  return `<section class="card"><small class="muted">Avis automatique</small>
+   <div class="verdict ${v[0]==='mid'?'':v[0]}">${v[1]}</div><div class="muted">${v[2]}</div>
+   <h2 style="margin-top:16px">Pourquoi</h2><ul class="why">${W.map(([k,t])=>`<li>${ic[k]}<span>${t}</span></li>`).join('')}</ul></section>
+  <section class="card"><h2>90 derniers jours</h2>${chart(pts,150)}
+   <div class="two" style="margin-top:12px">${row('7 jours',chg(7))}${row('30 jours',c30)}</div>
+   <div class="two" style="margin-top:8px">${row('90 jours',g)}${row('Depuis le plus haut 90 j',dd)}</div></section>
+  ${MEME.has(c)?'':`<section class="card"><h2>Si tu veux trader</h2><ul class="why">
+   <li>${ic.mid}<span>Stop obligatoire entre −3 et −6 %. Exemple à −5 % : <b>${eurP(last*0.95)}</b>.</span></li>
+   <li>${ic.mid}<span>Objectif au moins 2 fois le risque. Exemple à +10 % : <b>${eurP(last*1.10)}</b>.</span></li>
+   ${size}<li>${ic.mid}<span>3 positions maximum, pas d’effet de levier, et d’abord en argent fictif.</span></li></ul></section>`}
+  <p class="muted" style="margin:4px 6px 0">Cet avis est calculé automatiquement à partir des vrais prix Bitvavo, avec des règles fixes (tendance, hausse récente, agitation, volume). Ce n’est pas un conseil financier : personne ne peut prédire le prix et aucun gain n’est garanti.</p>`;
+}
+
 // ---------- rendu et événements ----------
 let confirmWipe=false;
 function render(){
   const app=document.getElementById('app');
-  app.innerHTML=view==='home'?home():view==='reports'?reports():view==='add'?add():more();
+  app.innerHTML=view==='home'?home():view==='marche'?marche():view==='reports'?reports():view==='add'?add():more();
   for(const b of document.querySelectorAll('#nav button[data-v]'))b.classList.toggle('on',b.dataset.v===view);
   msg='';
   if(view==='home')drawChart();
+  if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()})}
   if(view==='reports')drawReports();
   if(view==='add'){const f=document.getElementById('f');f.elements.ts.value=localInput(Date.now());syncForm(f)}
 }
@@ -348,10 +455,14 @@ function syncForm(f){
 const navEl=document.getElementById('nav'),shade=document.getElementById('shade'),mb=document.getElementById('menubtn');
 function menu(open){navEl.classList.toggle('open',open);shade.classList.toggle('open',open);mb.setAttribute('aria-expanded',open)}
 mb.addEventListener('click',()=>menu(true));shade.addEventListener('click',()=>menu(false));document.getElementById('closebtn').addEventListener('click',()=>menu(false));
-navEl.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;menu(false);render();scrollTo(0,0)});
+navEl.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;coinSel=null;menu(false);render();scrollTo(0,0)});
 document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.r){range=b.dataset.r;render();return}
+  if(b.dataset.coin){coinSel=b.dataset.coin;view='marche';render();scrollTo(0,0);if(!market)getMarket().then(()=>{if(view==='marche')render()});return}
+  if(b.dataset.back){coinSel=null;render();scrollTo(0,0);return}
+  if(b.dataset.sort){mkSort=b.dataset.sort;render();return}
+  if(b.id==='tomarket'){view='marche';coinSel=null;render();scrollTo(0,0);return}
   if(b.dataset.t){const f=document.getElementById('f');f.elements.type.value=b.dataset.t;for(const x of f.querySelectorAll('[data-t]'))x.classList.toggle('sel',x===b);syncForm(f);return}
   if(b.dataset.del){if(b.dataset.sure){S.tx=S.tx.filter(x=>x.id!==b.dataset.del);save();msg='Transaction supprimée.';render()}else{b.dataset.sure='1';b.textContent='Sûr ? Appuie encore'}return}
   if(b.dataset.mail){const r=repCache[+b.dataset.mail];mail('Mon rapport crypto du '+longDay(r.end),reportText(r));return}
@@ -395,7 +506,7 @@ document.getElementById('app').addEventListener('submit',e=>{
 function alertBox(t){const f=document.getElementById('f');let w=document.getElementById('ferr');if(!w){w=document.createElement('div');w.id='ferr';w.className='warn no';f.prepend(w)}w.textContent=t;w.scrollIntoView({block:'center'})}
 
 // ---------- mises à jour ----------
-const APP_VERSION='3';
+const APP_VERSION='4';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&j.version&&String(j.version)!==APP_VERSION&&!document.getElementById('upd')){
@@ -414,8 +525,10 @@ setInterval(checkUpdate,600000);
 // ---------- démarrage ----------
 render();
 getPrices().then(render);
-setInterval(()=>{if(document.visibilityState==='visible'&&view==='home'&&!document.activeElement.matches('input,select,textarea'))getPrices().then(()=>{if(view==='home')render()})},20000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')getPrices().then(()=>{if(view==='home')render()})});
+setInterval(()=>{if(document.visibilityState!=='visible'||document.activeElement.matches('input,select,textarea'))return;
+  if(view==='home')getPrices().then(()=>{if(view==='home')render()});
+  if(view==='marche')getMarket().then(()=>{if(view==='marche')render()});},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){getPrices().then(()=>{if(view==='home')render()});if(view==='marche')getMarket().then(()=>{if(view==='marche')render()})}});
 }
 </script>
 </body>
