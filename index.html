@@ -109,7 +109,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='46';
+window.__APPV='47';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1300,11 +1300,13 @@ function robotView(){
   const R=botRun();
   if(!R)return intro+`<section class="card"><p class="muted">${botErr?'<b class="down">'+esc(botErr)+'</b> Tire la page vers le bas pour réessayer.':'Le robot rejoue les prix Bitvavo…'}</p></section>`;
   const g=R.val-c.cap,gp=g/c.cap*100,S2=BotEngine.stats(R);
+  const PN={prudent:'Prudent',dynamique:'Dynamique',audacieux:'Audacieux'};
   const me=S.paper?pSum(pPrice):null,meP=me?me.gain/S.paper.capital*100:null;
   const sc=BotEngine.scan(botData.d,{cfg:engCfg(c),now:Date.now()});
   return intro+`
   ${botPaused(c)?`<div class="warn no wide"><b>⏸️ Robot en pause</b> depuis le ${esc(shortDT(c.pauses[c.pauses.length-1][0]))} : il ne fait plus de nouvel achat. Ses positions restent protégées par leur stop.</div>`:''}
   ${R.halted?`<div class="stop wide"><b>Robot arrêté :</b> il a perdu ${eur(c.cap*(c.profile==='audacieux'?0.2:c.profile==='dynamique'?0.15:0.075))}. Il ne fait plus de nouveaux achats. Fais un rapport : qu’est-ce qui n’a pas marché ?</div>`:R.paused?'<div class="stop wide"><b>Pause :</b> ce mois perd plus de 7,5 %. Pas de nouvel achat avant le mois prochain.</div>':''}
+  <section class="card wide" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div class="muted" style="font-size:13px">Profil actuel</div><b style="font-size:18px">${PN[c.profile]||'Prudent'}</b></div><div style="display:flex;gap:8px"><button id="botpause">${botPaused(c)?'▶️ Reprendre':'⏸️ Pause'}</button><button id="botedit" class="main">⚙️ Changer de profil</button></div></section>
   <section class="card"><div class="muted" style="font-size:13px">Valeur du robot (fictive)</div>
    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="huge">${eur(R.val)}</span>${arrowPill(g,gp)}</div>
    <div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Départ</small><div class="big">${eur(c.cap)}</div></div><div class="tile"><small class="muted">Euros disponibles</small><div class="big">${eur(R.cash)}</div></div></div>
@@ -1319,7 +1321,7 @@ function robotView(){
   <section class="card"><h2 style="margin:0 0 4px">Ses achats et ventes</h2>${R.ops.length?R.ops.slice(0,40).map(o=>`<div class="row"><div><b class="${o.type==='achat'?'up':'down'}">${o.type==='achat'?'▲ Achat':'▼ Vente'}</b> ${esc(nameOf(o.coin))}<div class="s">${esc(shortDT(o.t))} · ${eurP(o.price)} · ${esc(o.why)}</div></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.eur)}</b>${o.res!=null?'<br>'+arrowPill(o.res,o.res/(o.eur-o.res)*100):''}</div></div>`).join(''):'<p class="muted">Pas encore d’opération : aucun signal pour le moment. C’est normal, il est patient : en moyenne 2 à 3 achats par mois.</p>'}
    ${R.events.length?R.events.map(e=>`<div class="warn no" style="margin-top:8px">${esc(shortDT(e.t))} : ${esc(e.msg)}</div>`).join(''):''}
    <div class="muted" style="font-size:12px;margin-top:8px">Prix d’achat = ouverture de la journée qui suit le signal. Une vente au stop est comptée au prix du stop : en vrai, le prix peut glisser un peu plus bas.</div></section>
-  <section class="card form"><button id="botpause" class="main">${botPaused(c)?'▶️ Reprendre le robot':'⏸️ Mettre en pause'}</button><button id="botedit">Changer les réglages</button><button id="botoff">Arrêter et effacer le robot</button></section>`;
+  <section class="card form"><button id="botoff">Arrêter et effacer le robot</button></section>`;
 }
 function botDivergence(R){
   const T=R.trades,n=T.length,S2=BotEngine.stats(R)||{mdd:0};let st=0,ms=0;for(const t of T){st=t.res<0?st+1:0;ms=Math.max(ms,st)}
