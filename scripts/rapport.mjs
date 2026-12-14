@@ -178,7 +178,7 @@ if (S && Array.isArray(S.tx) && S.tx.length) {
 
 // ---------- robot « Vague » (argent fictif) : notification à chaque achat, vente, pause ou arrêt ----------
 let bot = null;
-if (S && S.bot && S.bot.on && S.bot.v === 2) {
+if (S && S.bot && S.bot.on && S.bot.start) {
   try {
     const b = S.bot, cap = +b.cap || 200;
     let list = b.all !== false ? ['BTC', 'ETH', ...top50.map((x) => x.c)].filter((k, i, a) => a.indexOf(k) === i && !MEME.has(k)).slice(0, 50) : ['BTC', ...(b.coins || [])];
