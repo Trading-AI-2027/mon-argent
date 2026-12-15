@@ -236,23 +236,23 @@
     return { weather, list };
   }
 
-  // Profils de risque proposés dans l'appli (bougies 1 jour). « dynamique » dépasse la règle du 1 % : à tester en fictif.
+  // Deux profils (bougies 1 jour), tous deux à 1 % de risque par achat et 3 positions max.
+  // agressif : stop 2 × ATR, on laisse courir les gains (stop suiveur). calme : stop 4 × ATR (max 25 %), vente à 1,5 × le risque.
   const BASE_DAY = { bar: 24, regimeLen: 50, trendLen: 50, fastLen: 20, breakLen: 20, momLen: 20, atrLen: 14, timeBars: 0, coolBars: 3, btc200: true };
   const PROFILES = {
-    prudent: { riskPct: 1, maxPos: 3, maxWeightPct: 34, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 7.5 },
-    dynamique: { riskPct: 2, maxPos: 5, maxWeightPct: 25, breakLen: 10, monthLossPct: 15, dayLossPct: 6, stopLossTotalPct: 15 },
-    // audacieux : météo courte (Bitcoin au-dessus de sa moyenne 20 jours), pas de filtre 200 jours, priorité aux cryptos dont on parle dans les actus
-    audacieux: { riskPct: 2, maxPos: 5, maxWeightPct: 25, breakLen: 10, regimeLen: 20, btc200: false, newsBoost: 10, monthLossPct: 20, dayLossPct: 8, stopLossTotalPct: 20 }
+    agressif: { riskPct: 1, maxPos: 3, maxWeightPct: 34, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 7.5 },
+    calme: { riskPct: 1, maxPos: 3, maxWeightPct: 34, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 7.5, stopAtr: 4, stopMax: 25, targetR: 1.5 }
   };
+  const profKey = p => p === 'calme' ? 'calme' : 'agressif'; // anciens profils (prudent, dynamique, audacieux) → agressif
   // s = réglages de l'utilisateur {profile, cap, riskPct?, maxPos?, stopMode, targetR}; backtest = true → pas d'arrêt définitif
   function profileCfg(s, backtest) {
-    const P = PROFILES[s.profile] || PROFILES.prudent, cap = +s.cap || 200;
-    const c = Object.assign({}, BASE_DAY, P, { cap, stopMax: s.stopMode === 'regles' ? 6 : 15, targetR: +s.targetR || 0 });
-    if (!PROFILES[s.profile] || s.profile === 'prudent') { if (s.riskPct) c.riskPct = +s.riskPct; if (s.maxPos) c.maxPos = +s.maxPos; }
-    if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme choisie (Bitvavo 0,25 %, Kraken Pro 0,40 ou 0,80 %)
+    const k = profKey(s.profile), P = PROFILES[k], cap = +s.cap || 200;
+    const c = Object.assign({}, BASE_DAY, P, { cap, stopMax: P.stopMax || (s.stopMode === 'regles' ? 6 : 15), targetR: P.targetR != null ? P.targetR : (+s.targetR || 0) });
+    if (k === 'agressif') { if (s.riskPct) c.riskPct = Math.min(1, +s.riskPct); if (s.maxPos) c.maxPos = Math.min(3, +s.maxPos); }
+    if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
     c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
     delete c.stopLossTotalPct; return c;
   }
 
-  return { DEFAULTS, NAMES, PROFILES, profileCfg, run, stats, scan, group, sma, atr };
+  return { DEFAULTS, NAMES, PROFILES, profKey, profileCfg, run, stats, scan, group, sma, atr };
 });
