@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='70';
+window.__APPV='71';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -350,7 +350,7 @@ async function drawChart(){
      if(!pts.length||Date.now()-first<=(RANGES[range][1]?RANGES[range][1]*IV[iv]:Infinity)){const st=stateAt(first);pts.unshift([first,valueOf(st.q,txPrices(S.tx,first)),st.inv])}}
     if(pts.length&&prices.BTC){const st=stateAt(Date.now());pts.push([Date.now(),valueOf(st.q,prices),st.inv])}
     if(document.getElementById('chart'))document.getElementById('chart').innerHTML=chart(pts);
-  }catch(e){el.innerHTML='<p class="muted">Courbe indisponible (Bitvavo ne répond pas). Rien n’est inventé.</p>'}
+  }catch(e){el.innerHTML='<p class="muted">Courbe indisponible (les prix ne répondent pas). Rien n’est inventé.</p>'}
 }
 
 // rapports de 20 h, calculés avec les vrais prix horaires de Bitvavo
@@ -408,7 +408,7 @@ function repCard(r){
 async function drawReports(){
   const el=document.getElementById('reps');if(!el)return;
   if(!S.tx.length){el.innerHTML='<p class="muted">Pas encore de rapport : ajoute d’abord un achat.</p>';return}
-  try{repCache=await buildReports()}catch(e){el.innerHTML='<p class="muted">Rapports indisponibles : Bitvavo ne répond pas. Réessaie plus tard.</p>';return}
+  try{repCache=await buildReports()}catch(e){el.innerHTML='<p class="muted">Rapports indisponibles : les prix ne répondent pas. Réessaie plus tard.</p>';return}
   if(!document.getElementById('reps'))return;
   if(!repCache.length){el.innerHTML='<p class="muted">Le premier rapport arrive ce soir à 20 h.</p>';return}
   const list=repMore?repCache:repCache.slice(0,7);
@@ -772,7 +772,7 @@ function candleChart(d,H){
 }
 async function drawCandles(c){
   try{const d=await ohlc(c);const el=document.getElementById('fchart');if(el&&coinSel===c&&fType==='bougies')el.innerHTML=candleChart(d,190)}
-  catch(e){const el=document.getElementById('fchart');if(el)el.innerHTML='<p class="muted">Bougies indisponibles (Bitvavo ne répond pas).</p>'}
+  catch(e){const el=document.getElementById('fchart');if(el)el.innerHTML='<p class="muted">Bougies indisponibles (les prix ne répondent pas).</p>'}
 }
 async function drawFiche(){
   const c=coinSel;if(!c)return;
@@ -912,12 +912,12 @@ async function drawPCoin(){const c=pDet,el=document.getElementById('pcchart');if
     const t0=tx.find(x=>x.ts===first),pts=t0?[[first,t0.qty*t0.price,t0.eur]]:[];for(const [t,p] of await candles(c,iv,lim)){const end=t+IV[iv];if(end<=first||end>Date.now())continue;const st=pState(end),q=st.q[c]||0,cost=st.cost[c]||0;if(!q&&!cost)continue;pts.push([Math.min(end,Date.now()),q*p,cost])}
     const s=pState(Date.now()),pr=pPrice(c);if(pr!=null&&(s.q[c]||s.cost[c]))pts.push([Date.now(),(s.q[c]||0)*pr,s.cost[c]||0]);
     const e2=document.getElementById('pcchart');if(e2&&pDet===c)e2.innerHTML=pts.length>=2?chart(pts,180):'<p class="muted">La courbe apparaît après 15 minutes.</p>';
-  }catch(e){const e2=document.getElementById('pcchart');if(e2)e2.innerHTML='<p class="muted">Courbe indisponible (Bitvavo ne répond pas). Rien n’est inventé.</p>'}}
+  }catch(e){const e2=document.getElementById('pcchart');if(e2)e2.innerHTML='<p class="muted">Courbe indisponible (les prix ne répondent pas). Rien n’est inventé.</p>'}}
 
 function fictifMe(){
   if(pDet&&S.paper&&fTab!=='robot')return pCoinView(pDet);
   if(!S.paper)return `<h1>Argent fictif</h1>
-  <section class="card"><h2>Entraîne-toi sans risque</h2><p class="muted">Tu reçois un capital fictif. Tu achètes et vends la crypto que tu veux, au <b>vrai prix Bitvavo</b> du moment (frais 0,25 % comme en vrai). Tu vois ensuite si tu aurais gagné ou perdu. Aucun vrai argent n’est utilisé.</p>
+  <section class="card"><h2>Entraîne-toi sans risque</h2><p class="muted">Tu reçois un capital fictif. Tu achètes et vends la crypto que tu veux, au <b>vrai prix Kraken Pro</b> du moment (frais 0,25 % comme en vrai). Tu vois ensuite si tu aurais gagné ou perdu. Aucun vrai argent n’est utilisé.</p>
   <form id="pstart" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"><label>Avec combien veux-tu commencer ? (€)<input name="cap" inputmode="decimal" value="200"></label><button class="main">Commencer avec cet argent fictif</button></form></section>`;
   const BR=botCfg().on?botRun():null;
   const s=pSum(pPrice),g=s.gain>=0?'up':'down';
@@ -928,7 +928,7 @@ function fictifMe(){
   const opts=(pSide==='achat'?[...new Set(['BTC','ETH',...mk.map(o=>o.c),...held])]:held).map(c=>`<option value="${esc(c)}" ${c===pCoin?'selected':''}>${esc(c)}${fullName(c)&&fullName(c)!==c?' · '+esc(fullName(c)):''}${STABLE.has(c)?' · stablecoin':''}${MEME.has(c)?' · memecoin':''}</option>`).join('');
   const quick=(pSide==='achat'?[10,25,50,100]:[]).map(v=>`<button type="button" data-pamt="${v}">${v} €</button>`).join('')+`<button type="button" data-pamt="tout">Tout</button>`;
   return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Argent fictif</h1><span class="muted"><span class="dot" style="${allPErr?'background:#ef4444;box-shadow:none':''}"></span>${allPAt?(krLive()?'Kraken ':'Bitvavo ')+new Date(allPAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Chargement…'}</span></div>
-  <div class="banner" style="margin-top:8px">Entraînement : argent fictif, vrais prix Bitvavo. Pas un conseil, aucun gain garanti.</div>
+  <div class="banner" style="margin-top:8px">Entraînement : argent fictif, vrais prix Kraken Pro. Pas un conseil, aucun gain garanti.</div>
   ${allPErr?`<div class="stop">${esc(allPErr)}</div>`:''}
   ${msg?`<div class="warn ok" style="margin-top:10px">${esc(msg)}</div>`:''}
   <section class="card kpi"><small>Valeur totale (fictive)</small>
@@ -980,7 +980,7 @@ async function drawPChart(){
     if(!pts.length||Date.now()-first<=(RANGES[pRange][1]?RANGES[pRange][1]*IV[iv]:Infinity)){const st=pState(first),tp=txPrices(S.paper.tx,first);let v=st.cash;for(const c in st.q)v+=st.q[c]*(tp[c]||0);pts.unshift([first,v,S.paper.capital])}
     if(allPAt){const s=pSum(pPrice);if(!s.miss)pts.push([Date.now(),s.val,S.paper.capital])}
     const e2=document.getElementById('pchart');if(e2)e2.innerHTML=pts.length>=2?chart(pts):'<p class="muted">La courbe apparaît après quelques minutes.</p>';
-  }catch(e){el.innerHTML='<p class="muted">Courbe indisponible (Bitvavo ne répond pas). Rien n’est inventé.</p>'}
+  }catch(e){el.innerHTML='<p class="muted">Courbe indisponible (les prix ne répondent pas). Rien n’est inventé.</p>'}
 }
 // rapports de 20 h du portefeuille fictif
 async function pReports(){
@@ -1000,7 +1000,7 @@ async function pReports(){
 async function drawPReports(){
   const el=document.getElementById('reps');if(!el)return;
   if(!S.paper||!S.paper.tx.length){el.innerHTML='<p class="muted">Pas encore de rapport fictif : fais d’abord un achat dans « Argent fictif ».</p>';return}
-  try{pRepCache=await pReports()}catch(e){el.innerHTML='<p class="muted">Rapports indisponibles : Bitvavo ne répond pas. Réessaie plus tard.</p>';return}
+  try{pRepCache=await pReports()}catch(e){el.innerHTML='<p class="muted">Rapports indisponibles : les prix ne répondent pas. Réessaie plus tard.</p>';return}
   const e2=document.getElementById('reps');if(!e2||repMode!=='fictif')return;
   if(!pRepCache.length){e2.innerHTML='<p class="muted">Le premier rapport fictif arrive ce soir à 20 h.</p>';return}
   e2.innerHTML=pRepCache.slice(0,repMore?60:7).map(r=>repCard({end:r.end,fictif:true,val:r.v,base:S.paper.capital,dayGain:r.dayGain,hrs:r.hrs,ops:r.dayTx,rows:r.pos,cash:r.cash})).join('')+(pRepCache.length>7&&!repMore?'<button id="more" style="width:100%">Voir les jours précédents</button>':'');
