@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='68';
+window.__APPV='69';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -664,31 +664,44 @@ function fiche(){
    ${pa.length?pa.map(a=>`<div class="row"><div><b>${a.dir==='down'?'Sous':'Au-dessus de'} ${eurP(a.price)}</b><div class="s">${a.on===false?'Déclenchée le '+esc(shortDT(a.hit||Date.now())):'Active'}</div></div><button data-padel="${esc(a.id)}" style="min-height:36px">Supprimer</button></div>`).join(''):''}
    <div class="muted" style="font-size:12px;margin-top:8px">Dans l’appli : vérifiée toutes les 20 s quand elle est ouverte. Sur ton téléphone : vérifiée chaque heure (installation unique dans Réglages).</div></section>`;
 }
-// ---------- machine à remonter le temps : 10 000 scénarios tirés des 90 derniers jours de la crypto ----------
-const TM={};
+// ---------- simulation 1 mois : 10 000 scénarios tirés des vraies journées des 2 dernières années ----------
+const TM={};let tmAmt='50';
+const eur0=v=>(v<0?'−':'')+Math.abs(Math.round(v)).toLocaleString('fr-BE')+' €';
 function tmCard(c){const r=TM[c];
-  const body=!r?`<p class="muted" style="margin:0">Si tu achetais ${esc(nameOf(c))} maintenant, avec un stop et un objectif à 2 fois le risque : qu’est-ce qui arriverait en premier ? Je rejoue 10 000 fois les 30 prochains jours en piochant au hasard dans les vraies journées des 90 derniers jours.</p><button id="tmgo" data-tm="${esc(c)}" class="main" style="width:100%;margin-top:10px">Simuler 10 000 scénarios</button>`
-   :r.err?`<p class="down">${esc(r.err)}</p>`:r.busy?'<p class="muted">Calcul…</p>':`
-   <div class="muted" style="font-size:13px">Achat à ${eurP(r.px)} · stop ${eurP(r.stop)} (−${String(r.stopPct.toFixed(1)).replace('.',',')} %) · objectif ${eurP(r.tgt)} (+${String((r.stopPct*2).toFixed(1)).replace('.',',')} %)</div>
-   <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;margin:10px 0 8px"><div style="width:${r.win}%;background:#22c55e"></div><div style="width:${r.none}%;background:#52525b"></div><div style="width:${r.loss}%;background:#ef4444"></div></div>
-   <div class="two"><div class="tile"><small class="muted">Objectif d’abord</small><div class="big up">${Math.round(r.win)} %</div><div class="s">en ${r.dWin} jours en médiane</div></div><div class="tile"><small class="muted">Stop d’abord</small><div class="big down">${Math.round(r.loss)} %</div><div class="s">en ${r.dLoss} jours en médiane</div></div></div>
-   <div class="muted" style="margin-top:8px">Ni l’un ni l’autre en 30 jours : ${Math.round(r.none)} %. Gain moyen attendu par achat : <b class="${r.ev>=0?'up':'down'}">${r.ev>=0?'+':''}${String(r.ev.toFixed(2)).replace('.',',')} R</b> (1 R = ce que tu risques).</div>
-   <div class="muted" style="font-size:12px;margin-top:8px">${r.win>r.loss*1.15?'Plutôt favorable sur ses 90 derniers jours.':r.loss>r.win*1.15?'Plutôt défavorable sur ses 90 derniers jours.':'Proche d’un pile ou face.'} Attention : ce calcul suppose que les 30 prochains jours ressemblent aux 90 derniers. Si la crypto a beaucoup monté récemment, il est optimiste. Ce n’est pas une prévision.</div>
-   <button id="tmgo" data-tm="${esc(c)}" style="width:100%;margin-top:10px">Recalculer</button>`;
-  return `<section class="card"><h2>🎲 Machine à remonter le temps</h2>${body}</section>`}
-async function tmRun(c){TM[c]={busy:true};render();
-  try{const d=await ohlc(c);if(d.length<40)throw new Error('Pas assez d’historique pour cette crypto.');
-    const days=[];for(let i=1;i<d.length;i++){const p=d[i-1][4];days.push([d[i][2]/p,d[i][3]/p,d[i][4]/p])}
-    let tr=0;for(let i=d.length-14;i<d.length;i++){const p=d[i-1][4];tr+=Math.max(d[i][2]-d[i][3],Math.abs(d[i][2]-p),Math.abs(d[i][3]-p))}
-    const px=pPrice(c)||d[d.length-1][4],stopPct=Math.min(15,Math.max(3,2*(tr/14)/px*100)),stop=px*(1-stopPct/100),tgt=px*(1+2*stopPct/100);
-    let w=0,l=0,dw=[],dl=[];const N=10000;
-    for(let k=0;k<N;k++){let p=px,res=0;for(let j=1;j<=30;j++){const x=days[Math.floor(Math.random()*days.length)];const lo=p*x[1],hi=p*x[0];
-      if(lo<=stop){l++;dl.push(j);res=1;break}if(hi>=tgt){w++;dw.push(j);res=1;break}p=p*x[2]}}
-    const med=a=>a.length?a.sort((x,y)=>x-y)[Math.floor(a.length/2)]:'—';
-    TM[c]={px,stop,tgt,stopPct,win:w/N*100,loss:l/N*100,none:(N-w-l)/N*100,dWin:med(dw),dLoss:med(dl),ev:(2*w-l)/N};
+  const form=`<div class="muted" style="margin:0 0 10px">Combien tu mettrais dans ${esc(c)} ? Je rejoue 10 000 fois le mois qui vient, avec les vrais mouvements de ${esc(c)} des 2 dernières années, frais Kraken Pro compris (0,40 % à l’achat et à la vente).</div>
+   <div style="display:flex;gap:8px;align-items:end"><label style="flex:1">Montant (€)<input id="tmamt" inputmode="decimal" value="${esc(tmAmt)}" autocomplete="off"></label><button id="tmgo" data-tm="${esc(c)}" class="main" style="min-height:44px">Simuler</button></div>`;
+  let body='';
+  if(r&&r.busy)body='<p class="muted" style="margin:10px 0 0">Calcul de 10 000 scénarios…</p>';
+  else if(r&&r.err)body=`<p class="down" style="margin:10px 0 0">${esc(r.err)}</p>`;
+  else if(r){const A=r.amt,col=v=>v>=0?'up':'down',sg=v=>(v>=0?'+':'')+eur0(v);
+    body=`<div style="margin-top:14px;font-size:13px" class="muted">${eur0(A)} placés aujourd’hui, revendus dans 30 jours :</div>
+    <div class="two" style="margin-top:8px"><div class="tile"><small class="muted">Chance de gagner</small><div class="big up">${Math.round(r.pw)} %</div></div><div class="tile"><small class="muted">Chance de perdre</small><div class="big down">${Math.round(100-r.pw)} %</div></div></div>
+    <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;margin:12px 0 6px">${r.bk.map((x,i)=>`<div style="width:${x}%;background:${['#b91c1c','#ef4444','#22c55e','#15803d'][i]}"></div>`).join('')}</div>
+    <div class="muted" style="font-size:12px;display:flex;flex-wrap:wrap;gap:4px 12px"><span><b style="color:#b91c1c">■</b> perte &gt; 20 % : ${Math.round(r.bk[0])} %</span><span><b style="color:#ef4444">■</b> petite perte : ${Math.round(r.bk[1])} %</span><span><b style="color:#22c55e">■</b> petit gain : ${Math.round(r.bk[2])} %</span><span><b style="color:#15803d">■</b> gain &gt; 20 % : ${Math.round(r.bk[3])} %</span></div>
+    <div style="margin-top:10px">
+     <div class="row"><div>Résultat du milieu (la moitié fait mieux)</div><b class="${col(r.p50)}">${sg(r.p50)}</b></div>
+     <div class="row"><div>1 fois sur 10, mieux que</div><b class="${col(r.p90)}">${sg(r.p90)}</b></div>
+     <div class="row"><div>1 fois sur 10, pire que</div><b class="${col(r.p10)}">${sg(r.p10)}</b></div>
+     <div class="row"><div>1 fois sur 100, pire que</div><b class="${col(r.p1)}">${sg(r.p1)}</b></div></div>
+    <div class="muted" style="font-size:12px;margin-top:8px">Basé sur ${r.days} vraies journées de ${esc(c)}. Ce n’est pas une prévision : le calcul suppose que le mois qui vient ressemble aux 2 dernières années. Si ${esc(c)} a beaucoup monté, il est trop optimiste. Et une chute jamais vue peut toujours arriver.</div>`}
+  return `<section class="card"><h2>🎲 Simulation sur 1 mois</h2>${form}${body}</section>`}
+async function tmRun(c){const amt=parseFloat(String(tmAmt).replace(',','.'));if(!(amt>0)){toast('Mets un montant en euros');return}
+  TM[c]={busy:true};render();
+  try{let d=[];try{d=(await krOHLC(c,1440)).map(x=>x.c)}catch(e){}
+    if(d.length<200){try{const r=await fetch(`${API}/${c}-EUR/candles?interval=1d&limit=730`);if(r.ok){const b=(await r.json()).map(x=>[+x[0],+x[4]]).filter(x=>x[1]>0).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);if(b.length>d.length)d=b}}catch(e){}}
+    if(d.length<60)throw new Error('Pas assez d’historique pour cette crypto.');
+    const R=[];for(let i=1;i<d.length;i++)R.push(d[i]/d[i-1]);
+    const N=10000,B=5,out=new Float64Array(N),fee=0.004;
+    // on tire des blocs de 5 vraies journées à la suite, pour garder les séries de hausses et de baisses
+    for(let k=0;k<N;k++){let m=1;for(let j=0;j<30;j+=B){const s=Math.floor(Math.random()*(R.length-B));for(let q=0;q<B;q++)m*=R[s+q]}
+      out[k]=amt*(1-fee)*m*(1-fee)-amt}
+    const so=Array.from(out).sort((a,b)=>a-b),Q=f=>so[Math.min(N-1,Math.floor(f*N))];
+    let w=0,bk=[0,0,0,0];for(const v of so){if(v>0)w++;const r=v/amt;bk[r<-0.2?0:r<0?1:r<=0.2?2:3]++}
+    TM[c]={amt,pw:w/N*100,bk:bk.map(x=>x/N*100),p50:Q(.5),p90:Q(.9),p10:Q(.1),p1:Q(.01),days:d.length};
   }catch(e){TM[c]={err:e.message}}
   if(view==='marche')render()}
-document.getElementById('app').addEventListener('click',e=>{const b=e.target.closest('#tmgo');if(b)tmRun(b.dataset.tm)});
+document.getElementById('app').addEventListener('click',e=>{const b=e.target.closest('#tmgo');if(b){const i=document.getElementById('tmamt');if(i)tmAmt=i.value;tmRun(b.dataset.tm)}});
+document.getElementById('app').addEventListener('input',e=>{if(e.target.id==='tmamt')tmAmt=e.target.value});
 // ===== Radar « Top 5 du moment » : classement selon les règles du robot + historique réel de chaque crypto (6 ans Bitvavo) =====
 let RAD=null,radBusy=false,radErr='',radAmt='20',radGoal='10';
 const RAD_TEST={top:45,all:45,n:283};// test 2021-2026 : top 5 « meilleures chances » vs toutes les cryptos, gagnantes à 2 semaines (%)
