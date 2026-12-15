@@ -111,7 +111,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='60';
+window.__APPV='61';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -161,6 +161,7 @@ const RANGES={'1j':['15m',96],'7j':['1h',168],'30j':['4h',180],'Tout':['1d',null
 const blank=()=>({v:1,settings:{capital:0,mode:'fictif',start:dayKey(Date.now()),email:''},tx:[]});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tx)return s}catch(e){}return blank()}
 let S=load();
+for(const x of S.tx||[])if(x.coin&&!COINS[x.coin])COINS[x.coin]={n:x.coin,c:'#52525b'};
 // Plateforme où Nathan achète : change les frais utilisés partout (les prix et l’historique restent ceux de Bitvavo)
 const PLAT={bitvavo:{n:'Bitvavo',f:0.25},krakenl:{n:'Kraken Pro (ordre limite)',f:0.40},krakenm:{n:'Kraken Pro (ordre au marché)',f:0.80}};
 const platKey=()=>'krakenl';// l’appli suit Kraken Pro (ordre limite 0,40 %)
@@ -305,7 +306,7 @@ function home(){
   const g=s.gain>=0?'up':'down', arrow=s.gain>=0?'↗':'↘';
   return `${banner()}
   ${!ghOn()?'<section class="card wide" style="display:flex;align-items:center;gap:12px"><div style="flex:1" class="muted">Connecte-toi à ton compte pour retrouver tes données sur tous tes appareils.</div><button id="gologin" class="main" style="min-height:40px">Se connecter</button></section>':''}
-  <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Mon argent</h1><span class="muted"><span class="dot" style="${priceErr?'background:#ef4444;box-shadow:none':''}"></span>${priceAt?'Bitvavo '+new Date(priceAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'Chargement…'}</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Mon argent</h1><span class="muted"><span class="dot" style="${priceErr?'background:#ef4444;box-shadow:none':''}"></span>${priceAt?(krLive()?'Kraken ':'Bitvavo ')+new Date(priceAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'Chargement…'}</span></div>
   ${priceErr?`<div class="stop">${esc(priceErr)}</div>`:''}
   ${stopped()?`<div class="stop"><b>Trading arrêté.</b> Ton trading a perdu ${eur(-s.trRes)} (limite 15 €). Pas de nouveau trade.<br><button class="main" style="margin-top:10px" id="stopmail">Préparer l'e-mail du rapport</button></div>`:''}
   <section class="card kpi">
@@ -611,6 +612,34 @@ function marche(){
   ${mkSort==='top'?radarView():''}
   ${mkSort==='top'?'':actusCard()}`;
 }
+// ===== Acheter / vendre directement depuis la fiche d'une crypto (fictif ou réel) =====
+let ftMode='fictif',ftSide='achat',ftAmt='';
+function addCoin(c){if(!COINS[c])COINS[c]={n:fullName(c)||c,c:'#52525b'}}
+function ftCard(c){const pr=pPrice(c)||prices[c],ps=S.paper?pSum(pPrice):null,ph=ps?(ps.q[c]||0):0,rs=stateAt(Date.now()),rh=COINS[c]?((rs.qp.DCA[c]||0)+(rs.qp.Trading[c]||0)):0;
+  const btn=(k,v,l,cur)=>`<button type="button" class="${cur===v?'sel':''}" data-${k}="${v}">${l}</button>`;
+  const kr=`https://pro.kraken.com/app/trade/${c.toLowerCase()}-eur`;
+  return `<section class="card"><h2 style="margin:0 0 10px">Acheter / vendre ${esc(c)}</h2>
+   <div class="tabs">${btn('ftmode','fictif','🎮 Fictif',ftMode)}${btn('ftmode','reel','💶 Réel',ftMode)}</div>
+   <div class="tabs" style="margin-top:8px">${btn('ftside','achat','Acheter',ftSide)}${btn('ftside','vente','Vendre',ftSide)}</div>
+   <form id="ftf" class="form" style="margin-top:10px"><input type="hidden" name="coin" value="${esc(c)}">
+    <label>Montant (€)<input name="amt" inputmode="decimal" placeholder="ex. 20" value="${esc(ftAmt)}" autocomplete="off"></label>
+    ${ftMode==='reel'?`<div class="two"><label>Prix payé (€)<input name="price" inputmode="decimal" value="${pr?String(pr).replace('.',','):''}"></label><label>Poche<select name="pocket"><option value="DCA">DCA</option><option value="Trading">Trading</option></select></label></div>`:''}
+    <div class="s">Prix Kraken Pro : <b>${pr?eurP(pr):'—'}</b> · tu as ${ftMode==='fictif'?(S.paper?`${eur(ph*(pr||0))} en fictif · ${eur(ps.cash)} disponibles`:'pas encore d’argent fictif'):`${eur(rh*(pr||0))} en réel`}</div>
+    ${ftMode==='reel'?`<a href="${kr}" target="_blank" rel="noopener" class="linkbtn" style="text-align:center">1. ${ftSide==='achat'?'Acheter':'Vendre'} sur Kraken Pro ↗</a><button class="main">2. Noter mon ${ftSide==='achat'?'achat':'vente'} réel${ftSide==='achat'?'':'le'}</button><div class="s">L’appli ne touche jamais à ton compte : tu passes l’ordre toi-même sur Kraken Pro, puis tu le notes ici pour le suivi et les rapports.</div>`
+     :S.paper?`<button class="main">${ftSide==='achat'?'Acheter':'Vendre'} en fictif</button>`:'<button type="button" class="main" data-v-go="fictif">Commencer l’argent fictif</button>'}
+   </form></section>`}
+function ftSubmit(f){const c=f.elements.coin.value,a=num(f.elements.amt.value);if(!(a>0)){toast('Indique un montant.');return}
+  if(ftMode==='fictif'){if(!S.paper)return;const pr=pPrice(c),s=pSum(pPrice);if(!pr){toast('Prix indisponible.');return}
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    if(ftSide==='achat'){if(a>s.cash+1e-9){toast('Pas assez d’euros fictifs ('+eur(s.cash)+').');return}S.paper.tx.push({id,ts:Date.now(),type:'achat',coin:c,eur:a,price:pr,qty:a*(1-FEE)/pr})}
+    else{const have=s.q[c]||0;if(!have){toast('Tu n’as pas de '+c+' fictif.');return}let q=a/pr;if(q>=have*0.999)q=have;S.paper.tx.push({id,ts:Date.now(),type:'vente',coin:c,eur:q*pr*(1-FEE),price:pr,qty:q})}
+    save();pRepCache=null;ftAmt='';toast((ftSide==='achat'?'✅ Achat fictif ':'✅ Vente fictive ')+c+' à '+eurP(pr));render();return}
+  const price=num(f.elements.price.value),pocket=f.elements.pocket.value;if(!(price>0)){toast('Indique le prix payé.');return}
+  addCoin(c);const qty=ftSide==='achat'?a*(1-FEE)/price:a/(price*(1-FEE));
+  if(ftSide==='vente'){const have=stateAt(Date.now()).qp[pocket][c]||0;if(qty>have*1.001+1e-12){toast('Tu n’as pas assez de '+c+' dans la poche '+pocket+'.');return}}
+  if(S.demo)S.demo=false;
+  S.tx.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),type:ftSide,coin:c,pocket,eur:a,price,qty,ok:true,stop:null,target:null});
+  save();repCache=null;ftAmt='';prices[c]=pPrice(c)||price;toast('✅ '+(ftSide==='achat'?'Achat':'Vente')+' réel(le) noté(e) : '+c+' '+eur(a));render()}
 function fiche(){
   const c=coinSel,o=(marketAll.length?marketAll:market||[]).find(x=>x.c===c),p=o?o.p:prices[c];
   const isFav=(S.fav||[]).includes(c),pa=(S.palerts||[]).filter(a=>a.coin===c);
@@ -618,6 +647,7 @@ function fiche(){
   <section class="card kpi" style="margin-top:12px"><div style="display:flex;align-items:center;gap:10px">${icon(c,34)}<small>${esc(c)}/EUR${fullName(c)?' · '+esc(fullName(c)):''}</small></div>
    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${p?eurP(p):'—'}</span>${o&&o.ch!=null?`<span class="pill ${o.ch>=0?'up':'down'}">${o.ch>=0?'↗':'↘'} ${pct(o.ch)} 24 h</span>`:''}</div>
    <div class="muted">Prix ${krLive()?'Kraken Pro en direct, ':'Bitvavo de '}${marketAt?new Date(marketAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'—'}</div></section>
+  ${ftCard(c)}
   <div id="fiche">${ficheHtml[c]||'<section class="card"><p class="muted">Analyse en cours…</p></section>'}</div>
   ${tmCard(c)}
   ${actusCard(c)}
@@ -874,7 +904,7 @@ function fictifMe(){
   if(pSide==='achat'&&!pCoin)pCoin='BTC';
   const opts=(pSide==='achat'?[...new Set(['BTC','ETH',...mk.map(o=>o.c),...held])]:held).map(c=>`<option value="${esc(c)}" ${c===pCoin?'selected':''}>${esc(c)}${fullName(c)&&fullName(c)!==c?' · '+esc(fullName(c)):''}${STABLE.has(c)?' · stablecoin':''}${MEME.has(c)?' · memecoin':''}</option>`).join('');
   const quick=(pSide==='achat'?[10,25,50,100]:[]).map(v=>`<button type="button" data-pamt="${v}">${v} €</button>`).join('')+`<button type="button" data-pamt="tout">Tout</button>`;
-  return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Argent fictif</h1><span class="muted"><span class="dot" style="${allPErr?'background:#ef4444;box-shadow:none':''}"></span>${allPAt?'Bitvavo '+new Date(allPAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Chargement…'}</span></div>
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Argent fictif</h1><span class="muted"><span class="dot" style="${allPErr?'background:#ef4444;box-shadow:none':''}"></span>${allPAt?(krLive()?'Kraken ':'Bitvavo ')+new Date(allPAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Chargement…'}</span></div>
   <div class="banner" style="margin-top:8px">Entraînement : argent fictif, vrais prix Bitvavo. Pas un conseil, aucun gain garanti.</div>
   ${allPErr?`<div class="stop">${esc(allPErr)}</div>`:''}
   ${msg?`<div class="warn ok" style="margin-top:10px">${esc(msg)}</div>`:''}
@@ -925,7 +955,7 @@ function pTrade(){
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   if(pSide==='achat'){if(a>s.cash+1e-9)return;S.paper.tx.push({id,ts:Date.now(),type:'achat',coin:c,eur:Math.min(a,s.cash),price:pr,qty:Math.min(a,s.cash)*(1-FEE)/pr})}
   else{const have=s.q[c]||0;if(!have)return;let q=a/pr;if(q>=have*0.999)q=have;S.paper.tx.push({id,ts:Date.now(),type:'vente',coin:c,eur:q*pr*(1-FEE),price:pr,qty:q})}
-  save();pAmt='';pRepCache=null;msg=(pSide==='achat'?'Achat fictif enregistré':'Vente fictive enregistrée')+' au prix Bitvavo de '+eurP(pr)+'.';render();
+  save();pAmt='';pRepCache=null;msg=(pSide==='achat'?'Achat fictif enregistré':'Vente fictive enregistrée')+' au prix Kraken Pro de '+eurP(pr)+'.';render();
 }
 async function drawPChart(){
   const el=document.getElementById('pchart');if(!el||!S.paper||!S.paper.tx.length)return;
@@ -969,7 +999,7 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.dataset.rmode){repMode=b.dataset.rmode;repMore=false;render();return}
   if(b.id==='preset'){if(b.dataset.sure){S.paper=null;save();pRepCache=null;msg='Argent fictif remis à zéro.';render()}else{b.dataset.sure='1';b.textContent='Sûr ? Tout ton historique fictif sera effacé'}return}
 });
-document.getElementById('app').addEventListener('input',e=>{const f=e.target.form;if(f&&f.id==='pf'){pAmt=f.elements.amt.value;pPreview()}});
+document.getElementById('app').addEventListener('input',e=>{const f=e.target.form;if(f&&f.id==='ftf'&&e.target.name==='amt')ftAmt=e.target.value;if(f&&f.id==='pf'){pAmt=f.elements.amt.value;pPreview()}});
 document.getElementById('app').addEventListener('change',e=>{const f=e.target.form;if(f&&f.id==='pf'){pCoin=f.elements.coin.value;pPreview()}});
 
 // ---------- rendu et événements ----------
@@ -1044,6 +1074,7 @@ document.getElementById('app').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='pstart'){const c=num(f.elements.cap.value);if(!(c>0))return;S.paper={capital:c,start:Date.now(),tx:[]};save();msg='C’est parti avec '+eur(c)+' fictifs.';render();return}
   if(f.id==='pf'){pTrade();return}
+  if(f.id==='ftf'){ftSubmit(f);return}
   if(f.id==='set'){const c=num(f.elements.capital.value);S.settings={capital:c>0?c:0,mode:f.elements.mode.value,start:f.elements.start.value||dayKey(Date.now()),email:f.elements.email.value.trim()};save();msg='Réglages enregistrés.';render();return}
   const type=f.elements.type.value,eurv=num(f.elements.eur.value),price=num(f.elements.price.value),ts=new Date(f.elements.ts.value).getTime();
   let qty=num(f.elements.qty.value);
@@ -1536,6 +1567,9 @@ function howView(){
 document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ftab){fTab=b.dataset.ftab;botEdit=false;render();return}
+  if(b.dataset.ftmode){ftMode=b.dataset.ftmode;render();return}
+  if(b.dataset.ftside){ftSide=b.dataset.ftside;render();return}
+  if(b.dataset.vGo){goView(b.dataset.vGo);return}
   if(b.dataset.pcoin){pDet=b.dataset.pcoin;viewAnim=true;render();scrollTo(0,0);return}
   if(b.dataset.pback){pDet=null;viewAnim=true;render();scrollTo(0,0);return}
   if(b.dataset.bsub){botSub=b.dataset.bsub;render();return}
