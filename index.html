@@ -50,6 +50,7 @@ main.vin{animation:vin .28s ease}@keyframes vin{from{opacity:0;transform:transla
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#000;z-index:80;pointer-events:none}
 input[type=datetime-local],input[type=date]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
 input[type=datetime-local]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left}
+html{height:100%;background:var(--bg)}body{min-height:100vh;min-height:100dvh;box-sizing:border-box}#tabbar{bottom:0!important}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:95;max-width:520px;margin:0 auto;background:#f4f4f5;color:#000;border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:15px;transform:translateY(calc(100% + 140px));opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}#toast.on{transform:none;opacity:1}@media(min-width:900px){#toast{bottom:24px}}
 #lock{position:fixed;inset:0;z-index:3000;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .25s}#lock.out{opacity:0}body.locked{overflow:hidden}.lkbox{text-align:center;width:min(320px,88vw)}
 .lkdots{display:flex;justify-content:center;gap:14px;margin:22px 0 26px}.lkdots i{width:14px;height:14px;border-radius:50%;border:2px solid #52525b}.lkdots i.on{background:var(--up);border-color:var(--up)}.lkdots.shake{animation:shk .4s}@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
@@ -107,13 +108,13 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
  .card{padding:20px;transition:border-color .2s ease}.card:hover{border-color:#2f2f36}
  .row.coin:hover,button:hover{border-color:#3f3f46}
 }
-html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+html,body{touch-action:pan-x pan-y;min-height:100%;-webkit-text-size-adjust:100%}
 </style>
 </head>
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='63';
+window.__APPV='64';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -998,7 +999,7 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.dataset.pamt){const f=document.getElementById('pf'),s=pSum(pPrice),c=f.elements.coin.value;
     let v=b.dataset.pamt==='tout'?(pSide==='achat'?s.cash:(s.q[c]||0)*(pPrice(c)||0)):+b.dataset.pamt;
     v=Math.floor(v*100)/100;f.elements.amt.value=pAmt=String(v).replace('.',',');pPreview();return}
-  if(b.dataset.rmode){repMode=b.dataset.rmode;repMore=false;render();return}
+  if(b.dataset.rmode){repMode=b.dataset.rmode;repMore=false;render();scrollTo(0,0);return}
   if(b.id==='preset'){if(b.dataset.sure){S.paper=null;save();pRepCache=null;msg='Argent fictif remis à zéro.';render()}else{b.dataset.sure='1';b.textContent='Sûr ? Tout ton historique fictif sera effacé'}return}
 });
 document.getElementById('app').addEventListener('input',e=>{const f=e.target.form;if(f&&f.id==='ftf'&&e.target.name==='amt')ftAmt=e.target.value;if(f&&f.id==='pf'){pAmt=f.elements.amt.value;pPreview()}});
