@@ -1,0 +1,437 @@
+{
+ "date": "2026-12-15",
+ "at": "2026-12-15T19:26:41.041Z",
+ "source": "Bitvavo",
+ "test": false,
+ "btc": {
+  "p": 42405,
+  "ch": -2.519482310751477,
+  "v": "Plutôt mauvais signal",
+  "c7": -2.6023244062657906,
+  "c30": -28.448494052138702
+ },
+ "eth": {
+  "p": 1311.45,
+  "ch": -2.5907466965751254,
+  "v": "Plutôt mauvais signal",
+  "c7": -0.2714787607792989,
+  "c30": -21.234234234234233
+ },
+ "ups": 20,
+ "downs": 22,
+ "best": {
+  "c": "ARK",
+  "n": "Ark",
+  "ch": 31.197716760161402
+ },
+ "worst": {
+  "c": "EDEN",
+  "n": "OpenEden",
+  "ch": -65.0509377706379
+ },
+ "good": [],
+ "conseil": "Aucun signal clairement bon ce soir. « Aucun trade aujourd’hui » est un bon choix.",
+ "list": [
+  {
+   "c": "BTC",
+   "n": "Bitcoin",
+   "p": 42405,
+   "ch": -2.519482310751477,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ETH",
+   "n": "Ethereum",
+   "p": 1311.45,
+   "ch": -2.5907466965751254,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "SOL",
+   "n": "Solana",
+   "p": 52.262,
+   "ch": -1.678142755013739,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "XRP",
+   "n": "XRP",
+   "p": 0.70224,
+   "ch": -1.8820471978874103,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "HYPE",
+   "n": "Hyperliquid",
+   "p": 60.177,
+   "ch": 3.642657848506772,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "ADA",
+   "n": "Cardano",
+   "p": 0.1133,
+   "ch": 0.9354120267260537,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "NEAR",
+   "n": "Near Protocol",
+   "p": 2.1986,
+   "ch": -0.7851985559566923,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "TAO",
+   "n": "Bittensor",
+   "p": 136.99,
+   "ch": -2.1499999999999937,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "EDEN",
+   "n": "OpenEden",
+   "p": 0.052865,
+   "ch": -65.0509377706379,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "SUI",
+   "n": "Sui",
+   "p": 0.51096,
+   "ch": -3.192436672287382,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "O",
+   "n": "o1.exchange",
+   "p": 0.95192,
+   "ch": 11.819570069305774,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "PEPE",
+   "n": "Pepe",
+   "p": 0.0000032482,
+   "ch": -2.716463505945067,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "ICNT",
+   "n": "Impossible Cloud Network",
+   "p": 0.42127,
+   "ch": 3.050391389432481,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "ALGO",
+   "n": "Algorand",
+   "p": 0.092822,
+   "ch": 6.626997346444116,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "QNT",
+   "n": "Quant",
+   "p": 107.422,
+   "ch": 1.0136914165350213,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "LINK",
+   "n": "Chainlink",
+   "p": 6.648,
+   "ch": 0.5901044030866954,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "DOGE",
+   "n": "Dogecoin",
+   "p": 0.04226,
+   "ch": -3.4895405133826656,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "STRK",
+   "n": "Starknet Token",
+   "p": 0.041408,
+   "ch": 4.716384695141993,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "FET",
+   "n": "Fetch.ai",
+   "p": 0.07641,
+   "ch": -2.637614678899068,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ENA",
+   "n": "Ethena",
+   "p": 0.09441,
+   "ch": 0.6395906619763239,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "TRUMP",
+   "n": "OFFICIAL TRUMP",
+   "p": 0.719,
+   "ch": 1.1678626706064408,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "SYN",
+   "n": "Synapse",
+   "p": 0.063711,
+   "ch": 1.5703217166725119,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "UNI",
+   "n": "Uniswap",
+   "p": 3.6733,
+   "ch": 1.003629564452259,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "LTC",
+   "n": "Litecoin",
+   "p": 37.022,
+   "ch": -2.2934206011981733,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "MANTRA",
+   "n": "Mantra",
+   "p": 0.001194,
+   "ch": -2.847843775427184,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "DOT",
+   "n": "Polkadot",
+   "p": 0.5071,
+   "ch": 0.2372010278711166,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "XLM",
+   "n": "Stellar",
+   "p": 0.11073,
+   "ch": -1.3629075360769674,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ONDO",
+   "n": "Ondo",
+   "p": 0.19069,
+   "ch": -2.310450819672138,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "USELESS",
+   "n": "Useless",
+   "p": 0.080198,
+   "ch": 9.353950203168896,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "PUMP",
+   "n": "Pump.fun",
+   "p": 0.0022121,
+   "ch": -0.07679103803416354,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "HBAR",
+   "n": "Hedera",
+   "p": 0.042432,
+   "ch": -1.474446792207499,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "KAIA",
+   "n": "Kaia",
+   "p": 0.025317,
+   "ch": 4.845322400298178,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "CFG",
+   "n": "Centrifuge",
+   "p": 0.050856,
+   "ch": 17.613320999074926,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "AAVE",
+   "n": "Aave",
+   "p": 80.96,
+   "ch": -1.2562507622880854,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "WLD",
+   "n": "Worldcoin",
+   "p": 0.18243,
+   "ch": -3.4404276716243998,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ARK",
+   "n": "Ark",
+   "p": 0.13331,
+   "ch": 31.197716760161402,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "GEN",
+   "n": "GenLayer",
+   "p": 0.023769,
+   "ch": 8.040909090909091,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "WLFI",
+   "n": "World Liberty Financial",
+   "p": 0.00581,
+   "ch": -6.138933764135705,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ACT",
+   "n": "Act I : The AI Prophecy",
+   "p": 0.006962,
+   "ch": -0.7413743940690043,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "RENDER",
+   "n": "Render",
+   "p": 0.919,
+   "ch": -2.802749867794814,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "TRX",
+   "n": "Tron",
+   "p": 0.2597,
+   "ch": 0.2935042867073387,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "VVV",
+   "n": "Venice Token",
+   "p": 21.3645,
+   "ch": 2.057438209976201,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "CHILLGUY",
+   "n": "Just a chill guy",
+   "p": 0.0063187,
+   "ch": 1.3277955066630327,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "AVAX",
+   "n": "Avalanche",
+   "p": 5.2364,
+   "ch": -1.1869492197082625,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "PNUT",
+   "n": "Peanut the Squirrel",
+   "p": 0.013408,
+   "ch": -35.21140372070549,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "TRUST",
+   "n": "Intuition",
+   "p": 0.068426,
+   "ch": -7.448635927123204,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "ARB",
+   "n": "Arbitrum",
+   "p": 0.09206,
+   "ch": -1.148931600987868,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "BNB",
+   "n": "Binance Coin",
+   "p": 407.3,
+   "ch": -1.444576185060607,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "LSK",
+   "n": "Lisk",
+   "p": 0.11177,
+   "ch": 5.592820028341988,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "SENT",
+   "n": "Sentient",
+   "p": 0.021109,
+   "ch": 5.381658429434372,
+   "v": "À vérifier",
+   "k": "mid"
+  }
+ ],
+ "text": "BTC 42 405,00 € (−2,5 % sur 24 h) : Plutôt mauvais signal\nETH 1 311,45 € (−2,6 % sur 24 h) : Plutôt mauvais signal\nMarché : 20 en hausse, 22 en baisse sur 24 h.\nPlus forte hausse : ARK +31,2 %. Plus forte baisse : EDEN −65,1 %.\nAucun signal clairement bon ce soir. « Aucun trade aujourd’hui » est un bon choix."
+}
