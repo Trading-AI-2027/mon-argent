@@ -111,7 +111,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='58';
+window.__APPV='59';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -217,9 +217,10 @@ async function getPrices(){
 async function candles(coin,interval,limit){
   const k=coin+interval+limit, c=candleCache[k];
   if(c&&Date.now()-c.at<120000)return c.d;
-  let d=[];try{const r=await fetch(`${API}/${coin}-EUR/candles?interval=${interval}&limit=${limit}`);
+  let d=[];if(KR_IV[interval]&&limit<=720)try{d=(await krOHLC(coin,KR_IV[interval])).map(x=>[x.t,x.c]).slice(-limit)}catch(e){}
+  if(!d.length)try{const r=await fetch(`${API}/${coin}-EUR/candles?interval=${interval}&limit=${limit}`);
     if(r.ok)d=(await r.json()).map(x=>Array.isArray(x)?[+x[0],+x[4]]:[+x.timestamp,+x.close]).sort((a,b)=>a[0]-b[0])}catch(e){}
-  if(!d.length&&KR_IV[interval])d=(await krOHLC(coin,KR_IV[interval])).map(x=>[x.t,x.c]).slice(-limit);
+  if(!d.length&&KR_IV[interval])try{d=(await krOHLC(coin,KR_IV[interval])).map(x=>[x.t,x.c]).slice(-limit)}catch(e){}
   if(!d.length)throw new Error('Pas de prix');
   candleCache[k]={at:Date.now(),d};return d;
 }
@@ -285,7 +286,7 @@ document.addEventListener('touchstart',e=>{const b=e.target.closest&&e.target.cl
 document.addEventListener('touchend',()=>{if(chBox){const b=chBox;clearTimeout(chTimer);chTimer=setTimeout(()=>chartHide(b),4000)}});
 document.addEventListener('pointerup',()=>{if(chBox){const b=chBox;clearTimeout(chTimer);chTimer=setTimeout(()=>chartHide(b),4000)}});
 function split(st,p,cash){
-  const parts=Object.keys(COINS).map(c=>[COINS[c].n,COINS[c].c,(st.q[c]>1e-12&&p[c])?st.q[c]*p[c]:0]).filter(x=>x[2]>0);
+  const parts=Object.keys(COINS).map(c=>[c,COINS[c].c,(st.q[c]>1e-12&&p[c])?st.q[c]*p[c]:0]).filter(x=>x[2]>0);
   if(cash>0)parts.push(['Réserve (€ non investis)',CASH,cash]);
   const tot=parts.reduce((a,x)=>a+x[2],0);if(!tot)return {bar:'',legend:'<p class="muted">Rien d’investi pour le moment.</p>'};
   return {bar:'<div class="split">'+parts.map(x=>`<div style="width:${x[2]/tot*100}%;background:${x[1]}"></div>`).join('')+'</div>',
@@ -322,7 +323,7 @@ function home(){
   </section>
   <section class="card"><h2>Dans quoi est mon argent</h2>${sp.bar}<div style="margin-top:12px">${sp.legend}</div><div style="margin-top:10px">${plan}</div></section>
   <section class="card"><h2>Prix en direct (€)</h2>
-  ${Object.keys(COINS).map(c=>`<button class="row coin" data-coin="${c}"><div><b>${COINS[c].n}</b> <span class="s">${c}</span><div class="s">${s.q[c]>1e-12?'Tu as '+s.q[c].toLocaleString('fr-BE',{maximumFractionDigits:6})+' '+c:'Tu n’en as pas'}</div></div><div class="r"><b>${p[c]?eur(p[c]):'—'}</b><div class="s">${p[c]&&s.q[c]>1e-12?eur(s.q[c]*p[c]):''}</div></div></button>`).join('')}<button id="tomarket" style="margin-top:12px;width:100%">Voir les 50 cryptos du marché →</button></section>
+  ${Object.keys(COINS).map(c=>`<button class="row coin" data-coin="${c}"><div><b>${c}</b> <span class="s">${COINS[c].n}</span><div class="s">${s.q[c]>1e-12?'Tu as '+s.q[c].toLocaleString('fr-BE',{maximumFractionDigits:6})+' '+c:'Tu n’en as pas'}</div></div><div class="r"><b>${p[c]?eur(p[c]):'—'}</b><div class="s">${p[c]&&s.q[c]>1e-12?eur(s.q[c]*p[c]):''}</div></div></button>`).join('')}<button id="tomarket" style="margin-top:12px;width:100%">Voir les 50 cryptos du marché →</button></section>
   <section class="card"><h2>Mes règles</h2>
   <div class="box"><div class="two"><div class="tile"><small class="muted">Positions</small><div class="big">${s.open} / 3</div></div><div class="tile"><small class="muted">Trading</small><div class="big ${cls(s.trRes)}">${sgn(s.trRes)}</div></div></div>
    <div class="muted">Limite de perte du trading : −15 €</div>
@@ -344,7 +345,7 @@ async function drawChart(){
 // rapports de 20 h, calculés avec les vrais prix horaires de Bitvavo
 async function buildReports(){
   const cs=coinsUsed();if(!cs.length)return [];
-  const data={};for(const c of cs)data[c]=await candles(c,'1h',1440);
+  const data={};for(const c of cs)data[c]=await candles(c,'1h',720);
   const map={};for(const c of cs)map[c]=new Map(data[c]);
   const times=data[cs[0]].map(x=>x[0]);
   const pAt=t=>{const p={};for(const c of cs){const v=map[c].get(t);if(v===undefined)return null;p[c]=v}return p};
@@ -390,6 +391,7 @@ function repCard(r){
    <h2 style="margin:16px 0 4px;font-size:16px">Achats et ventes du jour</h2>
    ${r.ops.length?r.ops.map(x=>`<div class="row"><div><b class="${x.type==='achat'?'up':'down'}">${x.type==='achat'?'▲ Achat':'▼ Vente'}</b> ${esc(nameOf(x.coin))}<div class="s">à ${esc(hm(x.ts))} · prix ${eurP(x.price)}</div></div><div class="r"><b>${eur(x.eur)}</b></div></div>`).join(''):'<p class="muted">Aucun achat ni vente ce jour-là.</p>'}
    ${r.hrs&&r.hrs.length>1?`<div style="margin-top:12px">${chart(r.hrs,80)}</div>`:''}
+   <div class="s" style="margin-top:8px">Prix ${krLive()?'Kraken Pro':'Bitvavo'}, bougie horaire de 20 h.</div>
    ${r.extra||''}</section>`;
 }
 async function drawReports(){
@@ -417,7 +419,7 @@ function add(){
   <form class="form card" id="f">
    <div class="two"><button type="button" class="sel" data-t="achat">Achat</button><button type="button" data-t="vente">Vente</button></div>
    <input type="hidden" name="type" value="achat">
-   <label>Crypto<select name="coin">${Object.keys(COINS).map(c=>`<option value="${c}">${COINS[c].n} (${c})</option>`).join('')}</select></label>
+   <label>Crypto<select name="coin">${Object.keys(COINS).map(c=>`<option value="${c}">${c} (${COINS[c].n})</option>`).join('')}</select></label>
    <label>Poche<select name="pocket"><option value="DCA">Achat régulier (DCA)</option><option value="Trading">Trading</option></select></label>
    <label>Date et heure<input type="datetime-local" name="ts" required></label>
    <label><span id="eurl">Montant payé (€, frais compris)</span><input name="eur" inputmode="decimal" placeholder="ex. 25,00" required></label>
@@ -937,7 +939,7 @@ async function drawPChart(){
 // rapports de 20 h du portefeuille fictif
 async function pReports(){
   const cs=pCoinsUsed();if(!cs.length)return [];
-  const map={};for(const c of cs)map[c]=new Map(await candles(c,'1h',1440));
+  const map={};for(const c of cs)map[c]=new Map(await candles(c,'1h',720));
   const times=[...map[cs[0]].keys()].sort((a,b)=>a-b),first=dayKey(Math.min(...S.paper.tx.map(x=>x.ts)));
   const valAt=t=>{const st=pState(t+36e5);let v=st.cash;for(const c in st.q){const pr=map[c].get(t);if(pr===undefined)return null;v+=st.q[c]*pr}return [v,st]};
   const out=[];let prev=null;
