@@ -917,7 +917,7 @@ async function drawPCoin(){const c=pDet,el=document.getElementById('pcchart');if
 function fictifMe(){
   if(pDet&&S.paper&&fTab!=='robot')return pCoinView(pDet);
   if(!S.paper)return `<h1>Argent fictif</h1>
-  <section class="card"><h2>Entraîne-toi sans risque</h2><p class="muted">Tu reçois un capital fictif. Tu achètes et vends la crypto que tu veux, au <b>vrai prix Kraken Pro</b> du moment (frais 0,25 % comme en vrai). Tu vois ensuite si tu aurais gagné ou perdu. Aucun vrai argent n’est utilisé.</p>
+  <section class="card"><h2>Entraîne-toi sans risque</h2><p class="muted">Tu reçois un capital fictif. Tu achètes et vends la crypto que tu veux, au <b>vrai prix Kraken Pro</b> du moment (frais Kraken Pro 0,40 % comme en vrai). Tu vois ensuite si tu aurais gagné ou perdu. Aucun vrai argent n’est utilisé.</p>
   <form id="pstart" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"><label>Avec combien veux-tu commencer ? (€)<input name="cap" inputmode="decimal" value="200"></label><button class="main">Commencer avec cet argent fictif</button></form></section>`;
   const BR=botCfg().on?botRun():null;
   const s=pSum(pPrice),g=s.gain>=0?'up':'down';
