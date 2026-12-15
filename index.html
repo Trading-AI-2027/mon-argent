@@ -109,12 +109,13 @@ nav button[data-v]{border:0;min-height:50px;border-radius:14px;background:transp
  .row.coin:hover,button:hover{border-color:#3f3f46}
 }
 html,body{touch-action:pan-x pan-y;min-height:100%;-webkit-text-size-adjust:100%}
+html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-behavior:none}
 </style>
 </head>
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='67';
+window.__APPV='68';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1088,6 +1089,7 @@ function alertBox(t){const f=document.getElementById('f');let w=document.getElem
 const APP_VERSION=window.__APPV;
 // Mises à jour : jamais de bandeau pendant que tu utilises l'appli.
 // La nouvelle version s'installe toute seule à l'ouverture, ou quand tu reviens après plus d'1 minute.
+document.addEventListener('touchmove',e=>{if(document.body.classList.contains('intro-on'))e.preventDefault()},{passive:false});
 let updHiddenAt=0;
 async function checkUpdate(apply){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
