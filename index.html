@@ -111,7 +111,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='59';
+window.__APPV='60';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -868,11 +868,11 @@ function fictifMe(){
   <form id="pstart" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"><label>Avec combien veux-tu commencer ? (€)<input name="cap" inputmode="decimal" value="200"></label><button class="main">Commencer avec cet argent fictif</button></form></section>`;
   const BR=botCfg().on?botRun():null;
   const s=pSum(pPrice),g=s.gain>=0?'up':'down';
-  const mk=(market||[]).filter(o=>!STABLE.has(o.c));
+  const mk=(market||[]);
   const held=Object.keys(s.q);
   if(pSide==='vente'&&!held.includes(pCoin))pCoin=held[0]||'';
   if(pSide==='achat'&&!pCoin)pCoin='BTC';
-  const opts=(pSide==='achat'?[...new Set(['BTC','ETH',...mk.map(o=>o.c),...held])]:held).map(c=>`<option value="${esc(c)}" ${c===pCoin?'selected':''}>${esc(nameOf(c))} (${esc(c)})${MEME.has(c)?' · memecoin':''}</option>`).join('');
+  const opts=(pSide==='achat'?[...new Set(['BTC','ETH',...mk.map(o=>o.c),...held])]:held).map(c=>`<option value="${esc(c)}" ${c===pCoin?'selected':''}>${esc(c)}${fullName(c)&&fullName(c)!==c?' · '+esc(fullName(c)):''}${STABLE.has(c)?' · stablecoin':''}${MEME.has(c)?' · memecoin':''}</option>`).join('');
   const quick=(pSide==='achat'?[10,25,50,100]:[]).map(v=>`<button type="button" data-pamt="${v}">${v} €</button>`).join('')+`<button type="button" data-pamt="tout">Tout</button>`;
   return `<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">Argent fictif</h1><span class="muted"><span class="dot" style="${allPErr?'background:#ef4444;box-shadow:none':''}"></span>${allPAt?'Bitvavo '+new Date(allPAt).toLocaleTimeString('fr-BE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Chargement…'}</span></div>
   <div class="banner" style="margin-top:8px">Entraînement : argent fictif, vrais prix Bitvavo. Pas un conseil, aucun gain garanti.</div>
