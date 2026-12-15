@@ -114,7 +114,7 @@ html,body{touch-action:pan-x pan-y;min-height:100%;-webkit-text-size-adjust:100%
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='64';
+window.__APPV='65';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -922,15 +922,7 @@ function fictifMe(){
   <section class="card"><div class="tabs">${Object.keys(RANGES).map(r=>`<button class="${r===pRange?'sel':''}" data-pr="${r}">${r==='1j'?'1 j':r==='7j'?'7 j':r==='30j'?'30 j':'Tout'}</button>`).join('')}</div>
    <div id="pchart" style="margin-top:16px"><p class="muted">${S.paper.tx.length?'Courbe en chargement…':'Fais ton premier achat fictif pour voir ta courbe.'}</p></div>
    <div class="muted" style="margin-top:10px"><span class="up">━</span> monte · <span class="down">━</span> descend · ┄ argent de départ</div></section>
-  <section class="card" id="ptrade"><h2>${pSide==='achat'?'Acheter':'Vendre'} (fictif)</h2>
-   <div class="tabs mtabs"><button class="${pSide==='achat'?'sel':''}" data-pside="achat">Acheter</button><button class="${pSide==='vente'?'sel':''}" data-pside="vente">Vendre</button></div>
-   ${pSide==='vente'&&!held.length?'<p class="muted" style="margin-top:12px">Tu n’as encore rien à vendre.</p>':`<form id="pf" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
-    <label>Crypto<select name="coin">${opts}</select></label>
-    <label>Montant (€)<input name="amt" inputmode="decimal" placeholder="ex. 50" value="${esc(pAmt)}" autocomplete="off"></label>
-    <div style="display:flex;gap:6px;flex-wrap:wrap" class="quick">${quick}</div>
-    <div id="pprev" class="tile" style="font-size:14px"></div>
-    <button class="main" id="pgo">${pSide==='achat'?'Acheter':'Vendre'}</button></form>`}
-  </section>
+  <button class="main" data-v-go="marche" style="width:100%;margin:4px 0 0">📈 Acheter ou vendre : va dans Marché</button>
   <section class="card"><h2>Mes cryptos fictives</h2>${BR&&BR.open.length?BR.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(o.gain)}">${o.gain>0?'▲':o.gain<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(nameOf(o.coin))}</b> <span class="chg">🤖 Robot</span><div class="s">acheté ${eurP(o.px)} · payé ${eur(o.cost)} · stop ${eurP(o.stop)} · objectif ${eurP(o.tgt)}</div></div></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.val)}</b><br>${arrowPill(o.gain,o.gain/o.cost*100)}</div></div>`).join(''):''}${held.length?held.map(c=>{const pr=pPrice(c),v=pr?s.q[c]*pr:null,gg=v!=null?v-s.cost[c]:null,gp=gg!=null&&s.cost[c]>0?gg/s.cost[c]*100:null;
     return `<button data-pcoin="${esc(c)}" class="row" style="width:100%;color:inherit;text-align:left;font:inherit"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(gg)}">${gg>0?'▲':gg<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(c)}</b> <span class="s">${esc(fullName(c))}</span><div class="s">${qtyF(s.q[c])} ${esc(c)} · payé ${eur(s.cost[c])}</div></div></div><div class="r"><b>${v!=null?eur(v):'—'}</b><div class="chg ${cls(gg)}">${gg==null?'—':sgn(gg)+' ('+pct(gp)+')'}</div></div></button>`}).join(''):(BR&&BR.open.length?'':'<p class="muted">Rien pour le moment. Choisis une crypto et un montant au-dessus.</p>')}</section>
   <section class="card"><h2>Historique</h2>${BR&&BR.ops.length?BR.ops.slice(0,10).map(o=>`<div class="row"><div><b class="${o.type==='achat'?'up':'down'}">${o.type==='achat'?'Achat':'Vente'}</b> ${esc(nameOf(o.coin))} <span class="chg">🤖 Robot</span><div class="s">${esc(shortDT(o.t))} · à ${eurP(o.price)} · ${esc(o.why)}</div></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.eur)}</b>${o.res!=null?'<br>'+arrowPill(o.res,o.res/(o.eur-o.res)*100):''}</div></div>`).join(''):''}${S.paper.tx.length?[...S.paper.tx].reverse().slice(0,30).map(x=>`<div class="row"><div><b class="${x.type==='achat'?'up':'down'}">${x.type==='achat'?'Achat':'Vente'}</b> ${esc(nameOf(x.coin))}<div class="s">${esc(shortDT(x.ts))} · ${qtyF(x.qty)} ${esc(x.coin)} à ${eurP(x.price)}</div></div><div class="r"><b>${eur(x.eur)}</b></div></div>`).join(''):(BR&&BR.ops.length?'':'<p class="muted">Aucune opération.</p>')}
