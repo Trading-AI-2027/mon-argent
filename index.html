@@ -48,6 +48,8 @@ input,select,textarea{min-height:48px;border-radius:14px;border:1px solid var(--
 main.vin{animation:vin .28s ease}@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .filebtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:600;cursor:pointer}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#000;z-index:80;pointer-events:none}
+input[type=datetime-local],input[type=date]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
+input[type=datetime-local]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:95;max-width:520px;margin:0 auto;background:#f4f4f5;color:#000;border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:15px;transform:translateY(calc(100% + 140px));opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}#toast.on{transform:none;opacity:1}@media(min-width:900px){#toast{bottom:24px}}
 #lock{position:fixed;inset:0;z-index:3000;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .25s}#lock.out{opacity:0}body.locked{overflow:hidden}.lkbox{text-align:center;width:min(320px,88vw)}
 .lkdots{display:flex;justify-content:center;gap:14px;margin:22px 0 26px}.lkdots i{width:14px;height:14px;border-radius:50%;border:2px solid #52525b}.lkdots i.on{background:var(--up);border-color:var(--up)}.lkdots.shake{animation:shk .4s}@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
@@ -111,7 +113,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='61';
+window.__APPV='62';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -415,7 +417,7 @@ function mail(subject,body){
 
 function add(){
   const s=prices.BTC?summary(Date.now(),prices):null, cap=S.settings.capital||0;
-  return `${banner()}<h1>Ajouter</h1><div class="muted" style="margin:0 4px">Tu achètes ou vends sur Bitvavo toi-même, puis tu notes ici.</div>
+  return `${banner()}<h1>Ajouter</h1><div class="muted" style="margin:0 4px">Tu achètes ou vends sur Kraken Pro toi-même, puis tu notes ici.</div>
   ${msg?`<div class="warn ok" style="margin-top:10px">${esc(msg)}</div>`:''}
   <form class="form card" id="f">
    <div class="two"><button type="button" class="sel" data-t="achat">Achat</button><button type="button" data-t="vente">Vente</button></div>
@@ -424,7 +426,7 @@ function add(){
    <label>Poche<select name="pocket"><option value="DCA">Achat régulier (DCA)</option><option value="Trading">Trading</option></select></label>
    <label>Date et heure<input type="datetime-local" name="ts" required></label>
    <label><span id="eurl">Montant payé (€, frais compris)</span><input name="eur" inputmode="decimal" placeholder="ex. 25,00" required></label>
-   <label>Prix (€) affiché par Bitvavo<input name="price" inputmode="decimal" placeholder="ex. le prix de ta transaction" required></label>
+   <label>Prix (€) affiché par Kraken Pro<input name="price" inputmode="decimal" placeholder="ex. le prix de ta transaction" required></label>
    <label>Quantité (si tu la connais)<input name="qty" inputmode="decimal" placeholder="sinon calculée avec ${String(PLAT[platKey()].f).replace('.',',')} % de frais"></label>
    <div id="tr" class="box tile" hidden>
     <b>Contrôle de tes règles (trading)</b>
