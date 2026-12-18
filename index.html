@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='72';
+window.__APPV='73';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1505,7 +1505,10 @@ function botQuick(c){const cur=profK(c),now=Date.now(),m1=new Date(new Date().to
   return `<section class="card wide"><div style="font-weight:600;margin-bottom:6px">1. Choisis son profil</div>
    <div class="tabs">${[['agressif','🔥 Agressif'],['calme','🌿 Calme'],['risque','🎲 Risqué']].map(([k,t])=>`<button class="${cur===k?'sel':''}" data-bprof="${k}">${t}</button>`).join('')}</div>
    <div class="muted" style="font-size:12px;margin-top:6px">${cur==='risque'?'Risqué : achète même quand le Bitcoin baisse, 2 % de risque par achat, 5 positions. Test 6 ans : +1 797 %, mais pire baisse −59 % et +69 % seulement depuis 2022. Arrêt à −25 %.':cur==='calme'?'Calme : gagne plus souvent (58 %), baisse moins (−11 % au pire), rapporte moins (+73 % sur 6 ans).':'Agressif : gagne moins souvent (38 %), mais ses gains sont plus gros (+287 % sur 6 ans, −26 % au pire).'}</div>
-   <div style="font-weight:600;margin:12px 0 6px">2. Depuis quand ?</div>
+   <div style="font-weight:600;margin:12px 0 6px">2. Combien il investit ?</div>
+   <div style="display:flex;gap:8px;align-items:center"><input id="botcap" inputmode="decimal" value="${String(c.cap).replace('.',',')}" autocomplete="off" style="flex:1" aria-label="Argent fictif du robot en euros"><span class="muted">€</span><button id="botcapgo" class="main" style="min-height:44px">OK</button></div>
+   <div class="muted" style="font-size:12px;margin-top:6px">Argent fictif (minimum 20 €). Ses achats, ses pertes max et l’arrêt de sécurité s’adaptent à ce montant.</div>
+   <div style="font-weight:600;margin:12px 0 6px">3. Depuis quand ?</div>
    <div class="tabs">${[['now','Maintenant'],['mois','Ce mois'],['30j','30 jours']].map(([k,t])=>`<button class="${(k==='now'&&startKey==='autre')||k===startKey?'sel':''}" data-bstart="${k}">${t}</button>`).join('')}</div>
    <div class="muted" style="font-size:12px;margin-top:6px">« Ce mois » (depuis le 1er) ou « 30 jours » : il rejoue les vrais prix de ces jours-là, puis continue en direct. Tu vois tout de suite ce qu’il aurait fait.</div>
    <div style="display:flex;gap:8px;margin-top:12px"><button id="botpause" style="flex:1">${botPaused(c)?'▶️ Reprendre':'⏸️ Pause'}</button><button id="botedit" style="flex:1">Autres réglages</button></div></section>`}
@@ -1592,6 +1595,7 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.dataset.btd){btDays=+b.dataset.btd;btErr='';render();return}
   if(b.id==='btgo'){btBusy=true;btErr='';render();(async()=>{try{const c0=botCfg();if(c0.all&&!market)await getMarket();const c=botCfg();btData={days:btDays,d:await botFetch(c.list,Date.now()-(btDays+230)*864e5)}}catch(er){btErr=er.message}btBusy=false;if(view==='fictif')render()})();return}
   if(b.id==='botedit'){botEdit=true;render();return}
+  if(b.id==='botcapgo'){const i=document.getElementById('botcap'),v=num(i?i.value:'');if(!(v>=20)){toast('Mets au moins 20 €');return}S.bot=Object.assign({},S.bot,{v:2,on:true,cap:Math.round(v*100)/100});if(!S.bot.profile)S.bot.profile='agressif';save();btData=null;toast('🤖 Le robot investit maintenant '+eur(v));render();return}
   if(b.dataset.bprof){S.bot=Object.assign({},S.bot,{v:2,on:true,profile:b.dataset.bprof});if(!S.bot.cap)S.bot.cap=botCfg().cap;save();btData=null;toast('🤖 Profil '+PNAME[b.dataset.bprof]+' activé');render();return}
   if(b.dataset.bstart){const m1=new Date(new Date().toLocaleString('en-US',{timeZone:TZ}));m1.setDate(1);m1.setHours(0,0,0,0);
     const st=b.dataset.bstart==='mois'?m1.getTime():b.dataset.bstart==='30j'?Math.floor((Date.now()-30*864e5)/864e5)*864e5:Date.now();
@@ -1606,7 +1610,7 @@ document.getElementById('app').addEventListener('submit',e=>{
   const f=e.target.elements,w=document.getElementById('botwarn'),bad=t=>{w.textContent=t;w.style.display='block'};
   const cap=num(f.cap.value);
   const coins=[...e.target.querySelectorAll('input[name=coin]:checked')].map(x=>x.value),all=f.all.checked;
-  if(!(cap>=50))return bad('Argent fictif : au moins 50 €.');
+  if(!(cap>=20))return bad('Argent fictif : au moins 20 €.');
   if(!all&&!coins.length)return bad('Choisis au moins une crypto.');
   const old=botCfg(),ps=(S.paper&&S.paper.start)||Date.now();
   S.bot={v:2,on:true,profile:f.profile.value,pauses:old.on?(old.pauses||[]):[],cap,riskPct:+f.risk.value,maxPos:+f.maxpos.value,stopMode:f.stopmode.value,targetR:+f.target.value,all,coins:coins.length?coins:['BTC','ETH','SOL'],start:f.from.value==='now'?(old.on&&old.start!==ps?old.start:Date.now()):ps};
