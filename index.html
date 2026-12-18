@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='80';
+window.__APPV='81';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1037,7 +1037,7 @@ function render(){
   if(view==='marche'&&!coinSel&&mkSort==='top'&&(!RAD||Date.now()-RAD.at>3600000)&&!radBusy&&!radErr&&window.BotEngine)radarLoad().then(()=>{if(view==='marche'&&mkSort==='top'&&!coinSel)render()});
   if(view==='marche'){if(coinSel)drawFiche();if(!market&&!marketLoading&&!marketErr)getMarket().then(()=>{if(view==='marche')render()});else if(mkSort==='int'&&market&&!histLoading&&Date.now()-histAt>=1800000)getHist().then(()=>{if(view==='marche'&&mkSort==='int'&&!coinSel)render()})}
   if(view==='reports'){if(repMode==='fictif')drawPReports();else drawReports();drawAuto()}
-  if(view==='fictif'){const c=botCfg();if(c.on&&!botBusy&&(!botData||botData.key!==botKey(c)||Date.now()-botAt>300000))botLoad().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()})}
+  if(view==='fictif'){const c=botCfg();if(c.on&&!botBusy&&!(botErr&&Date.now()-botErrAt<30000)&&(!botData||botData.key!==botKey(c)||Date.now()-botAt>300000))botLoad().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()})}
   if(view==='fictif'&&fTab!=='robot'&&pDet)drawPCoin();
   if(view==='fictif'&&fTab!=='robot'){if(S.paper&&!pDet){drawPChart();pPreview()}if(!market&&!marketLoading)getMarket().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()});if(!allPAt)getAllP().then(()=>{if(view==='fictif')render()})}
   if(view==='add'){const f=document.getElementById('f');f.elements.ts.value=localInput(Date.now());syncForm(f)}
@@ -1403,28 +1403,31 @@ function botCfg(){const o=S.bot||{};
 const engCfg=(c,days)=>BotEngine.profileCfg(Object.assign({},c,{feePct:PLAT[platKey()].f}),!!days);
 const isDyn=c=>false;const profK=c=>BotEngine.profKey(c.profile);const PNAME={agressif:'🔥 Agressif',calme:'🌿 Calme',risque:'🎲 Risqué'};
 const PROF_DD={agressif:-26.2,calme:-10.9,risque:-58.7},profDD=c=>PROF_DD[profK(c)];
-const botKey=c=>JSON.stringify([Math.floor(c.start/864e5),c.list]);
+const botKey=c=>JSON.stringify([Math.floor(c.start/864e5),[...c.list].sort()]);
+// délai max d'une requête : sur mobile une requête peut rester bloquée sans jamais répondre
+const tfetch=(u,o={},ms=15000)=>{const ac=typeof AbortController!=='undefined'?new AbortController():null;const to=setTimeout(()=>ac&&ac.abort(),ms);return fetch(u,Object.assign({},o,ac?{signal:ac.signal}:{})).finally(()=>clearTimeout(to))};
+const withTimeout=(p,ms,msg)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
 async function botFetch(L,from,days){const out={};
   for(let i=0;i<L.length;i+=8)await Promise.all(L.slice(i,i+8).map(async coin=>{
-    const r=await fetch(`${API}/${coin}-EUR/candles?interval=1d&start=${from}&end=${Date.now()}&limit=1440`,{cache:'no-store'});
+    let r;try{r=await tfetch(`${API}/${coin}-EUR/candles?interval=1d&start=${from}&end=${Date.now()}&limit=1440`,{cache:'no-store'})}catch(e){if(coin==='BTC')throw new Error('Les prix ne répondent pas (connexion lente).');return}
     if(!r.ok){if(coin==='BTC')throw new Error('Bitvavo ne répond pas ('+r.status+')');return}
     out[coin]=(await r.json()).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).sort((a,b)=>a.t-b.t);}));
   if(!out.BTC)throw new Error('Prix du Bitcoin introuvable');return out}
-let bvTop=null,bvTopAt=0;
-async function bvTopLoad(){if(bvTop&&Date.now()-bvTopAt<36e5)return;try{const r=await fetch(`${API}/ticker/24h`,{cache:'no-store'});if(!r.ok)return;const L=[];for(const o of await r.json()){const m=/^([A-Z0-9]+)-EUR$/.exec(o.market||'');if(!m||!(+o.last>0))continue;L.push({c:m[1],vq:+o.volumeQuote||0})}
+let bvTop=null,bvTopAt=0,botErrAt=0;
+async function bvTopLoad(){if(bvTop&&Date.now()-bvTopAt<36e5)return;try{const r=await tfetch(`${API}/ticker/24h`,{cache:'no-store'});if(!r.ok)return;const L=[];for(const o of await r.json()){const m=/^([A-Z0-9]+)-EUR$/.exec(o.market||'');if(!m||!(+o.last>0))continue;L.push({c:m[1],vq:+o.volumeQuote||0})}
   const t=L.filter(x=>!STABLE.has(x.c)).sort((a,b)=>b.vq-a.vq).slice(0,50).map(x=>x.c);if(t.length>=10){bvTop=t;bvTopAt=Date.now()}}catch(e){}}
 async function botLoad(){
   if(botBusy)return;botBusy=true;
-  try{await bvTopLoad();const c0=botCfg();if(c0.all&&!market)await getMarket();const c=botCfg();
-    botData={key:botKey(c),d:await botFetch(c.list,c.start-230*864e5)};botAt=Date.now();botErr='';
-  }catch(e){botErr=e.message}
+  try{await withTimeout((async()=>{await bvTopLoad();const c0=botCfg();if(c0.all&&!market&&!bvTop)await withTimeout(getMarket(),12000,'Marché trop lent').catch(()=>{});const c=botCfg();
+    botData={key:botKey(c),d:await botFetch(c.list,c.start-230*864e5)};botAt=Date.now();botErr='';})(),45000,'Les prix mettent trop de temps à arriver (connexion lente).')
+  }catch(e){botErr=e.message;botErrAt=Date.now()}
   botBusy=false;
 }
 const botLive=d=>{const o={};for(const k in d){const v=pPrice(k);if(v)o[k]=v}return o};
 // « Maintenant » : il part vraiment de zéro, sans rejouer la journée en cours. Son premier achat possible est à la prochaine bougie (1 h du matin).
 const botStart0=c=>c.fresh?Math.ceil(c.start/864e5)*864e5:Math.floor(c.start/864e5)*864e5;
 function botRun(){
-  const c=botCfg();if(!botData||botData.key!==botKey(c)||!window.BotEngine)return null;
+  const c=botCfg();if(!botData||!window.BotEngine)return null;
   const st0=botStart0(c);
   const R=BotEngine.run(botData.d,{start:st0,now:Date.now(),cfg:engCfg(c),live:botLive(botData.d),pauses:c.pauses||[],news:actus?actus.items:[]});
   R.ops=R.ops.filter(o=>o.t>=st0).reverse();R.cfg=Object.assign(R.cfg,{cap:c.cap});return R;
@@ -1486,7 +1489,7 @@ function robotView(){
     <section class="card form"><button id="botoff">Arrêter et effacer le robot</button></section>`;
   }
   const R=botRun();
-  if(!R)return head+`<section class="card"><p class="muted">${botErr?'<b class="down">'+esc(botErr)+'</b> Tire la page vers le bas pour réessayer.':'Le robot rejoue les vrais prix…'}</p></section>`;
+  if(!R)return head+`<section class="card"><p class="muted">${botErr?'<b class="down">'+esc(botErr)+'</b> Tire la page vers le bas pour réessayer.':(!window.BotEngine?'Le moteur du robot n’a pas chargé. Ferme et rouvre l’app.':'Le robot rejoue les vrais prix…')}</p></section>`;
   const g=R.val-c.cap,gp=g/c.cap*100,cv=R.val-R.cash,cg=g>=0?'up':'down',openG=R.open.reduce((a,o)=>a+o.gain,0),realG=g-openG;
   const me=S.paper?pSum(pPrice):null,meP=me?me.gain/S.paper.capital*100:null;
   const sc=BotEngine.scan(botData.d,{cfg:engCfg(c),now:Date.now()});
