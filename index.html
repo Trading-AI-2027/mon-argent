@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='78';
+window.__APPV='79';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -358,8 +358,9 @@ async function buildReports(){
   const cs=coinsUsed();if(!cs.length)return [];
   const data={};for(const c of cs)data[c]=await candles(c,'1h',720);
   const map={};for(const c of cs)map[c]=new Map(data[c]);
-  const times=data[cs[0]].map(x=>x[0]);
-  const pAt=t=>{const p={};for(const c of cs){const v=map[c].get(t);if(v===undefined)return null;p[c]=v}return p};
+  const times=[...new Set(cs.flatMap(c=>data[c].map(x=>x[0])))].sort((a,b)=>a-b);
+  const lastAt=(c,t)=>{const a=data[c];let lo=0,hi=a.length-1,r;while(lo<=hi){const m=(lo+hi)>>1;if(a[m][0]<=t){r=a[m][1];lo=m+1}else hi=m-1}if(r==null){const tp=txPrices(S.tx,t+36e5);r=tp[c]}return r};
+  const pAt=t=>{const p={};for(const c of cs){const v=map[c].has(t)?map[c].get(t):lastAt(c,t);if(v==null)return null;p[c]=v}return p};
   const firstDay=dayKey(Math.min(...S.tx.map(x=>x.ts)));
   const slots=[];
   for(const t of times){const end=t+36e5;if(hourOf(end)===HOUR&&end<=Date.now()&&dayKey(end)>=firstDay)slots.push([t,end])}
@@ -982,17 +983,26 @@ async function drawPChart(){
 // rapports de 20 h du portefeuille fictif
 async function pReports(){
   const cs=pCoinsUsed();if(!cs.length)return [];
-  const map={};for(const c of cs)map[c]=new Map(await candles(c,'1h',720));
-  const times=[...map[cs[0]].keys()].sort((a,b)=>a-b),first=dayKey(Math.min(...S.paper.tx.map(x=>x.ts)));
-  const valAt=t=>{const st=pState(t+36e5);let v=st.cash;for(const c in st.q){const pr=map[c].get(t);if(pr===undefined)return null;v+=st.q[c]*pr}return [v,st]};
-  const out=[];let prev=null;
-  for(const t of times){const end=t+36e5;if(hourOf(end)!==HOUR||end>Date.now()||dayKey(end)<first)continue;
-    const r=valAt(t);if(!r)continue;const [v,st]=r;
-    const hrs=times.filter(x=>x+36e5>end-864e5&&x+36e5<=end).map(x=>{const q=valAt(x);return q?[x+36e5,q[0],S.paper.capital]:null}).filter(Boolean);
+  const map={};for(const c of cs){try{map[c]=new Map(await candles(c,'1h',720))}catch(e){map[c]=new Map()}}
+  if(!Object.values(map).some(m=>m.size))throw new Error('Pas de prix');
+  // dernier prix connu à chaque heure (une petite crypto n'a pas de bougie à chaque heure)
+  const F=ffill(map),times=F.times,px={};
+  const firstTx=Math.min(...S.paper.tx.map(x=>x.ts)),first=dayKey(firstTx);
+  const valAt=t=>{const L=F.at(t),st=pState(t+36e5),tp=txPrices(S.paper.tx,t+36e5);let v=st.cash;const p={};
+    for(const c in st.q){const pr=L[c]!=null?L[c]:tp[c];if(pr==null)return null;p[c]=pr;v+=st.q[c]*pr}return [v,st,p]};
+  const out=[];let prev=null,buf=[];
+  for(const t of times){const end=t+36e5;if(end>Date.now())break;
+    const r=valAt(t);if(r&&dayKey(end)>=first)buf.push([end,r[0],S.paper.capital]);
+    if(hourOf(end)!==HOUR||dayKey(end)<first||!r)continue;const [v,st,p]=r;
+    const hrs=buf.filter(x=>x[0]>end-864e5);buf=[];
     const dk=dayKey(end),dayTx=S.paper.tx.filter(x=>dayKey(x.ts)===dk);
-    const pos=Object.keys(st.q).map(c=>({c,inv:st.cost[c],val:st.q[c]*(map[c].get(t)||0)}));
-    out.push({end,v,gain:v-S.paper.capital,dayGain:prev!=null?v-prev:v-S.paper.capital,hrs,dayTx,pos,cash:st.cash});prev=v}
-  return out.reverse();
+    const pos=Object.keys(st.q).map(c=>({c,inv:st.cost[c],val:st.q[c]*p[c]}));
+    out.push({dk,end,v,dayGain:prev!=null?v-prev:v-S.paper.capital,hrs,dayTx,pos,cash:st.cash});prev=v}
+  // garder chaque rapport pour toujours (les prix horaires ne remontent qu'à 30 jours)
+  const keep=Object.assign({},S.paper.reps||{});for(const r of out)if(Date.now()-r.end>36e5)keep[r.dk]={dk:r.dk,end:r.end,v:r.v,dayGain:r.dayGain,dayTx:r.dayTx,pos:r.pos,cash:r.cash};
+  if(JSON.stringify(keep)!==JSON.stringify(S.paper.reps||{})){S.paper.reps=keep;save()}
+  const seen=new Set(out.map(r=>r.dk));const old=Object.values(keep).filter(r=>!seen.has(r.dk)&&r.dk>=first);
+  return [...old,...out].sort((a,b)=>a.end-b.end).reverse();
 }
 async function drawPReports(){
   const el=document.getElementById('reps');if(!el)return;
@@ -1000,7 +1010,7 @@ async function drawPReports(){
   try{pRepCache=await pReports()}catch(e){el.innerHTML='<p class="muted">Rapports indisponibles : les prix ne répondent pas. Réessaie plus tard.</p>';return}
   const e2=document.getElementById('reps');if(!e2||repMode!=='fictif')return;
   if(!pRepCache.length){e2.innerHTML='<p class="muted">Le premier rapport fictif arrive ce soir à 20 h.</p>';return}
-  e2.innerHTML=pRepCache.slice(0,repMore?60:7).map(r=>repCard({end:r.end,fictif:true,val:r.v,base:S.paper.capital,dayGain:r.dayGain,hrs:r.hrs,ops:r.dayTx,rows:r.pos,cash:r.cash})).join('')+(pRepCache.length>7&&!repMore?'<button id="more" style="width:100%">Voir les jours précédents</button>':'');
+  e2.innerHTML=pRepCache.slice(0,repMore?9999:7).map(r=>repCard({end:r.end,fictif:true,val:r.v,base:S.paper.capital,dayGain:r.dayGain,hrs:r.hrs,ops:r.dayTx,rows:r.pos,cash:r.cash})).join('')+(pRepCache.length>7&&!repMore?'<button id="more" style="width:100%">Voir les jours précédents</button>':'');
 }
 document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
