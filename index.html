@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='73';
+window.__APPV='74';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1459,37 +1459,41 @@ const f2=v=>v==null||!isFinite(v)?'—':String(Math.round(v*100)/100).replace('.
 function botStatsCard(S2,R){if(!S2)return '';
   return `<div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Sharpe / Sortino</small><div class="big">${S2.trades?f2(S2.sharpe)+' / '+f2(S2.sortino):'—'}</div><div class="s">rendement par unité de risque</div></div><div class="tile"><small class="muted">Profit factor</small><div class="big">${S2.trades?f2(S2.pf):'—'}</div><div class="s">gains ÷ pertes (au-dessus de 1 = gagnant)</div></div></div><div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Ventes gagnantes</small><div class="big">${S2.trades?Math.round(S2.win)+' %':'—'}</div><div class="s">${S2.trades} vente${S2.trades>1?'s':''}</div></div><div class="tile"><small class="muted">Pire baisse</small><div class="big down">${pctS(S2.mdd)}</div><div class="s">du plus haut au plus bas</div></div></div>`}
 function robotView(){
-  const c=botCfg();
-  const intro=`<section class="card wide"><h2 style="margin:0">🤖 Robot « Vague »</h2><p class="muted" style="margin:6px 0 0">Il suit les tendances : il achète une crypto quand tout le marché et cette crypto montent, il coupe vite les pertes et laisse courir les gains. Il achète et vend <b>tout seul</b>, avec de l’argent <b>fictif</b>, sur les vrais prix Bitvavo. C’est une simulation : pas un conseil, aucun gain garanti. <a href="robot/" target="_blank" style="color:var(--soft)">Version séparée du robot ↗</a></p>${botSubTabs()}</section>`;
-  if(botSub==='test')return intro+backtestView();
-  if(botSub==='comment')return intro+howView();
-  if(botSub==='reel')return intro+realView(c);
-  if(!c.on||botEdit)return intro+`<section class="card"><h2 style="margin:0">${c.on?'Changer les règles':'Choisis ses réglages'}</h2>${botForm(c)}${c.on?'<button id="botcancel" style="margin-top:10px;width:100%">Annuler</button>':''}</section>`;
+  const c=botCfg(),sub=(!c.on||botEdit)&&botSub==='suivi'?'reglages':botSub;
+  const head=`<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">🤖 Robot</h1><span class="muted">${c.on?esc(PNAME[profK(c)])+' · '+eur(c.cap):'pas lancé'}</span></div>
+  <div class="tabs" style="margin-top:10px">${[['suivi','Portefeuille'],['reglages','Réglages'],['test','Test'],['comment','Règles']].map(([k,t])=>`<button class="${sub===k||(k==='reglages'&&sub==='reel')?'sel':''}" data-bsub="${k}">${t}</button>`).join('')}</div>`;
+  if(sub==='test')return head+backtestView();
+  if(sub==='comment')return head+`<section class="card"><p class="muted" style="margin:0">Il suit les tendances : il achète une crypto qui part à la hausse, coupe vite les pertes et laisse courir les gains. Il achète et vend <b>tout seul</b>, avec de l’argent <b>fictif</b>, sur les vrais prix. C’est une simulation : pas un conseil, aucun gain garanti. <a href="robot/" target="_blank" style="color:var(--soft)">Version séparée du robot ↗</a></p></section>`+howView();
+  if(sub==='reel')return head+`<button data-bsub="reglages" style="margin:10px 0 0">← Réglages</button>`+realView(c);
+  if(sub==='reglages'){
+    if(!c.on||botEdit)return head+`<section class="card"><h2 style="margin:0">${c.on?'Autres réglages':'Choisis ses réglages'}</h2>${botForm(c)}${c.on?'<button id="botcancel" style="margin-top:10px;width:100%">Annuler</button>':''}</section>`;
+    const R=botRun();
+    return head+botQuick(c)+(R?profCompare(c):'')+`<section class="card"><button data-bsub="reel" style="width:100%">📊 Le robot fait-il comme dans le test ? →</button></section>
+    <section class="card form"><button id="botoff">Arrêter et effacer le robot</button></section>`;
+  }
   const R=botRun();
-  if(!R)return intro+`<section class="card"><p class="muted">${botErr?'<b class="down">'+esc(botErr)+'</b> Tire la page vers le bas pour réessayer.':'Le robot rejoue les prix Bitvavo…'}</p></section>`;
-  const g=R.val-c.cap,gp=g/c.cap*100,S2=BotEngine.stats(R);
-  const PN=PNAME;
+  if(!R)return head+`<section class="card"><p class="muted">${botErr?'<b class="down">'+esc(botErr)+'</b> Tire la page vers le bas pour réessayer.':'Le robot rejoue les vrais prix…'}</p></section>`;
+  const g=R.val-c.cap,gp=g/c.cap*100,cv=R.val-R.cash,cg=g>=0?'up':'down';
   const me=S.paper?pSum(pPrice):null,meP=me?me.gain/S.paper.capital*100:null;
   const sc=BotEngine.scan(botData.d,{cfg:engCfg(c),now:Date.now()});
-  return intro+`
-  ${botPaused(c)?`<div class="warn no wide"><b>⏸️ Robot en pause</b> depuis le ${esc(shortDT(c.pauses[c.pauses.length-1][0]))} : il ne fait plus de nouvel achat. Ses positions restent protégées par leur stop.</div>`:''}
-  ${R.halted?`<div class="stop wide"><b>Robot arrêté :</b> il a perdu ${eur(c.cap*(profK(c)==='risque'?0.25:0.075))}. Il ne fait plus de nouveaux achats. Fais un rapport : qu’est-ce qui n’a pas marché ?</div>`:R.paused?'<div class="stop wide"><b>Pause :</b> ce mois perd plus de 7,5 %. Pas de nouvel achat avant le mois prochain.</div>':''}
-  ${botQuick(c)}
-  <section class="card"><div class="muted" style="font-size:13px">Valeur du robot (fictive)</div>
-   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="huge">${eur(R.val)}</span>${arrowPill(g,gp)}</div>
-   <div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Départ</small><div class="big">${eur(c.cap)}</div></div><div class="tile"><small class="muted">Euros disponibles</small><div class="big">${eur(R.cash)}</div></div></div>
-   ${me?`<div class="tile" style="margin-top:10px"><small class="muted">Toi contre le robot</small><div style="display:flex;justify-content:space-between;margin-top:4px"><span>Toi <b class="${cls(me.gain)}">${pct(meP)}</b></span><span>Robot <b class="${cls(g)}">${pct(gp)}</b></span></div></div>`:''}
-   ${botStatsCard(S2,R)}
-   <div style="margin-top:12px">${curveChart(R.curve,c.cap)}</div>
-   <div class="muted" style="font-size:12px;margin-top:8px">Depuis le ${esc(shortDT(c.start))} · ${c.all?'surveille '+Object.keys(botData.d).length+' cryptos':'surveille '+c.list.map(nameOf).join(', ')} · profil ${PNAME[profK(c)]} · ${profK(c)==='risque'?'2 % de risque par achat, 5 positions, sans filtre Bitcoin':'1 % de risque par achat'} · ${profK(c)==='calme'?'stop large (4 × l’agitation), vente à 1,5 × le risque':'stop selon l’agitation, gains qui courent'}.</div>
-  </section>
-  ${profCompare(c)}
+  return head+`
+  <div class="banner" style="margin-top:8px">Argent fictif : il achète et vend tout seul. Pas un conseil, aucun gain garanti.</div>
+  ${botPaused(c)?`<div class="warn no"><b>⏸️ Robot en pause</b> depuis le ${esc(shortDT(c.pauses[c.pauses.length-1][0]))} : il ne fait plus de nouvel achat. Ses positions restent protégées par leur stop.</div>`:''}
+  ${R.halted?`<div class="stop"><b>Robot arrêté :</b> il a perdu ${eur(c.cap*(profK(c)==='risque'?0.25:0.075))}. Il ne fait plus de nouveaux achats.</div>`:R.paused?'<div class="stop"><b>Pause :</b> ce mois perd plus de 7,5 %. Pas de nouvel achat avant le mois prochain.</div>':''}
+  <section class="card kpi"><small>Valeur totale du robot (fictive)</small>
+   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${eur(R.val)}</span><span class="pill ${cg}">${g>=0?'↗':'↘'} ${pct(gp)}</span></div>
+   <div class="two" style="margin-top:14px"><div class="tile"><small>Argent de départ</small><div class="big">${eur(c.cap)}</div></div><div class="tile"><small>Gain ou perte</small><div class="big ${cg}">${sgn(g)}</div></div></div>
+   <div class="two" style="margin-top:8px"><div class="tile"><small>Euros disponibles</small><div class="big">${eur(R.cash)}</div></div><div class="tile"><small>En crypto</small><div class="big">${eur(cv)}</div></div></div>
+   ${me?`<div class="muted" style="font-size:13px;margin-top:10px">Toi ${pct(meP)} · Robot ${pct(gp)}</div>`:''}</section>
+  <section class="card"><div style="margin-top:4px">${curveChart(R.curve,c.cap)}</div>
+   <div class="muted" style="margin-top:10px"><span class="up">━</span> monte · <span class="down">━</span> descend · ┄ argent de départ</div>
+   <div class="muted" style="font-size:12px;margin-top:6px">Depuis le ${esc(shortDT(c.start))} · surveille ${Object.keys(botData.d).length} cryptos</div></section>
+  <button class="main" data-bsub="reglages" style="width:100%;margin:4px 0 0">⚙️ Réglages du robot</button>
+  <section class="card"><h2>Ses cryptos</h2>${R.open.length?R.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(o.gain)}">${o.gain>0?'▲':o.gain<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(o.coin)}</b> <span class="s">${esc(fullName(o.coin))}</span><div class="s">payé ${eur(o.cost)} à ${eurP(o.px)} · stop ${eurP(o.stop)}${o.tgt?' · objectif '+eurP(o.tgt):''}</div></div></div><div class="r"><b>${eur(o.val)}</b><div class="chg ${cls(o.gain)}">${sgn(o.gain)} (${pct(o.gain/o.cost*100)})</div></div></div>`).join(''):'<p class="muted">Aucune crypto pour le moment. Il attend un signal.</p>'}</section>
   ${weatherCard(sc)}
-  <section class="card"><h2 style="margin:0 0 4px">Ses positions</h2>${R.open.length?R.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px">${icon(o.coin)}<div><b>${esc(nameOf(o.coin))}</b><div class="s">acheté ${eurP(o.px)} · stop ${eurP(o.stop)}${o.stop>=o.px?' (gain protégé)':''}${o.tgt?' · objectif '+eurP(o.tgt):''}</div></div></div><div style="text-align:right"><b>${eur(o.val)}</b><br>${arrowPill(o.gain,o.gain/o.cost*100)}</div></div>`).join(''):'<p class="muted">Aucune position ouverte. Il attend un signal.</p>'}</section>
-  <section class="card"><h2 style="margin:0 0 4px">Ses achats et ventes</h2>${R.ops.length?R.ops.slice(0,40).map(o=>`<div class="row"><div><b class="${o.type==='achat'?'up':'down'}">${o.type==='achat'?'▲ Achat':'▼ Vente'}</b> ${esc(nameOf(o.coin))}<div class="s">${esc(shortDT(o.t))} · ${eurP(o.price)} · ${esc(o.why)}</div></div><div style="text-align:right;flex:none"><b style="white-space:nowrap">${eur(o.eur)}</b>${o.res!=null?'<br>'+arrowPill(o.res,o.res/(o.eur-o.res)*100):''}</div></div>`).join(''):'<p class="muted">Pas encore d’opération : aucun signal pour le moment. C’est normal, il est patient : en moyenne 2 à 3 achats par mois.</p>'}
+  <section class="card"><h2>Historique</h2>${R.ops.length?R.ops.slice(0,40).map(o=>`<div class="row"><div><b class="${o.type==='achat'?'up':'down'}">${o.type==='achat'?'Achat':'Vente'}</b> ${esc(o.coin)}<div class="s">${esc(shortDT(o.t))} · à ${eurP(o.price)} · ${esc(o.why)}</div></div><div class="r"><b>${eur(o.eur)}</b>${o.res!=null?`<div class="chg ${cls(o.res)}">${sgn(o.res)}</div>`:''}</div></div>`).join(''):'<p class="muted">Pas encore d’opération : aucun signal pour le moment.</p>'}
    ${R.events.length?R.events.map(e=>`<div class="warn no" style="margin-top:8px">${esc(shortDT(e.t))} : ${esc(e.msg)}</div>`).join(''):''}
-   <div class="muted" style="font-size:12px;margin-top:8px">Prix d’achat = ouverture de la journée qui suit le signal. Une vente au stop est comptée au prix du stop : en vrai, le prix peut glisser un peu plus bas.</div></section>
-  <section class="card form"><button id="botoff">Arrêter et effacer le robot</button></section>`;
+   <div class="muted" style="font-size:12px;margin-top:8px">Prix d’achat = ouverture de la journée qui suit le signal. Une vente au stop est comptée au prix du stop.</div></section>`;
 }
 function botDivergence(R){
   const T=R.trades,n=T.length,S2=BotEngine.stats(R)||{mdd:0};let st=0,ms=0;for(const t of T){st=t.res<0?st+1:0;ms=Math.max(ms,st)}
@@ -1502,7 +1506,7 @@ function botDivergence(R){
 // choix en un geste : profil et départ, appliqués tout de suite
 function botQuick(c){const cur=profK(c),now=Date.now(),m1=new Date(new Date().toLocaleString('en-US',{timeZone:TZ}));m1.setDate(1);m1.setHours(0,0,0,0);
   const startKey=Math.abs(c.start-m1.getTime())<36e5*3?'mois':Math.abs(c.start-(now-30*864e5))<2*864e5?'30j':'autre';
-  return `<section class="card wide"><div style="font-weight:600;margin-bottom:6px">1. Choisis son profil</div>
+  return `<section class="card"><div style="font-weight:600;margin-bottom:6px">1. Choisis son profil</div>
    <div class="tabs">${[['agressif','🔥 Agressif'],['calme','🌿 Calme'],['risque','🎲 Risqué']].map(([k,t])=>`<button class="${cur===k?'sel':''}" data-bprof="${k}">${t}</button>`).join('')}</div>
    <div class="muted" style="font-size:12px;margin-top:6px">${cur==='risque'?'Risqué : achète même quand le Bitcoin baisse, 2 % de risque par achat, 5 positions. Test 6 ans : +1 797 %, mais pire baisse −59 % et +69 % seulement depuis 2022. Arrêt à −25 %.':cur==='calme'?'Calme : gagne plus souvent (58 %), baisse moins (−11 % au pire), rapporte moins (+73 % sur 6 ans).':'Agressif : gagne moins souvent (38 %), mais ses gains sont plus gros (+287 % sur 6 ans, −26 % au pire).'}</div>
    <div style="font-weight:600;margin:12px 0 6px">2. Combien il investit ?</div>
