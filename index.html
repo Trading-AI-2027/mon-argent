@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='76';
+window.__APPV='77';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1414,7 +1414,7 @@ const botLive=d=>{const o={};for(const k in d){const v=pPrice(k);if(v)o[k]=v}ret
 function botRun(){
   const c=botCfg();if(!botData||botData.key!==botKey(c)||!window.BotEngine)return null;
   const R=BotEngine.run(botData.d,{start:Math.floor(c.start/864e5)*864e5,now:Date.now(),cfg:engCfg(c),live:botLive(botData.d),pauses:c.pauses||[],news:actus?actus.items:[]});
-  R.ops=R.ops.filter(o=>o.t>=c.start-864e5).reverse();R.cfg=Object.assign(R.cfg,{cap:c.cap});return R;
+  R.ops=R.ops.filter(o=>o.t>=Math.floor(c.start/864e5)*864e5).reverse();R.cfg=Object.assign(R.cfg,{cap:c.cap});return R;
 }
 const botPaused=c=>!!(c.pauses&&c.pauses.length&&!c.pauses[c.pauses.length-1][1]);
 const pctS=v=>(v>0?'+':'')+String(Math.round(v*10)/10).replace('.',',')+' %';
@@ -1474,7 +1474,7 @@ function robotView(){
   }
   const R=botRun();
   if(!R)return head+`<section class="card"><p class="muted">${botErr?'<b class="down">'+esc(botErr)+'</b> Tire la page vers le bas pour réessayer.':'Le robot rejoue les vrais prix…'}</p></section>`;
-  const g=R.val-c.cap,gp=g/c.cap*100,cv=R.val-R.cash,cg=g>=0?'up':'down';
+  const g=R.val-c.cap,gp=g/c.cap*100,cv=R.val-R.cash,cg=g>=0?'up':'down',openG=R.open.reduce((a,o)=>a+o.gain,0),realG=g-openG;
   const me=S.paper?pSum(pPrice):null,meP=me?me.gain/S.paper.capital*100:null;
   const sc=BotEngine.scan(botData.d,{cfg:engCfg(c),now:Date.now()});
   return head+`
@@ -1485,6 +1485,7 @@ function robotView(){
    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${eur(R.val)}</span><span class="pill ${cg}">${g>=0?'↗':'↘'} ${pct(gp)}</span></div>
    <div class="two" style="margin-top:14px"><div class="tile"><small>Argent de départ</small><div class="big">${eur(c.cap)}</div></div><div class="tile"><small>Gain ou perte</small><div class="big ${cg}">${sgn(g)}</div></div></div>
    <div class="two" style="margin-top:8px"><div class="tile"><small>Euros disponibles</small><div class="big">${eur(R.cash)}</div></div><div class="tile"><small>En crypto</small><div class="big">${eur(cv)}</div></div></div>
+   <div class="tile" style="margin-top:8px"><small>D’où vient le gain ou la perte</small><div class="row" style="margin-top:6px"><div>Ventes déjà faites (${R.trades.length})</div><b class="${cls(realG)}">${sgn(realG)}</b></div><div class="row"><div>Cryptos encore détenues (${R.open.length})</div><b class="${cls(openG)}">${sgn(openG)}</b></div><div class="s" style="margin-top:4px">Total : ${sgn(realG)} ${openG<0?'−':'+'} ${eur(Math.abs(openG))} = <b>${sgn(g)}</b></div></div>
    ${me?`<div class="muted" style="font-size:13px;margin-top:10px">Toi ${pct(meP)} · Robot ${pct(gp)}</div>`:''}</section>
   <section class="card"><div style="margin-top:4px">${curveChart(R.curve,c.cap)}</div>
    <div class="muted" style="margin-top:10px"><span class="up">━</span> monte · <span class="down">━</span> descend · ┄ argent de départ</div>
@@ -1512,7 +1513,7 @@ function botQuick(c){const cur=profK(c),now=Date.now(),m1=new Date(new Date().to
    <div class="muted" style="font-size:12px;margin-top:6px">${cur==='risque'?'Risqué : achète même quand le Bitcoin baisse, 2 % de risque par achat, 5 positions. Test 6 ans : +1 797 %, mais pire baisse −59 % et +69 % seulement depuis 2022. Arrêt à −25 %.':cur==='calme'?'Calme : gagne plus souvent (58 %), baisse moins (−11 % au pire), rapporte moins (+73 % sur 6 ans).':'Agressif : gagne moins souvent (38 %), mais ses gains sont plus gros (+287 % sur 6 ans, −26 % au pire).'}</div>
    <div style="font-weight:600;margin:12px 0 6px">2. Combien il investit ?</div>
    <div style="display:flex;gap:8px;align-items:center"><input id="botcap" inputmode="decimal" value="${String(c.cap).replace('.',',')}" autocomplete="off" style="flex:1" aria-label="Argent fictif du robot en euros"><span class="muted">€</span><button id="botcapgo" class="main" style="min-height:44px">OK</button></div>
-   <div class="muted" style="font-size:12px;margin-top:6px">Argent fictif (minimum 20 €). Ses achats, ses pertes max et l’arrêt de sécurité s’adaptent à ce montant.</div>
+   <div class="muted" style="font-size:12px;margin-top:6px">Argent fictif (minimum 20 €). En changeant le montant ou le profil, il repart de zéro à partir de maintenant.</div>
    <div style="font-weight:600;margin:12px 0 6px">3. Depuis quand ?</div>
    <div class="tabs">${[['now','Maintenant'],['mois','Ce mois'],['30j','30 jours']].map(([k,t])=>`<button class="${(k==='now'&&startKey==='autre')||k===startKey?'sel':''}" data-bstart="${k}">${t}</button>`).join('')}</div>
    <div class="muted" style="font-size:12px;margin-top:6px">« Ce mois » (depuis le 1er) ou « 30 jours » : il rejoue les vrais prix de ces jours-là, puis continue en direct. Tu vois tout de suite ce qu’il aurait fait.</div>
@@ -1600,8 +1601,8 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.dataset.btd){btDays=+b.dataset.btd;btErr='';render();return}
   if(b.id==='btgo'){btBusy=true;btErr='';render();(async()=>{try{const c0=botCfg();if(c0.all&&!market)await getMarket();const c=botCfg();btData={days:btDays,d:await botFetch(c.list,Date.now()-(btDays+230)*864e5)}}catch(er){btErr=er.message}btBusy=false;if(view==='fictif')render()})();return}
   if(b.id==='botedit'){botEdit=true;render();return}
-  if(b.id==='botcapgo'){const i=document.getElementById('botcap'),v=num(i?i.value:'');if(!(v>=20)){toast('Mets au moins 20 €');return}S.bot=Object.assign({},S.bot,{v:2,on:true,cap:Math.round(v*100)/100});if(!S.bot.profile)S.bot.profile='agressif';save();btData=null;toast('🤖 Le robot investit maintenant '+eur(v));render();return}
-  if(b.dataset.bprof){S.bot=Object.assign({},S.bot,{v:2,on:true,profile:b.dataset.bprof});if(!S.bot.cap)S.bot.cap=botCfg().cap;save();btData=null;toast('🤖 Profil '+PNAME[b.dataset.bprof]+' activé');render();return}
+  if(b.id==='botcapgo'){const i=document.getElementById('botcap'),v=num(i?i.value:'');if(!(v>=20)){toast('Mets au moins 20 €');return}S.bot=Object.assign({},S.bot,{v:2,on:true,cap:Math.round(v*100)/100,start:Date.now(),pauses:[]});if(!S.bot.profile)S.bot.profile='agressif';save();btData=null;toast('🤖 Il repart de zéro maintenant avec '+eur(v));render();return}
+  if(b.dataset.bprof){S.bot=Object.assign({},S.bot,{v:2,on:true,profile:b.dataset.bprof,start:Date.now(),pauses:[]});if(!S.bot.cap)S.bot.cap=botCfg().cap;save();btData=null;toast('🤖 Profil '+PNAME[b.dataset.bprof]+' : il repart de zéro maintenant');render();return}
   if(b.dataset.bstart){const m1=new Date(new Date().toLocaleString('en-US',{timeZone:TZ}));m1.setDate(1);m1.setHours(0,0,0,0);
     const st=b.dataset.bstart==='mois'?m1.getTime():b.dataset.bstart==='30j'?Math.floor((Date.now()-30*864e5)/864e5)*864e5:Date.now();
     const c=botCfg();S.bot=Object.assign({},S.bot,{v:2,on:true,cap:c.cap,profile:profK(c),start:st,pauses:[]});save();botData=null;toast('🤖 Robot relancé');render();return}
