@@ -24,7 +24,7 @@ input,select{background:var(--card2);color:var(--txt);border:1px solid var(--lin
 .warn{border-radius:14px;padding:10px 12px;margin-top:12px}.warn.no{background:#ef44441a;color:#fca5a5}.warn.ok{background:#22c55e1a;color:#86efac}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 0;text-align:right}td:first-child{text-align:left}
 </style></head><body><main id="app"><p class="muted">Chargement…</p></main>
-<script src="engine.js?v=7"></script>
+<script src="engine.js?v=8"></script>
 <script>
 'use strict';
 // Robot « Vague » autonome : simulation uniquement, aucun ordre réel. Prix publics Bitvavo.
@@ -56,7 +56,7 @@ function curve(pts,cap){if(pts.length<2)return '<p class="s">La courbe apparaît
 function tabs(){return `<div class="tabs">${[['suivi','Suivi'],['ecarts','Écarts'],['test','Test passé'],['regles','Règles']].map(([k,t])=>`<button class="${tab===k?'sel':''}" data-tab="${k}">${t}</button>`).join('')}</div>`}
 function form(){return `<section class="card"><h2>${C.on?'Changer les réglages':'Lancer le robot'}</h2><form id="f">
  <div class="two"><label>Argent fictif (€)<input name="cap" inputmode="decimal" value="${C.cap}"></label><label>Départ<select name="from"><option value="keep">${C.on?'Garder le départ du '+dt(C.start):'Maintenant'}</option><option value="now">Repartir de maintenant</option></select></label></div>
- <label>Profil<select name="profile"><option value="agressif" ${C.profile!=='calme'?'selected':''}>🔥 Agressif : laisse courir les gains</option><option value="calme" ${C.profile==='calme'?'selected':''}>🌿 Calme : stop large, vend à 1,5 × le risque</option></select></label>
+ <label>Profil<select name="profile"><option value="agressif" ${C.profile!=='calme'&&C.profile!=='risque'?'selected':''}>🔥 Agressif : laisse courir les gains</option><option value="calme" ${C.profile==='calme'?'selected':''}>🌿 Calme : stop large, vend à 1,5 × le risque</option><option value="risque" ${C.profile==='risque'?'selected':''}>🎲 Risqué : toutes les cryptos, sans attendre le Bitcoin</option></select></label>
  <p class="s">Test sur 6 ans (frais Kraken Pro 0,40 %). Agressif : +287 %, 38 % de ventes gagnantes, pire baisse −26 %. Calme : +73 %, 58 % de ventes gagnantes, pire baisse −11 %. Les deux : 1 % de risque par achat, 3 positions max.</p>
  <div class="two"><label>Risque par achat (Prudent)<select name="risk"><option value="1" ${C.riskPct==1?'selected':''}>1 %</option><option value="0.5" ${C.riskPct==0.5?'selected':''}>0,5 %</option></select></label><label>Positions max<select name="maxpos">${[1,2,3].map(n=>`<option ${C.maxPos==n?'selected':''}>${n}</option>`).join('')}</select></label></div>
  <label>Stop<select name="stop"><option value="vol" ${C.stopMode!=='regles'?'selected':''}>Recommandé : selon l’agitation (3 à 15 %)</option><option value="regles" ${C.stopMode==='regles'?'selected':''}>Strict : 3 à 6 %</option></select></label>

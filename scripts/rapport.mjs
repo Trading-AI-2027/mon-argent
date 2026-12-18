@@ -209,7 +209,7 @@ if (S && S.bot && S.bot.on && S.bot.start) {
     {
       const T = R.trades, S2 = BotEngine.stats(R) || { mdd: 0 }; let st = 0; for (const t of T) st = t.res < 0 ? st + 1 : 0;
       const avgR = T.length ? T.reduce((a, t) => a + t.r, 0) / T.length : 0, why = [];
-      const ddMax = b.profile === 'calme' ? -10.9 : -26.2;
+      const ddMax = b.profile === 'calme' ? -10.9 : b.profile === 'risque' ? -58.7 : -26.2;
       if (S2.mdd < ddMax) why.push(`pire baisse ${pct(S2.mdd)} (le test : ${pct(ddMax)} au pire)`);
       if (st > 12) why.push(`${st} pertes d'affilée (le test : 12 au plus, 95 fois sur 100)`);
       if (T.length >= 20 && avgR < 0) why.push(`gain moyen négatif après ${T.length} ventes`);
