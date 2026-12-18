@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='79';
+window.__APPV='80';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -987,7 +987,7 @@ async function pReports(){
   if(!Object.values(map).some(m=>m.size))throw new Error('Pas de prix');
   // dernier prix connu à chaque heure (une petite crypto n'a pas de bougie à chaque heure)
   const F=ffill(map),times=F.times,px={};
-  const firstTx=Math.min(...S.paper.tx.map(x=>x.ts)),first=dayKey(firstTx);
+  const firstTx=Math.min(...S.paper.tx.map(x=>x.ts)),first=(f=>f<'2026-12-16'?'2026-12-16':f)(dayKey(Math.min(firstTx,S.paper.start||firstTx)));
   const valAt=t=>{const L=F.at(t),st=pState(t+36e5),tp=txPrices(S.paper.tx,t+36e5);let v=st.cash;const p={};
     for(const c in st.q){const pr=L[c]!=null?L[c]:tp[c];if(pr==null)return null;p[c]=pr;v+=st.q[c]*pr}return [v,st,p]};
   const out=[];let prev=null,buf=[];
