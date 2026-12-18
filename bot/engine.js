@@ -173,7 +173,7 @@
       const lp = opts.live && opts.live[coin], px = lp && Math.abs(lp / p.last - 1) < 0.3 ? lp : p.last, v = p.q * px; inCrypto += v;
       return { coin, t: p.t, px: p.px, q: p.q, cost: p.cost, stop: p.stop, tgt: p.tgt, cur: px, val: v, gain: v - p.cost, why: p.why };
     });
-    return { cfg, cash, open, inCrypto, val: cash + inCrypto, realized, halted, paused: pauseMonth === curMonth, ops, trades, curve, events, signals: pending };
+    return { cfg, cash, open, inCrypto, val: cash + inCrypto, realized, halted, paused: pauseMonth != null && pauseMonth === curMonth, ops, trades, curve, events, signals: pending };
   }
 
   function stats(R, days) {

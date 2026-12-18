@@ -190,12 +190,13 @@ if (S && S.bot && S.bot.on && S.bot.start) {
     const cfg = BotEngine.profileCfg({ ...b, cap }, false);
     const live = Object.fromEntries(Object.keys(data).filter((k) => price[k]).map((k) => [k, price[k].p]));
     let news = []; try { news = JSON.parse(fs.readFileSync('actus/actus.json', 'utf8')).items || []; } catch (e) {}
-    const R = BotEngine.run(data, { start: Math.floor(b.start / 864e5) * 864e5, now: Date.now(), cfg, live, pauses: b.pauses || [], news });
+    const st0 = b.fresh ? Math.ceil(b.start / 864e5) * 864e5 : Math.floor(b.start / 864e5) * 864e5;
+    const R = BotEngine.run(data, { start: st0, now: Date.now(), cfg, live, pauses: b.pauses || [], news });
     bot = { val: R.val, cap, open: R.open.length };
     const first = !st.botInit || st.botInit !== String(b.start);
     st.botInit = String(b.start);
     const nm = (k) => (price[k] && price[k].n) || k;
-    for (const o of R.ops.filter((o) => o.t >= b.start - 864e5)) {
+    for (const o of R.ops.filter((o) => o.t >= st0)) {
       const key = `bot:${o.type}:${o.coin}:${Math.round(o.t / 6e4)}`;
       if (first) { st.sent[key] = Date.now(); continue; }
       if (!once(key)) continue;

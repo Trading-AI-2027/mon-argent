@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='77';
+window.__APPV='78';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -133,7 +133,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});})();
 </script>
 <script src="intro.js?v=6"></script>
-<script src="bot/engine.js?v=8"></script>
+<script src="bot/engine.js?v=9"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button id="setbtn" data-v="more" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></button>
@@ -164,7 +164,7 @@ const RANGES={'1j':['15m',96],'7j':['1h',168],'30j':['4h',180],'Tout':['1d',null
 // ---------- données ----------
 const blank=()=>({v:1,settings:{capital:0,mode:'fictif',start:dayKey(Date.now()),email:''},tx:[]});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tx)return s}catch(e){}return blank()}
-let S=load();if(S.bot&&S.bot.profile&&!['agressif','calme','risque'].includes(S.bot.profile))S.bot.profile='agressif';
+let S=load();if(S.bot&&S.bot.on&&!S.bot.fresh&&!S.bot.m77){S.bot=Object.assign({},S.bot,{start:Date.now(),fresh:true,pauses:[],m77:true});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.__m77=1}if(S.bot&&S.bot.profile&&!['agressif','calme','risque'].includes(S.bot.profile))S.bot.profile='agressif';
 for(const x of S.tx||[])if(x.coin&&!COINS[x.coin])COINS[x.coin]={n:x.coin,c:'#52525b'};
 // Plateforme où Nathan achète : change les frais utilisés partout (les prix et l’historique restent ceux de Bitvavo)
 const PLAT={bitvavo:{n:'Bitvavo',f:0.25},krakenl:{n:'Kraken Pro (ordre limite)',f:0.40},krakenm:{n:'Kraken Pro (ordre au marché)',f:0.80}};
@@ -1411,10 +1411,13 @@ async function botLoad(){
   botBusy=false;
 }
 const botLive=d=>{const o={};for(const k in d){const v=pPrice(k);if(v)o[k]=v}return o};
+// « Maintenant » : il part vraiment de zéro, sans rejouer la journée en cours. Son premier achat possible est à la prochaine bougie (1 h du matin).
+const botStart0=c=>c.fresh?Math.ceil(c.start/864e5)*864e5:Math.floor(c.start/864e5)*864e5;
 function botRun(){
   const c=botCfg();if(!botData||botData.key!==botKey(c)||!window.BotEngine)return null;
-  const R=BotEngine.run(botData.d,{start:Math.floor(c.start/864e5)*864e5,now:Date.now(),cfg:engCfg(c),live:botLive(botData.d),pauses:c.pauses||[],news:actus?actus.items:[]});
-  R.ops=R.ops.filter(o=>o.t>=Math.floor(c.start/864e5)*864e5).reverse();R.cfg=Object.assign(R.cfg,{cap:c.cap});return R;
+  const st0=botStart0(c);
+  const R=BotEngine.run(botData.d,{start:st0,now:Date.now(),cfg:engCfg(c),live:botLive(botData.d),pauses:c.pauses||[],news:actus?actus.items:[]});
+  R.ops=R.ops.filter(o=>o.t>=st0).reverse();R.cfg=Object.assign(R.cfg,{cap:c.cap});return R;
 }
 const botPaused=c=>!!(c.pauses&&c.pauses.length&&!c.pauses[c.pauses.length-1][1]);
 const pctS=v=>(v>0?'+':'')+String(Math.round(v*10)/10).replace('.',',')+' %';
@@ -1446,7 +1449,7 @@ function botMini(){
   </section>`;
 }
 const botSubTabs=()=>`<div class="tabs" style="margin-top:12px">${[['suivi','Suivi'],['reel','Écarts'],['test','Test passé'],['comment','Règles']].map(([k,t])=>`<button class="${botSub===k?'sel':''}" data-bsub="${k}">${t}</button>`).join('')}</div>`;
-function curveChart(curve,cap){const pts=curve.map(p=>[p.t,Math.round(p.eq*100)/100,cap]);return pts.length>1?chart(pts,150):'<p class="muted">La courbe apparaîtra après le premier jour.</p>'}
+function curveChart(curve,cap){const pts=curve.map(p=>[p.t,Math.round(p.eq*100)/100,cap]);return pts.length>1?chart(pts,150):'<p class="muted">Il vient de démarrer avec '+eur(cap)+'. Il regarde le marché une fois par jour, à 1 h du matin (fin de la journée crypto). Son premier achat possible, et le début de la courbe, c’est cette nuit ou plus tard.</p>'}
 function weatherCard(sc){
   const w=sc&&sc.weather;if(!w)return sc&&profK(botCfg())==='risque'?'<section class="card"><h2 style="margin:0 0 6px">Météo du marché</h2><p class="muted" style="margin:0">🎲 Profil Risqué : il n’attend pas le Bitcoin. Il achète dès qu’une crypto de sa liste casse son plus haut de 20 jours en tendance haussière, même si le marché baisse.</p></section>':'';
   const near=sc.list.filter(x=>x.trend&&x.mom>0&&x.toBreak<25).sort((a,b)=>a.toBreak-b.toBreak).slice(0,5);
@@ -1601,11 +1604,11 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.dataset.btd){btDays=+b.dataset.btd;btErr='';render();return}
   if(b.id==='btgo'){btBusy=true;btErr='';render();(async()=>{try{const c0=botCfg();if(c0.all&&!market)await getMarket();const c=botCfg();btData={days:btDays,d:await botFetch(c.list,Date.now()-(btDays+230)*864e5)}}catch(er){btErr=er.message}btBusy=false;if(view==='fictif')render()})();return}
   if(b.id==='botedit'){botEdit=true;render();return}
-  if(b.id==='botcapgo'){const i=document.getElementById('botcap'),v=num(i?i.value:'');if(!(v>=20)){toast('Mets au moins 20 €');return}S.bot=Object.assign({},S.bot,{v:2,on:true,cap:Math.round(v*100)/100,start:Date.now(),pauses:[]});if(!S.bot.profile)S.bot.profile='agressif';save();btData=null;toast('🤖 Il repart de zéro maintenant avec '+eur(v));render();return}
-  if(b.dataset.bprof){S.bot=Object.assign({},S.bot,{v:2,on:true,profile:b.dataset.bprof,start:Date.now(),pauses:[]});if(!S.bot.cap)S.bot.cap=botCfg().cap;save();btData=null;toast('🤖 Profil '+PNAME[b.dataset.bprof]+' : il repart de zéro maintenant');render();return}
+  if(b.id==='botcapgo'){const i=document.getElementById('botcap'),v=num(i?i.value:'');if(!(v>=20)){toast('Mets au moins 20 €');return}S.bot=Object.assign({},S.bot,{v:2,on:true,cap:Math.round(v*100)/100,start:Date.now(),fresh:true,pauses:[]});if(!S.bot.profile)S.bot.profile='agressif';save();btData=null;toast('🤖 Il repart de zéro maintenant avec '+eur(v));render();return}
+  if(b.dataset.bprof){S.bot=Object.assign({},S.bot,{v:2,on:true,profile:b.dataset.bprof,start:Date.now(),fresh:true,pauses:[]});if(!S.bot.cap)S.bot.cap=botCfg().cap;save();btData=null;toast('🤖 Profil '+PNAME[b.dataset.bprof]+' : il repart de zéro maintenant');render();return}
   if(b.dataset.bstart){const m1=new Date(new Date().toLocaleString('en-US',{timeZone:TZ}));m1.setDate(1);m1.setHours(0,0,0,0);
     const st=b.dataset.bstart==='mois'?m1.getTime():b.dataset.bstart==='30j'?Math.floor((Date.now()-30*864e5)/864e5)*864e5:Date.now();
-    const c=botCfg();S.bot=Object.assign({},S.bot,{v:2,on:true,cap:c.cap,profile:profK(c),start:st,pauses:[]});save();botData=null;toast('🤖 Robot relancé');render();return}
+    const c=botCfg();S.bot=Object.assign({},S.bot,{v:2,on:true,cap:c.cap,profile:profK(c),start:st,fresh:b.dataset.bstart==='now',pauses:[]});save();botData=null;toast(b.dataset.bstart==='now'?'🤖 Il repart de zéro maintenant':'🤖 Robot relancé');render();return}
   if(b.id==='botpause'){const c=botCfg(),P=(c.pauses||[]).map(x=>x.slice());if(botPaused(c)){P[P.length-1][1]=Date.now();toast('▶️ Robot relancé')}else{P.push([Date.now(),0]);toast('⏸️ Robot en pause')}S.bot=Object.assign({},S.bot,{pauses:P});save();render();return}
   if(b.id==='botcancel'){botEdit=false;render();return}
   if(b.id==='botoff'){if(b.dataset.sure){S.bot={on:false,v:2};save();botData=null;render()}else{b.dataset.sure='1';b.textContent='Sûr ? Appuie encore'}return}
@@ -1619,7 +1622,7 @@ document.getElementById('app').addEventListener('submit',e=>{
   if(!(cap>=20))return bad('Argent fictif : au moins 20 €.');
   if(!all&&!coins.length)return bad('Choisis au moins une crypto.');
   const old=botCfg(),ps=(S.paper&&S.paper.start)||Date.now();
-  S.bot={v:2,on:true,profile:f.profile.value,pauses:old.on?(old.pauses||[]):[],cap,riskPct:+f.risk.value,maxPos:+f.maxpos.value,stopMode:f.stopmode.value,targetR:+f.target.value,all,coins:coins.length?coins:['BTC','ETH','SOL'],start:f.from.value==='now'?(old.on&&old.start!==ps?old.start:Date.now()):ps};
+  S.bot={v:2,on:true,profile:f.profile.value,pauses:old.on?(old.pauses||[]):[],cap,riskPct:+f.risk.value,maxPos:+f.maxpos.value,stopMode:f.stopmode.value,targetR:+f.target.value,all,coins:coins.length?coins:['BTC','ETH','SOL'],start:f.from.value==='now'?(old.on&&old.start!==ps?old.start:Date.now()):ps,fresh:f.from.value==='now'&&!(old.on&&old.start!==ps)?true:!!old.fresh};
   save();botEdit=false;btData=null;toast('🤖 Robot lancé avec ces réglages');render();
 },true);
 
