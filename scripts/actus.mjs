@@ -83,6 +83,9 @@ for (const [k, n, ysym, ssym] of BOURSE) {
 console.log('Bourse :', bourse.map((b) => b.k).join(', ') || 'rien');
 if (!items.length && !bourse.length) { console.log('Actus : aucun flux lisible, fichier inchangé.'); process.exit(0); }
 if (!items.length) items.push(...(old.items || []));
+// date à laquelle chaque titre a été vu pour la première fois (le robot ne peut pas tenir compte d'un titre avant de l'avoir vu)
+const firstSeen = new Map((old.items || []).map((x) => [x.link, x.seen || x.t]));
+for (const x of items) x.seen = firstSeen.get(x.link) || Date.now();
 const seen = new Set();
 const out = items.sort((a, b) => b.t - a.t).filter((x) => { const k = x.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 400);
 fs.mkdirSync('actus', { recursive: true });

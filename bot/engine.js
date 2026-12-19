@@ -18,6 +18,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const H = 36e5;
+  const NEWS_FROM = Date.UTC(2026, 11, 19, 15); // filtre des mauvaises nouvelles actif à partir du 19/12/2026
   const DEFAULTS = {
     cap: 200,            // argent fictif de départ (€)
     riskPct: 1,          // % du capital risqué par position
@@ -162,8 +163,9 @@
         const a = atr(A, i, cfg.atrLen); if (!a) continue;
         const stopPct = Math.min(cfg.stopMax, Math.max(cfg.stopMin, cfg.stopAtr * a / c * 100));
         // actu : mauvaise nouvelle grave sur cette crypto → on n'achète pas (BTC et ETH sont cités dans trop de titres qui ne parlent pas d'eux)
-        if (cfg.newsBlockDays > 0 && opts.news && k !== 'BTC' && k !== 'ETH') {
-          const bad = opts.news.find(n => n.bad && n.coins && n.coins.includes(k) && n.t <= t + BAR && n.t > t + BAR - cfg.newsBlockDays * 864e5);
+        // (seulement pour les décisions prises après la mise en route de ce filtre, et avec les titres déjà connus à ce moment-là : l'historique ne change pas)
+        if (cfg.newsBlockDays > 0 && opts.news && k !== 'BTC' && k !== 'ETH' && t + BAR >= NEWS_FROM) {
+          const bad = opts.news.find(n => n.bad && n.coins && n.coins.includes(k) && Math.max(n.t, n.seen || 0) <= t + BAR && n.t > t + BAR - cfg.newsBlockDays * 864e5);
           if (bad) { blocked.push({ t: t + BAR, coin: k, title: bad.title, link: bad.link, src: bad.src }); continue; }
         }
         // actus : nombre de titres citant la crypto dans les 48 h avant la décision (seulement en direct, pas d'historique d'actus pour les backtests)
