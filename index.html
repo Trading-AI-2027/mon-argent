@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='82';
+window.__APPV='83';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -133,7 +133,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});})();
 </script>
 <script src="intro.js?v=6"></script>
-<script src="bot/engine.js?v=10"></script>
+<script src="bot/engine.js?v=11"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button id="setbtn" data-v="more" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></button>
@@ -1402,7 +1402,7 @@ function botCfg(){const o=S.bot||{};
   return Object.assign({on:false,cap:200,start:Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},c)}
 const engCfg=(c,days)=>BotEngine.profileCfg(Object.assign({},c,{feePct:PLAT[platKey()].f}),!!days);
 const isDyn=c=>false;const profK=c=>BotEngine.profKey(c.profile);const PNAME={agressif:'🔥 Agressif',calme:'🌿 Calme',risque:'🎲 Risqué'};
-const PROF_DD={agressif:-26.2,calme:-10.9,risque:-58.7},profDD=c=>PROF_DD[profK(c)];
+const PROF_DD={agressif:-26.2,calme:-10.9,risque:-62.8},profDD=c=>PROF_DD[profK(c)];
 const botKey=c=>JSON.stringify([Math.floor(c.start/864e5),[...c.list].sort()]);
 // délai max d'une requête : sur mobile une requête peut rester bloquée sans jamais répondre
 const tfetch=(u,o={},ms=15000)=>{const ac=typeof AbortController!=='undefined'?new AbortController():null;const to=setTimeout(()=>ac&&ac.abort(),ms);return fetch(u,Object.assign({},o,ac?{signal:ac.signal}:{})).finally(()=>clearTimeout(to))};
@@ -1434,13 +1434,13 @@ function botRun(){
 }
 const botPaused=c=>!!(c.pauses&&c.pauses.length&&!c.pauses[c.pauses.length-1][1]);
 const pctS=v=>(v>0?'+':'')+String(Math.round(v*10)/10).replace('.',',')+' %';
-const stopTxt=c=>c.stopMode==='regles'?'stop entre 3 et 6 % (tes règles)':'stop selon l’agitation de la crypto, entre 3 et 15 %';
+const stopTxt=c=>profK(c)==='risque'?'stop selon l’agitation de la crypto, entre 3 et 10 % (vente au plus tard à −10 %)':c.stopMode==='regles'?'stop entre 3 et 6 % (tes règles)':'stop selon l’agitation de la crypto, entre 3 et 15 %';
 function botForm(c){
   const chips=[...new Set([...BOT_ALL,...c.coins])];
   return `<form id="botf" class="form" style="margin-top:4px">
    <div class="two"><label>Argent fictif du robot (€)<input name="cap" inputmode="decimal" value="${String(c.cap).replace('.',',')}"></label><label>Départ<select name="from"><option value="mois" ${S.paper&&c.start===S.paper.start?'selected':''}>Début de mon mois fictif</option><option value="now">À partir de maintenant</option></select></label></div>
    <label>Profil<select name="profile"><option value="agressif" ${profK(c)==='agressif'?'selected':''}>🔥 Agressif : laisse courir les gains</option><option value="calme" ${profK(c)==='calme'?'selected':''}>🌿 Calme : stop large, vend vite</option><option value="risque" ${profK(c)==='risque'?'selected':''}>🎲 Risqué : toutes les cryptos, sans attendre le Bitcoin</option></select></label>
-   <div class="muted" style="font-size:12px">Test sur 6 ans (200 €, frais Kraken Pro). Agressif : +287 %, 38 % de trades gagnants, pire baisse −26 %. Calme : +73 %, 58 % de trades gagnants, pire baisse −11 %. Ces deux-là : 1 % de risque par achat, 3 positions max. Risqué : 2 % par achat, 5 positions, n’attend pas le Bitcoin : +1 797 %, mais pire baisse −59 % (et +69 % seulement depuis 2022).</div>
+   <div class="muted" style="font-size:12px">Test sur 6 ans (200 €, frais Kraken Pro). Agressif : +287 %, 38 % de trades gagnants, pire baisse −26 %. Calme : +73 %, 58 % de trades gagnants, pire baisse −11 %. Ces deux-là : 1 % de risque par achat, 3 positions max. Risqué : 2 % par achat, 5 positions, n’attend pas le Bitcoin, vend au plus tard à −10 % : +1 792 %, mais pire baisse −63 % (et +52 % seulement depuis 2022).</div>
    <div class="two" id="prudopts" style="display:${isDyn(c)?'none':'grid'}"><label>Risque par achat<select name="risk"><option value="1" ${c.riskPct==1?'selected':''}>1 % (tes règles)</option><option value="0.5" ${c.riskPct==0.5?'selected':''}>0,5 % (plus calme)</option></select></label><label>Positions en même temps<select name="maxpos">${[1,2,3].map(n=>`<option ${c.maxPos==n?'selected':''}>${n}</option>`).join('')}</select></label></div>
    <label>Stop de protection<select name="stopmode"><option value="vol" ${c.stopMode!=='regles'?'selected':''}>Recommandé : selon l’agitation (3 à 15 %)</option><option value="regles" ${c.stopMode==='regles'?'selected':''}>Tes règles : 3 à 6 %</option></select></label>
    <label>Vente<select name="target"><option value="0" ${!c.targetR?'selected':''}>Laisser courir les gains (stop suiveur)</option><option value="2" ${c.targetR==2?'selected':''}>Vendre à 2 × le risque</option><option value="3" ${c.targetR==3?'selected':''}>Vendre à 3 × le risque</option></select></label>
@@ -1526,7 +1526,7 @@ function botQuick(c){const cur=profK(c),now=Date.now(),m1=new Date(new Date().to
   const startKey=Math.abs(c.start-m1.getTime())<36e5*3?'mois':Math.abs(c.start-(now-30*864e5))<2*864e5?'30j':'autre';
   return `<section class="card"><div style="font-weight:600;margin-bottom:6px">1. Choisis son profil</div>
    <div class="tabs">${[['agressif','🔥 Agressif'],['calme','🌿 Calme'],['risque','🎲 Risqué']].map(([k,t])=>`<button class="${cur===k?'sel':''}" data-bprof="${k}">${t}</button>`).join('')}</div>
-   <div class="muted" style="font-size:12px;margin-top:6px">${cur==='risque'?'Risqué : achète même quand le Bitcoin baisse, 2 % de risque par achat, 5 positions. Test 6 ans : +1 797 %, mais pire baisse −59 % et +69 % seulement depuis 2022. Arrêt à −25 %.':cur==='calme'?'Calme : gagne plus souvent (58 %), baisse moins (−11 % au pire), rapporte moins (+73 % sur 6 ans).':'Agressif : gagne moins souvent (38 %), mais ses gains sont plus gros (+287 % sur 6 ans, −26 % au pire).'}</div>
+   <div class="muted" style="font-size:12px;margin-top:6px">${cur==='risque'?'Risqué : achète même quand le Bitcoin baisse, 2 % de risque par achat, 5 positions. Vend au plus tard à −10 % par crypto. Test 6 ans : +1 792 %, mais pire baisse −63 % et +52 % seulement depuis 2022. Arrêt à −25 %.':cur==='calme'?'Calme : gagne plus souvent (58 %), baisse moins (−11 % au pire), rapporte moins (+73 % sur 6 ans).':'Agressif : gagne moins souvent (38 %), mais ses gains sont plus gros (+287 % sur 6 ans, −26 % au pire).'}</div>
    <div style="font-weight:600;margin:12px 0 6px">2. Combien il investit ?</div>
    <div style="display:flex;gap:8px;align-items:center"><input id="botcap" inputmode="decimal" value="${String(c.cap).replace('.',',')}" autocomplete="off" style="flex:1" aria-label="Argent fictif du robot en euros"><span class="muted">€</span><button id="botcapgo" class="main" style="min-height:44px">OK</button></div>
    <div class="muted" style="font-size:12px;margin-top:6px">Argent fictif (minimum 20 €). En changeant le montant ou le profil, il repart de zéro à partir de maintenant.</div>

@@ -243,7 +243,7 @@
     agressif: { riskPct: 1, maxPos: 3, maxWeightPct: 34, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 7.5 },
     calme: { riskPct: 1, maxPos: 3, maxWeightPct: 34, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 7.5, stopAtr: 4, stopMax: 25, targetR: 1.5 },
     // Risqué : regarde toutes les cryptos sans attendre le Bitcoin, 2 % de risque par achat, 5 positions
-    risque: { riskPct: 2, maxPos: 5, maxWeightPct: 25, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 25, regimeLen: 0, btc200: false }
+    risque: { riskPct: 2, maxPos: 5, maxWeightPct: 25, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 25, regimeLen: 0, btc200: false, stopMax: 10 } // vend au plus tard à −10 %
   };
   const profKey = p => p === 'calme' || p === 'risque' ? p : 'agressif'; // anciens profils (prudent, dynamique, audacieux) → agressif
   // s = réglages de l'utilisateur {profile, cap, riskPct?, maxPos?, stopMode, targetR}; backtest = true → pas d'arrêt définitif
