@@ -101,16 +101,19 @@
       // 1. exécuter les achats décidés à la bougie précédente (prix d'ouverture)
       for (const o of pending) {
         const i = idx[o.coin].get(t); if (i == null || pos[o.coin] || Object.keys(pos).length >= cfg.maxPos) continue;
-        const k = data[o.coin][i], fill = k.o * (1 + slip);
+        const k = data[o.coin][i];
+        // achat dans la journée : ordre déclenché dès que le prix dépasse le seuil (comme un ordre « stop » d'achat)
+        if (o.trig && !(k.h >= o.trig)) continue;
+        const fill = (o.trig ? Math.max(k.o, o.trig) : k.o) * (1 + slip);
         const eq = equityAt(t, false);
         const stopDist = o.stopPct / 100;
         let size = Math.min(eq * cfg.riskPct / 100 / stopDist, eq * cfg.maxWeightPct / 100, cash);
         if (size < 5) continue;
         const q = size * (1 - fee) / fill, stop = fill * (1 - stopDist);
         cash -= size;
-        pos[o.coin] = { t, px: fill, q, cost: size, stop, stop0: stop, risk: size * stopDist + size * fee * 2, hi: fill, last: fill, atr: o.atr, R: fill - stop,
+        pos[o.coin] = { t, intra: !!o.trig, px: fill, q, cost: size, stop, stop0: stop, risk: size * stopDist + size * fee * 2, hi: fill, last: fill, atr: o.atr, R: fill - stop,
           tgt: cfg.targetR > 0 ? fill + cfg.targetR * (fill - stop) : null, why: o.why };
-        ops.push({ t, type: 'achat', coin: o.coin, price: fill, eur: size, why: o.why, stop, tgt: pos[o.coin].tgt });
+        ops.push({ t: o.trig ? Math.min(t + 12 * H, NOW) : t, type: 'achat', coin: o.coin, price: fill, eur: size, why: o.why, stop, tgt: pos[o.coin].tgt });
       }
       pending = [];
       if (t + BAR < start) continue; // la bougie qui se termine au départ compte : sa clôture peut décider un achat à l’ouverture suivante
@@ -118,6 +121,8 @@
       for (const k of Object.keys(pos)) {
         const i = idx[k].get(t); if (i == null) continue;
         const b = data[k][i], p = pos[k];
+        // jour de l'achat dans la journée : on ne sait pas si le plus bas est venu avant ou après l'achat → on regarde la clôture
+        if (p.intra && p.t === t) { if (b.c <= p.stop && t + BAR <= NOW + 1) { sell(k, t + BAR - 1, b.c, 'stop de protection'); continue; } p.last = b.c; p.hi = Math.max(p.hi, b.c); continue; }
         if (b.l <= p.stop) { sell(k, t + BAR - 1, Math.min(p.stop, b.o), p.stop >= p.px ? 'stop suiveur (gain protégé)' : 'stop de protection'); continue; }
         if (p.tgt && b.h >= p.tgt) { sell(k, t + BAR - 1, Math.max(p.tgt, b.o), 'objectif atteint'); continue; }
         if (!live) { p.last = b.c; continue; }
@@ -158,7 +163,8 @@
         const c = A[i].c, mT = sma(A, i, cfg.trendLen), mF = sma(A, i, cfg.fastLen);
         if (!(c > mT && mF > mT)) continue;
         let hi = 0; for (let q = i - cfg.breakLen; q < i; q++) hi = Math.max(hi, A[q].h);
-        if (c <= hi) continue;
+        let trig = 0;
+        if (cfg.intraEntry) { trig = Math.max(hi, A[i].h); } else if (c <= hi) continue;
         const mom = (c / A[i - cfg.momLen].c - 1) * 100; if (mom <= 0) continue;
         const a = atr(A, i, cfg.atrLen); if (!a) continue;
         const stopPct = Math.min(cfg.stopMax, Math.max(cfg.stopMin, cfg.stopAtr * a / c * 100));
@@ -170,10 +176,10 @@
         }
         // actus : nombre de titres citant la crypto dans les 48 h avant la décision (seulement en direct, pas d'historique d'actus pour les backtests)
         let buzz = 0; if (cfg.newsBoost > 0 && opts.news) for (const n of opts.news) if (n.t <= t + BAR && n.t > t + BAR - 48 * H && n.coins && n.coins.includes(k)) buzz++;
-        cand.push({ coin: k, mom, buzz, score: mom + cfg.newsBoost * Math.min(buzz, 3), atr: a, stopPct, why: (buzz ? 'citée ' + buzz + ' fois dans les actus, ' : '') + 'cassure du plus haut ' + Math.round(cfg.breakLen * cfg.bar / 24) + ' jours, tendance haussière, +' + mom.toFixed(1).replace('.', ',') + ' % sur ' + Math.round(cfg.momLen * cfg.bar / 24) + ' jours' });
+        cand.push({ coin: k, mom, buzz, trig: trig || undefined, score: mom + cfg.newsBoost * Math.min(buzz, 3), atr: a, stopPct, why: (buzz ? 'citée ' + buzz + ' fois dans les actus, ' : '') + (trig ? 'le prix a dépassé son plus haut de ' + Math.round(cfg.breakLen * cfg.bar / 24) + ' jours dans la journée,' : 'cassure du plus haut ' + Math.round(cfg.breakLen * cfg.bar / 24) + ' jours,') + ' tendance haussière, +' + mom.toFixed(1).replace('.', ',') + ' % sur ' + Math.round(cfg.momLen * cfg.bar / 24) + ' jours' });
       }
       cand.sort((x, y) => (y.score ?? y.mom) - (x.score ?? x.mom));
-      pending = cand.slice(0, free);
+      pending = cfg.intraEntry ? cand : cand.slice(0, free);
     }
     // valeur actuelle (prix en direct si fourni)
     let inCrypto = 0;
@@ -259,6 +265,7 @@
     const k = profKey(s.profile), P = PROFILES[k], cap = +s.cap || 200;
     const c = Object.assign({}, BASE_DAY, P, { cap, stopMax: P.stopMax || (s.stopMode === 'regles' ? 6 : 15), targetR: P.targetR != null ? P.targetR : (+s.targetR || 0) });
     if (k === 'agressif') { if (s.riskPct) c.riskPct = Math.min(1, +s.riskPct); if (s.maxPos) c.maxPos = Math.min(3, +s.maxPos); }
+    if (s.intra) c.intraEntry = true; // robot 2 : achète dans la journée dès que le prix dépasse le seuil
     if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
     c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
     delete c.stopLossTotalPct; return c;

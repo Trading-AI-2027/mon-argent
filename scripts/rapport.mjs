@@ -177,10 +177,13 @@ if (S && Array.isArray(S.tx) && S.tx.length) {
 }
 
 // ---------- robot « Vague » (argent fictif) : notification à chaque achat, vente, pause ou arrêt ----------
-let bot = null;
-if (S && S.bot && S.bot.on && S.bot.start) {
+let bot = null, bot2 = null;
+// deux robots : « bot » (achète à 1 h) et « bot2 » (achète dans la journée, dès que le prix passe son seuil)
+for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2']]) {
+  if (!(S && S[BKEY] && S[BKEY].on && S[BKEY].start)) continue;
+  if (BKEY === 'bot2') S.bot2.intra = true;
   try {
-    const b = S.bot, cap = +b.cap || 200;
+    const b = S[BKEY], cap = +b.cap || 200;
     let list = b.all !== false ? ['BTC', 'ETH', ...top50.map((x) => x.c)].filter((k, i, a) => a.indexOf(k) === i && !MEME.has(k)).slice(0, 50) : ['BTC', ...(b.coins || [])];
     const data = {};
     for (const k of list) {
@@ -192,20 +195,21 @@ if (S && S.bot && S.bot.on && S.bot.start) {
     let news = []; try { news = JSON.parse(fs.readFileSync('actus/actus.json', 'utf8')).items || []; } catch (e) {}
     const st0 = b.fresh ? Math.ceil(b.start / 864e5) * 864e5 : Math.floor(b.start / 864e5) * 864e5;
     const R = BotEngine.run(data, { start: st0, now: Date.now(), cfg, live, pauses: b.pauses || [], news });
-    bot = { val: R.val, cap, open: R.open.length };
-    const first = !st.botInit || st.botInit !== String(b.start) || !st.botK2;
-    st.botInit = String(b.start); st.botK2 = 1;
+    const sum = { val: R.val, cap, open: R.open.length }; if (BKEY === 'bot') bot = sum; else bot2 = sum;
+    const IK = BKEY === 'bot' ? 'botInit' : 'bot2Init', K2 = BKEY === 'bot' ? 'botK2' : 'bot2K2';
+    const first = !st[IK] || st[IK] !== String(b.start) || !st[K2];
+    st[IK] = String(b.start); st[K2] = 1;
     const nm = (k) => (price[k] && price[k].n) || k;
     for (const o of R.ops.filter((o) => o.t >= st0)) {
       // une vente pendant la journée en cours a l'heure « maintenant », qui change à chaque passage : on compte par jour
-      const key = `bot:${o.type}:${o.coin}:${Math.floor(o.t / 864e5)}`;
+      const key = `${BKEY}:${o.type}:${o.coin}:${Math.floor(o.t / 864e5)}`;
       if (first) { st.sent[key] = Date.now(); continue; }
       if (!once(key)) continue;
       if (Date.now() - o.t > 2 * 864e5) continue;
       if (o.type === 'achat')
-        await notify(`🤖 Robot : achat ${nm(o.coin)} (fictif)`, `Il a acheté pour ${money(o.eur)} à ${eur(o.price)}.\nPourquoi : ${o.why}.\nStop à ${eur(o.stop)}${o.tgt ? ', objectif ' + eur(o.tgt) : ', il laisse courir le gain'}.\nSimulation : ce n'est pas un conseil.`, ['robot']);
+        await notify(`${LBL} : achat ${nm(o.coin)} (fictif)`, `Il a acheté pour ${money(o.eur)} à ${eur(o.price)}.\nPourquoi : ${o.why}.\nStop à ${eur(o.stop)}${o.tgt ? ', objectif ' + eur(o.tgt) : ', il laisse courir le gain'}.\nSimulation : ce n'est pas un conseil.`, ['robot']);
       else
-        await notify(`🤖 Robot : vente ${nm(o.coin)} (fictif)`, `Vendu ${money(o.eur)} à ${eur(o.price)} : ${sgn(o.res)}.\nPourquoi : ${o.why}.\nValeur du robot : ${money(R.val)} (${pct((R.val / cap - 1) * 100)}).`, [o.res >= 0 ? 'green_circle' : 'red_circle']);
+        await notify(`${LBL} : vente ${nm(o.coin)} (fictif)`, `Vendu ${money(o.eur)} à ${eur(o.price)} : ${sgn(o.res)}.\nPourquoi : ${o.why}.\nValeur du robot : ${money(R.val)} (${pct((R.val / cap - 1) * 100)}).`, [o.res >= 0 ? 'green_circle' : 'red_circle']);
     }
     // écart avec le grand test (mêmes seuils que l'écran « Réel vs test » de l'appli)
     {
@@ -215,15 +219,15 @@ if (S && S.bot && S.bot.on && S.bot.start) {
       if (S2.mdd < ddMax) why.push(`pire baisse ${pct(S2.mdd)} (le test : ${pct(ddMax)} au pire)`);
       if (st > 12) why.push(`${st} pertes d'affilée (le test : 12 au plus, 95 fois sur 100)`);
       if (T.length >= 20 && avgR < 0) why.push(`gain moyen négatif après ${T.length} ventes`);
-      if (why.length && !first && once(`botecart:${b.start}:${why.length}:${Math.floor(Date.now() / (7 * 864e5))}`))
-        await notify('🤖 Robot : écart avec le test', `Le robot ne se comporte plus comme prévu : ${why.join(' ; ')}.\nMets-le en pause et regarde l'écran « Réel vs test » dans l'appli.`, ['warning']);
+      if (why.length && !first && once(`${BKEY}ecart:${b.start}:${why.length}:${Math.floor(Date.now() / (7 * 864e5))}`))
+        await notify(`${LBL} : écart avec le test`, `Le robot ne se comporte plus comme prévu : ${why.join(' ; ')}.\nMets-le en pause et regarde l'écran « Réel vs test » dans l'appli.`, ['warning']);
     }
     for (const e of R.events) {
-      const key = `botev:${e.type}:${Math.round(e.t / 6e4)}`;
+      const key = `${BKEY}ev:${e.type}:${Math.round(e.t / 6e4)}`;
       if (first) { st.sent[key] = Date.now(); continue; }
-      if (once(key)) await notify(e.type === 'arret' ? '🤖 Robot arrêté' : '🤖 Robot en pause', e.msg + `\nValeur : ${money(R.val)}.`, ['no_entry']);
+      if (once(key)) await notify(e.type === 'arret' ? `${LBL} arrêté` : `${LBL} en pause`, e.msg + `\nValeur : ${money(R.val)}.`, ['no_entry']);
     }
-  } catch (e) { console.log('Robot : calcul impossible.'); }
+  } catch (e) { console.log(LBL, ': calcul impossible.'); }
 }
 
 // ---------- alertes de prix réglées dans l'appli (une seule notification par alerte) ----------
@@ -273,11 +277,11 @@ if (evening) {
   const me = perso
     ? `Toi : valeur ${money(perso.v)}, aujourd'hui ${sgn(perso.dayGain)}, au total ${sgn(perso.gain)} (${pct(perso.gp)}). Trading : ${sgn(perso.trRes)}.\n\n`
     : '';
-  const meBot = bot ? `🤖 Robot (fictif) : ${money(bot.val)} (${pct((bot.val / bot.cap - 1) * 100)}), ${bot.open} position(s) ouverte(s).\n\n` : '';
+  const meBot = (bot ? `🤖 Robot (fictif) : ${money(bot.val)} (${pct((bot.val / bot.cap - 1) * 100)}), ${bot.open} position(s) ouverte(s).\n` : '') + (bot2 ? `⚡ Robot 2 (fictif) : ${money(bot2.val)} (${pct((bot2.val / bot2.cap - 1) * 100)}), ${bot2.open} position(s) ouverte(s).\n` : '') + (bot || bot2 ? '\n' : '');
   const dateFr = new Intl.DateTimeFormat('fr-BE', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   await notify(`Rapport du ${dateFr}`, me + meBot + market, ['chart_with_upwards_trend']);
 }
 
 fs.mkdirSync('etat', { recursive: true });
 fs.writeFileSync(STATE, JSON.stringify(st));
-console.log(`Passage terminé (${hour} h à Bruxelles). Alertes marché : ${nTop}. Portefeuille : ${perso ? 'oui' : 'non'} (source : ${source}). Robot : ${bot ? 'oui' : 'non'}.`);
+console.log(`Passage terminé (${hour} h à Bruxelles). Alertes marché : ${nTop}. Portefeuille : ${perso ? 'oui' : 'non'} (source : ${source}). Robot : ${bot ? 'oui' : 'non'}. Robot 2 : ${bot2 ? 'oui' : 'non'}.`);

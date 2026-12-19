@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='85';
+window.__APPV='86';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -133,7 +133,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});})();
 </script>
 <script src="intro.js?v=6"></script>
-<script src="bot/engine.js?v=13"></script>
+<script src="bot/engine.js?v=14"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button id="setbtn" data-v="more" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></button>
@@ -170,7 +170,7 @@ for(const x of S.tx||[])if(x.coin&&!COINS[x.coin])COINS[x.coin]={n:x.coin,c:'#52
 const PLAT={bitvavo:{n:'Bitvavo',f:0.25},krakenl:{n:'Kraken Pro (ordre limite)',f:0.40},krakenm:{n:'Kraken Pro (ordre au marché)',f:0.80}};
 const platKey=()=>'krakenl';// l’appli suit Kraken Pro (ordre limite 0,40 %)
 let FEE=PLAT[platKey()].f/100;
-if(S.bot&&S.bot.feePct!==PLAT[platKey()].f)S.bot.feePct=PLAT[platKey()].f;
+for(const k of ['bot','bot2'])if(S[k]&&S[k].feePct!==PLAT[platKey()].f)S[k].feePct=PLAT[platKey()].f;
 let save=function(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let marketAll=[], mkQ='', fType='ligne', lastP={}, viewAnim=false, market=null, marketAt=0, marketErr='', marketLoading=false, names={}, coinSel=null, mkSort='vol', hist={}, histAt=0, histLoading=false, ficheHtml={};
 let prices={}, priceAt=0, priceErr='', view='home', range='1j', candleCache={}, msg='';
@@ -466,7 +466,7 @@ function checkRules(f){
 }
 function localInput(ts){const d=new Date(ts);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
 
-function setPlat(k){if(!PLAT[k])return;S.platform=k;FEE=PLAT[k].f/100;if(S.bot)S.bot.feePct=PLAT[k].f;RAD=null;radErr="";}
+function setPlat(k){if(!PLAT[k])return;S.platform=k;FEE=PLAT[k].f/100;for(const b of ['bot','bot2'])if(S[b])S[b].feePct=PLAT[k].f;RAD=null;radErr="";}
 function more(){
   const st=S.settings;
   return `<h1>Réglages</h1>
@@ -954,7 +954,7 @@ function fictifMe(){
    <div class="two" style="margin-top:14px"><div class="tile"><small>Argent de départ</small><div class="big">${eur(S.paper.capital)}</div></div><div class="tile"><small>Gain ou perte</small><div class="big ${g}">${sgn(s.gain)}</div></div></div>
    <div class="two" style="margin-top:8px"><div class="tile"><small>Euros disponibles</small><div class="big">${eur(s.cash)}</div></div><div class="tile"><small>En crypto</small><div class="big">${eur(s.cv)}</div></div></div>
    ${s.miss?'<div class="muted" style="margin-top:8px">Un prix manque : la valeur est incomplète.</div>':''}
-   ${botCfg().on?`<button data-ftab="robot" style="width:100%;margin-top:10px;min-height:40px">🤖 Voir le robot (son argent est à part) →</button>`:''}</section>
+   ${(S.bot&&S.bot.on)||(S.bot2&&S.bot2.on)?`<button data-ftab="robot" style="width:100%;margin-top:10px;min-height:40px">🤖 Voir le robot (son argent est à part) →</button>`:''}</section>
   <section class="card"><div class="tabs">${Object.keys(RANGES).map(r=>`<button class="${r===pRange?'sel':''}" data-pr="${r}">${r==='1j'?'1 j':r==='7j'?'7 j':r==='30j'?'30 j':'Tout'}</button>`).join('')}</div>
    <div id="pchart" style="margin-top:16px"><p class="muted">${S.paper.tx.length?'Courbe en chargement…':'Fais ton premier achat fictif pour voir ta courbe.'}</p></div>
    <div class="muted" style="margin-top:10px"><span class="up">━</span> monte · <span class="down">━</span> descend · ┄ argent de départ</div></section>
@@ -1411,10 +1411,12 @@ const BOT_LONG={years:['2020*','2021','2022','2023','2024','2025','2026*'],vague
 const BOT_EXP={win:40,avgR:1.2,perMonth:1.6,monthMean:1.98,monthSd:6.09,ddMax:-25.6,ddMc95:-12.4,streak95:12,sharpe:1.02};
 let fTab='moi',botData=null,botAt=0,botErr='',botBusy=false,botEdit=false,botSub='suivi',btDays=365,btData=null,btBusy=false,btErr='';
 const fTabs=()=>`<div class="tabs mtabs" style="margin-top:4px"><button class="${fTab==='moi'?'sel':''}" data-ftab="moi">Mon portefeuille</button><button class="${fTab==='robot'?'sel':''}" data-ftab="robot">🤖 Robot</button></div>`;
-function botCfg(){const o=S.bot||{};
+// deux robots séparés : « bot » (achète à 1 h) et « bot2 » (achète dans la journée)
+let BK='bot';
+function botCfg(){const o=S[BK]||{};
   const src=Object.assign({},o.v===2?o:{on:o.on,cap:o.cap,start:o.start,all:o.all,coins:o.coins,pauses:o.pauses});
   for(const k of Object.keys(src))if(src[k]===undefined)delete src[k];
-  const c=Object.assign({on:false,cap:200,start:(S.paper&&S.paper.start)||Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},src);
+  const c=Object.assign({intra:BK==='bot2',on:false,cap:200,start:BK==='bot2'?Date.now():(S.paper&&S.paper.start)||Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},src);
   // même liste que le serveur des notifications : les 50 cryptos les plus échangées sur Bitvavo (hors stablecoins), puis sans memecoins
   c.list=c.all?[...new Set(['BTC','ETH',...(bvTop||(market||[]).map(o=>o.c).filter(k=>!STABLE.has(k)).slice(0,50))])].filter(k=>!MEME.has(k)).slice(0,50):[...new Set(['BTC',...c.coins])];
   return Object.assign({on:false,cap:200,start:Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},c)}
@@ -1480,7 +1482,7 @@ function botMini(){
   </section>`;
 }
 const botSubTabs=()=>`<div class="tabs" style="margin-top:12px">${[['suivi','Suivi'],['reel','Écarts'],['test','Test passé'],['comment','Règles']].map(([k,t])=>`<button class="${botSub===k?'sel':''}" data-bsub="${k}">${t}</button>`).join('')}</div>`;
-function curveChart(curve,cap){const pts=curve.map(p=>[p.t,Math.round(p.eq*100)/100,cap]);return pts.length>1?chart(pts,150):'<p class="muted">Il vient de démarrer avec '+eur(cap)+'. Il regarde le marché une fois par jour, à 1 h du matin (fin de la journée crypto). Son premier achat possible, et le début de la courbe, c’est cette nuit ou plus tard.</p>'}
+function curveChart(curve,cap){const pts=curve.map(p=>[p.t,Math.round(p.eq*100)/100,cap]);return pts.length>1?chart(pts,150):'<p class="muted">Il vient de démarrer avec '+eur(cap)+(BK==='bot2'?'. Il surveille les prix toute la journée (toutes les 10 à 30 min) et achète dès qu’une crypto en tendance dépasse son plus haut des 20 derniers jours. La courbe démarre après sa première journée complète, cette nuit à 1 h.</p>':'. Il regarde le marché une fois par jour, à 1 h du matin (fin de la journée crypto). Son premier achat possible, et le début de la courbe, c’est cette nuit ou plus tard.</p>')}
 function weatherCard(sc){
   const w=sc&&sc.weather;if(!w)return sc&&profK(botCfg())==='risque'?'<section class="card"><h2 style="margin:0 0 6px">Météo du marché</h2><p class="muted" style="margin:0">🎲 Profil Risqué : il n’attend pas le Bitcoin. Il achète dès qu’une crypto de sa liste casse son plus haut de 20 jours en tendance haussière, même si le marché baisse.</p></section>':'';
   const near=sc.list.filter(x=>x.trend&&x.mom>0&&x.toBreak<25).sort((a,b)=>a.toBreak-b.toBreak).slice(0,5);
@@ -1495,7 +1497,9 @@ function botStatsCard(S2,R){if(!S2)return '';
   return `<div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Sharpe / Sortino</small><div class="big">${S2.trades?f2(S2.sharpe)+' / '+f2(S2.sortino):'—'}</div><div class="s">rendement par unité de risque</div></div><div class="tile"><small class="muted">Profit factor</small><div class="big">${S2.trades?f2(S2.pf):'—'}</div><div class="s">gains ÷ pertes (au-dessus de 1 = gagnant)</div></div></div><div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Ventes gagnantes</small><div class="big">${S2.trades?Math.round(S2.win)+' %':'—'}</div><div class="s">${S2.trades} vente${S2.trades>1?'s':''}</div></div><div class="tile"><small class="muted">Pire baisse</small><div class="big down">${pctS(S2.mdd)}</div><div class="s">du plus haut au plus bas</div></div></div>`}
 function robotView(){
   const c=botCfg(),sub=(!c.on||botEdit)&&botSub==='suivi'?'reglages':botSub;
-  const head=`<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">🤖 Robot</h1><span class="muted">${c.on?esc(PNAME[profK(c)])+' · '+eur(c.cap):'pas lancé'}</span></div>
+  const head=`<div class="tabs mtabs" style="margin-top:8px">${[['bot','🤖 Robot 1 · à 1 h'],['bot2','⚡ Robot 2 · journée']].map(([k,t])=>`<button class="${BK===k?'sel':''}" data-bk="${k}">${t}</button>`).join('')}</div>
+  <div class="muted" style="font-size:12px;margin:6px 4px 0">${BK==='bot2'?'Robot 2 : achète dans la journée, dès que le prix dépasse son plus haut des 20 derniers jours (vérifié toutes les 10 à 30 min). Son argent est à part.':'Robot 1 : décide ses achats une fois par jour, à 1 h du matin. Son argent est à part.'}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">${BK==='bot2'?'⚡ Robot 2':'🤖 Robot 1'}</h1><span class="muted">${c.on?esc(PNAME[profK(c)])+' · '+eur(c.cap):'pas lancé'}</span></div>
   <div class="tabs" style="margin-top:10px">${[['suivi','Suivi'],['reglages','Réglages'],['test','Test'],['comment','Règles']].map(([k,t])=>`<button class="${sub===k||(k==='reglages'&&sub==='reel')?'sel':''}" data-bsub="${k}">${t}</button>`).join('')}</div>`;
   if(sub==='test')return head+backtestView();
   if(sub==='comment')return head+`<section class="card"><p class="muted" style="margin:0">Il suit les tendances : il achète une crypto qui part à la hausse, coupe vite les pertes et laisse courir les gains. Il achète et vend <b>tout seul</b>, avec de l’argent <b>fictif</b>, sur les vrais prix. C’est une simulation : pas un conseil, aucun gain garanti. <a href="robot/" target="_blank" style="color:var(--soft)">Version séparée du robot ↗</a></p></section>`+howView();
@@ -1632,18 +1636,19 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.dataset.vGo){goView(b.dataset.vGo);return}
   if(b.dataset.pcoin){pDet=b.dataset.pcoin;viewAnim=true;render();scrollTo(0,0);return}
   if(b.dataset.pback){pDet=null;viewAnim=true;render();scrollTo(0,0);return}
+  if(b.dataset.bk){BK=b.dataset.bk;botEdit=false;botErr='';botSub='suivi';render();scrollTo(0,0);return}
   if(b.dataset.bsub){botSub=b.dataset.bsub;render();return}
   if(b.dataset.btd){btDays=+b.dataset.btd;btErr='';render();return}
   if(b.id==='btgo'){btBusy=true;btErr='';render();(async()=>{try{const c0=botCfg();if(c0.all&&!market)await getMarket();const c=botCfg();btData={days:btDays,d:await botFetch(c.list,Date.now()-(btDays+230)*864e5)}}catch(er){btErr=er.message}btBusy=false;if(view==='fictif')render()})();return}
   if(b.id==='botedit'){botEdit=true;render();return}
-  if(b.id==='botcapgo'){const i=document.getElementById('botcap'),v=num(i?i.value:'');if(!(v>=20)){toast('Mets au moins 20 €');return}S.bot=Object.assign({},S.bot,{v:2,on:true,cap:Math.round(v*100)/100,start:Date.now(),fresh:true,pauses:[]});if(!S.bot.profile)S.bot.profile='agressif';save();btData=null;toast('🤖 Il repart de zéro maintenant avec '+eur(v));render();return}
-  if(b.dataset.bprof){S.bot=Object.assign({},S.bot,{v:2,on:true,profile:b.dataset.bprof,start:Date.now(),fresh:true,pauses:[]});if(!S.bot.cap)S.bot.cap=botCfg().cap;save();btData=null;toast('🤖 Profil '+PNAME[b.dataset.bprof]+' : il repart de zéro maintenant');render();return}
+  if(b.id==='botcapgo'){const i=document.getElementById('botcap'),v=num(i?i.value:'');if(!(v>=20)){toast('Mets au moins 20 €');return}S[BK]=Object.assign({},S[BK],{v:2,on:true,cap:Math.round(v*100)/100,start:Date.now(),fresh:true,pauses:[]});if(!S[BK].profile)S[BK].profile='agressif';save();btData=null;toast('🤖 Il repart de zéro maintenant avec '+eur(v));render();return}
+  if(b.dataset.bprof){S[BK]=Object.assign({},S[BK],{v:2,on:true,profile:b.dataset.bprof,start:Date.now(),fresh:true,pauses:[]});if(!S[BK].cap)S[BK].cap=botCfg().cap;save();btData=null;toast('🤖 Profil '+PNAME[b.dataset.bprof]+' : il repart de zéro maintenant');render();return}
   if(b.dataset.bstart){const m1=new Date(new Date().toLocaleString('en-US',{timeZone:TZ}));m1.setDate(1);m1.setHours(0,0,0,0);
     const st=b.dataset.bstart==='mois'?m1.getTime():b.dataset.bstart==='30j'?Math.floor((Date.now()-30*864e5)/864e5)*864e5:Date.now();
-    const c=botCfg();S.bot=Object.assign({},S.bot,{v:2,on:true,cap:c.cap,profile:profK(c),start:st,fresh:b.dataset.bstart==='now',pauses:[]});save();botData=null;toast(b.dataset.bstart==='now'?'🤖 Il repart de zéro maintenant':'🤖 Robot relancé');render();return}
-  if(b.id==='botpause'){const c=botCfg(),P=(c.pauses||[]).map(x=>x.slice());if(botPaused(c)){P[P.length-1][1]=Date.now();toast('▶️ Robot relancé')}else{P.push([Date.now(),0]);toast('⏸️ Robot en pause')}S.bot=Object.assign({},S.bot,{pauses:P});save();render();return}
+    const c=botCfg();S[BK]=Object.assign({},S[BK],{v:2,on:true,cap:c.cap,profile:profK(c),start:st,fresh:b.dataset.bstart==='now',pauses:[]});save();botData=null;toast(b.dataset.bstart==='now'?'🤖 Il repart de zéro maintenant':'🤖 Robot relancé');render();return}
+  if(b.id==='botpause'){const c=botCfg(),P=(c.pauses||[]).map(x=>x.slice());if(botPaused(c)){P[P.length-1][1]=Date.now();toast('▶️ Robot relancé')}else{P.push([Date.now(),0]);toast('⏸️ Robot en pause')}S[BK]=Object.assign({},S[BK],{pauses:P});save();render();return}
   if(b.id==='botcancel'){botEdit=false;render();return}
-  if(b.id==='botoff'){if(b.dataset.sure){S.bot={on:false,v:2};save();botData=null;render()}else{b.dataset.sure='1';b.textContent='Sûr ? Appuie encore'}return}
+  if(b.id==='botoff'){if(b.dataset.sure){S[BK]={on:false,v:2};save();botData=null;render()}else{b.dataset.sure='1';b.textContent='Sûr ? Appuie encore'}return}
 });
 document.getElementById('app').addEventListener('change',e=>{if(e.target.name==='all'&&e.target.closest('#botf')){const ch=document.getElementById('botchips');if(ch)ch.style.display=e.target.checked?'none':'flex'}if(e.target.name==='profile'){const o=document.getElementById('prudopts');if(o)o.style.display=e.target.value!=='prudent'?'none':'grid'}});
 document.getElementById('app').addEventListener('submit',e=>{
@@ -1654,7 +1659,7 @@ document.getElementById('app').addEventListener('submit',e=>{
   if(!(cap>=20))return bad('Argent fictif : au moins 20 €.');
   if(!all&&!coins.length)return bad('Choisis au moins une crypto.');
   const old=botCfg(),ps=(S.paper&&S.paper.start)||Date.now();
-  S.bot={v:2,on:true,profile:f.profile.value,pauses:old.on?(old.pauses||[]):[],cap,riskPct:+f.risk.value,maxPos:+f.maxpos.value,stopMode:f.stopmode.value,targetR:+f.target.value,all,coins:coins.length?coins:['BTC','ETH','SOL'],start:f.from.value==='now'?(old.on&&old.start!==ps?old.start:Date.now()):ps,fresh:f.from.value==='now'&&!(old.on&&old.start!==ps)?true:!!old.fresh};
+  S[BK]={v:2,on:true,profile:f.profile.value,pauses:old.on?(old.pauses||[]):[],cap,riskPct:+f.risk.value,maxPos:+f.maxpos.value,stopMode:f.stopmode.value,targetR:+f.target.value,all,coins:coins.length?coins:['BTC','ETH','SOL'],start:f.from.value==='now'?(old.on&&old.start!==ps?old.start:Date.now()):ps,fresh:f.from.value==='now'&&!(old.on&&old.start!==ps)?true:!!old.fresh};
   save();botEdit=false;btData=null;toast('🤖 Robot lancé avec ces réglages');render();
 },true);
 
