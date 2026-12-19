@@ -111,7 +111,7 @@
         ops.push({ t, type: 'achat', coin: o.coin, price: fill, eur: size, why: o.why, stop, tgt: pos[o.coin].tgt });
       }
       pending = [];
-      if (t < start - 1) continue;
+      if (t + BAR < start) continue; // la bougie qui se termine au départ compte : sa clôture peut décider un achat à l’ouverture suivante
       // 2. gérer les positions ouvertes sur cette bougie
       for (const k of Object.keys(pos)) {
         const i = idx[k].get(t); if (i == null) continue;
