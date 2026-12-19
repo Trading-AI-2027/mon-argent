@@ -193,11 +193,12 @@ if (S && S.bot && S.bot.on && S.bot.start) {
     const st0 = b.fresh ? Math.ceil(b.start / 864e5) * 864e5 : Math.floor(b.start / 864e5) * 864e5;
     const R = BotEngine.run(data, { start: st0, now: Date.now(), cfg, live, pauses: b.pauses || [], news });
     bot = { val: R.val, cap, open: R.open.length };
-    const first = !st.botInit || st.botInit !== String(b.start);
-    st.botInit = String(b.start);
+    const first = !st.botInit || st.botInit !== String(b.start) || !st.botK2;
+    st.botInit = String(b.start); st.botK2 = 1;
     const nm = (k) => (price[k] && price[k].n) || k;
     for (const o of R.ops.filter((o) => o.t >= st0)) {
-      const key = `bot:${o.type}:${o.coin}:${Math.round(o.t / 6e4)}`;
+      // une vente pendant la journée en cours a l'heure « maintenant », qui change à chaque passage : on compte par jour
+      const key = `bot:${o.type}:${o.coin}:${Math.floor(o.t / 864e5)}`;
       if (first) { st.sent[key] = Date.now(); continue; }
       if (!once(key)) continue;
       if (Date.now() - o.t > 2 * 864e5) continue;
