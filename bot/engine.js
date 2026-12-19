@@ -41,6 +41,7 @@
     monthLossPct: 7.5,   // pause jusqu'au mois suivant si le mois perd plus (15 € sur 200 €)
     dayLossPct: 3,       // perte max sur une journée : pas de nouvel achat le lendemain
     btc200: true,        // filtre : pas d'achat si le Bitcoin est sous sa moyenne 200 jours (bougies 1 j)
+    newsBlockDays: 7,    // pas d'achat si une mauvaise nouvelle grave (piratage, fraude, retrait de plateforme…) cite la crypto ces N derniers jours (en direct seulement)
     newsBoost: 0,        // bonus de classement par titre d'actu récent (max 3 titres)
     volMax: 0,           // filtre : pas d'achat si l'agitation du Bitcoin (ATR %) dépasse ce seuil (0 = sans)
     maxLossEur: 0        // si > 0 : arrêt définitif après cette perte réalisée (mode « mois fictif »)
@@ -72,7 +73,7 @@
     const btc = data.BTC, bIdx = idx.BTC;
     const slip = cfg.slipPct / 100, fee = cfg.feePct / 100;
     let cash = cfg.cap, realized = 0, halted = false, pauseMonth = null, monthStartEq = cfg.cap, curMonth = null;
-    const pos = {}, ops = [], trades = [], curve = [], cool = {}, events = [];
+    const pos = {}, ops = [], trades = [], curve = [], cool = {}, events = [], blocked = [];
     let pending = []; // ordres d'achat décidés à la clôture, exécutés à l'ouverture suivante
     let prevEq = null, dayBlock = false;
 
@@ -160,6 +161,11 @@
         const mom = (c / A[i - cfg.momLen].c - 1) * 100; if (mom <= 0) continue;
         const a = atr(A, i, cfg.atrLen); if (!a) continue;
         const stopPct = Math.min(cfg.stopMax, Math.max(cfg.stopMin, cfg.stopAtr * a / c * 100));
+        // actu : mauvaise nouvelle grave sur cette crypto → on n'achète pas (BTC et ETH sont cités dans trop de titres qui ne parlent pas d'eux)
+        if (cfg.newsBlockDays > 0 && opts.news && k !== 'BTC' && k !== 'ETH') {
+          const bad = opts.news.find(n => n.bad && n.coins && n.coins.includes(k) && n.t <= t + BAR && n.t > t + BAR - cfg.newsBlockDays * 864e5);
+          if (bad) { blocked.push({ t: t + BAR, coin: k, title: bad.title, link: bad.link, src: bad.src }); continue; }
+        }
         // actus : nombre de titres citant la crypto dans les 48 h avant la décision (seulement en direct, pas d'historique d'actus pour les backtests)
         let buzz = 0; if (cfg.newsBoost > 0 && opts.news) for (const n of opts.news) if (n.t <= t + BAR && n.t > t + BAR - 48 * H && n.coins && n.coins.includes(k)) buzz++;
         cand.push({ coin: k, mom, buzz, score: mom + cfg.newsBoost * Math.min(buzz, 3), atr: a, stopPct, why: (buzz ? 'citée ' + buzz + ' fois dans les actus, ' : '') + 'cassure du plus haut ' + Math.round(cfg.breakLen * cfg.bar / 24) + ' jours, tendance haussière, +' + mom.toFixed(1).replace('.', ',') + ' % sur ' + Math.round(cfg.momLen * cfg.bar / 24) + ' jours' });
@@ -173,7 +179,7 @@
       const lp = opts.live && opts.live[coin], px = lp && Math.abs(lp / p.last - 1) < 0.3 ? lp : p.last, v = p.q * px; inCrypto += v;
       return { coin, t: p.t, px: p.px, q: p.q, cost: p.cost, stop: p.stop, tgt: p.tgt, cur: px, val: v, gain: v - p.cost, why: p.why };
     });
-    return { cfg, cash, open, inCrypto, val: cash + inCrypto, realized, halted, paused: pauseMonth != null && pauseMonth === curMonth, ops, trades, curve, events, signals: pending };
+    return { cfg, cash, open, inCrypto, val: cash + inCrypto, realized, halted, paused: pauseMonth != null && pauseMonth === curMonth, ops, trades, curve, events, blocked, signals: pending };
   }
 
   function stats(R, days) {

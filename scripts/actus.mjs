@@ -7,11 +7,17 @@ const FEEDS = [
   ['CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/'],
   ['Cointelegraph', 'https://cointelegraph.com/rss'],
   ['Decrypt', 'https://decrypt.co/feed'],
+  // Google Actualités : recherches publiques (titres seulement)
+  ['Google Actualités', 'https://news.google.com/rss/search?q=crypto+OR+bitcoin+when:2d&hl=fr&gl=BE&ceid=BE:fr'],
+  ['Google News', 'https://news.google.com/rss/search?q=crypto+(hack+OR+exploit+OR+delisting+OR+lawsuit+OR+SEC+OR+bankruptcy+OR+depeg)+when:7d&hl=en-US&gl=US&ceid=US:en'],
 ];
+// mauvaise nouvelle grave : piratage, retrait d'une plateforme, fraude, procès, faillite, perte de parité, retraits bloqués…
+// (pas les simples baisses de prix, qui sont déjà dans le prix)
+const BAD = /\b(hack(?:ed|s|er|ers)?|exploit(?:ed|s)?|drain(?:ed|s)?|stolen|heist|pirat(?:age|é|ée|és)|rug ?pull|delist(?:s|ed|ing)?|retir(?:é|ée|és|ées) de la cote|fraud|fraude|scam|arnaque|ponzi|bankrupt(?:cy)?|faillite|insolven\w*|lawsuit|sues|sued|poursuites?|plainte|arrest(?:ed)?|depeg(?:ged|s)?|perd sa parité|halt(?:s|ed)? withdrawals|suspend(?:s|ed)? withdrawals|retraits (?:bloqués|suspendus|gelés)|vulnerabilit(?:y|ies)|faille|token unlock|déblocage de jetons)\b/i;
 const FILE = 'actus/actus.json';
 let old = { at: 0, items: [] };
 try { old = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) {}
-if (process.env.FORCE !== '1' && Date.now() - (old.at || 0) < 2 * 36e5) { console.log('Actus : à jour.'); process.exit(0); }
+if (process.env.FORCE !== '1' && old.bourse && Date.now() - (old.at || 0) < 2 * 36e5) { console.log('Actus : à jour.'); process.exit(0); }
 
 const dec = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
   .replace(/&quot;/g, '"').replace(/&apos;|&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim();
@@ -46,15 +52,39 @@ for (const [src, url] of FEEDS) {
       const title = tag(p, 'title'), link = tag(p, 'link') || (/<link[^>]*href="([^"]+)"/i.exec(p) || [])[1] || '', d = Date.parse(tag(p, 'pubDate') || tag(p, 'dc:date') || tag(p, 'published'));
       if (!title || !/^https:\/\//.test(link) || !d || Date.now() - d > 7 * 864e5) continue;
       const coins = [...new Set(matchers.filter(([, ps]) => ps.some((re) => re.test(title))).map(([s]) => s))].slice(0, 6);
-      items.push({ t: d, title: title.slice(0, 220), link, src, lang: /cryptoast|journal du coin/i.test(src) ? 'fr' : 'en', coins });
+      let tl = title, s2 = src;
+      // Google : « Titre - Journal »
+      if (/google/i.test(src)) { const m = / - ([^-]{2,60})$/.exec(title); if (m) { tl = title.slice(0, m.index); s2 = m[1].trim(); } }
+      const coins2 = [...new Set(matchers.filter(([, ps]) => ps.some((re) => re.test(tl))).map(([s]) => s))].slice(0, 6);
+      items.push({ t: d, title: tl.slice(0, 220), link, src: s2, lang: /cryptoast|journal du coin|actualités/i.test(src) ? 'fr' : 'en', coins: coins2, bad: BAD.test(tl) ? 1 : 0 });
       n++;
     }
     console.log(src, ':', n, 'titres');
   } catch (e) { console.log(src, 'injoignable'); }
 }
-if (!items.length) { console.log('Actus : aucun flux lisible, fichier inchangé.'); process.exit(0); }
+// météo de la Bourse américaine (le Bitcoin la suit souvent) : Nasdaq 100, S&P 500, Nvidia, Apple
+const BOURSE = [['NDX', 'Nasdaq 100', '^NDX', '^ndx'], ['SPX', 'S&P 500', '^GSPC', '^spx'], ['NVDA', 'Nvidia', 'NVDA', 'nvda.us'], ['AAPL', 'Apple', 'AAPL', 'aapl.us']];
+const bourse = [];
+for (const [k, n, ysym, ssym] of BOURSE) {
+  let cl = [];
+  try {
+    const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ysym)}?range=1y&interval=1d`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (r.ok) { const j = await r.json(), q = j.chart.result[0]; cl = q.timestamp.map((t, i) => [t * 1000, q.indicators.quote[0].close[i]]).filter((x) => x[1] > 0); }
+    else console.log('Bourse', k, 'Yahoo HTTP', r.status);
+  } catch (e) { console.log('Bourse', k, 'Yahoo injoignable'); }
+  if (cl.length < 60) try {
+    const r = await fetch(`https://stooq.com/q/d/l/?s=${ssym}&i=d`);
+    if (r.ok) { const L = (await r.text()).trim().split('\n').slice(1).map((l) => l.split(',')).filter((x) => +x[4] > 0); cl = L.slice(-260).map((x) => [Date.parse(x[0]), +x[4]]); }
+  } catch (e) { console.log('Bourse', k, 'Stooq injoignable'); }
+  if (cl.length < 60) continue;
+  const last = cl[cl.length - 1], prev = cl[cl.length - 2], avg = (m) => cl.slice(-m).reduce((a, x) => a + x[1], 0) / m;
+  bourse.push({ k, n, t: last[0], p: last[1], d1: (last[1] / prev[1] - 1) * 100, m30: (last[1] / cl[Math.max(0, cl.length - 22)][1] - 1) * 100, a50: avg(50), a200: cl.length >= 200 ? avg(200) : null });
+}
+console.log('Bourse :', bourse.map((b) => b.k).join(', ') || 'rien');
+if (!items.length && !bourse.length) { console.log('Actus : aucun flux lisible, fichier inchangé.'); process.exit(0); }
+if (!items.length) items.push(...(old.items || []));
 const seen = new Set();
 const out = items.sort((a, b) => b.t - a.t).filter((x) => { const k = x.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 400);
 fs.mkdirSync('actus', { recursive: true });
-fs.writeFileSync(FILE, JSON.stringify({ at: Date.now(), items: out }) + '\n');
+fs.writeFileSync(FILE, JSON.stringify({ at: Date.now(), items: out, bourse: bourse.length ? bourse : (old.bourse || []) }) + '\n');
 console.log('Actus :', out.length, 'titres enregistrés.');
