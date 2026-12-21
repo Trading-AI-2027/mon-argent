@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='93';
+window.__APPV='94';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -232,6 +232,11 @@ async function candles(coin,interval,limit){
   candleCache[k]={at:Date.now(),d};return d;
 }
 const IV={'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
+// début de la période affichée : « 1 j » = aujourd'hui depuis minuit (heure de Bruxelles), sinon les N derniers jours
+function midnight(){const n=Date.now(),[h,m,sec]=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(n).split(':').map(Number);return n-((h*60+m)*60+sec)*1000-n%1000}
+function rangeFrom(r){if(r==='1j')return midnight();const [iv,lim]=RANGES[r];return lim?Date.now()-lim*IV[iv]:0}
+// garde les points de la période ; s'il y a un point juste avant, on le place au début de la période
+function clipFrom(pts,from){if(!from)return pts;const P=pts.filter(p=>p[0]>=from),b=pts.filter(p=>p[0]<from).pop();if(b)P.unshift([from,b[1],b[2]]);return P}
 // toutes les bougies de toutes les cryptos, et le dernier prix connu à chaque instant (une crypto peu échangée n'a pas de bougie à chaque fois)
 function ffill(data){const times=[...new Set(Object.values(data).flatMap(m=>[...m.keys()]))].sort((a,b)=>a-b);
   const last={},S2={};for(const c in data)S2[c]=[...data[c].entries()].sort((a,b)=>a[0]-b[0]);const ix={};for(const c in data)ix[c]=0;
@@ -255,14 +260,16 @@ function chart(pts,h){
   if(pts.length<2)return '<p class="muted">Pas encore assez de données pour une courbe.</p>';
   const cid='ch'+(++chN);CH[cid]=pts;const old=Object.keys(CH);if(old.length>60)for(const k of old.slice(0,old.length-60))delete CH[k];
   const W=340,H=h||170,pad=8;
-  const vs=pts.flatMap(p=>p[2]==null?[p[1]]:[p[1],p[2]]),mn=Math.min(...vs),mx=Math.max(...vs),sp=(mx-mn)||1;
+  // échelle sur la valeur (sinon une courbe qui bouge de 1 € paraît plate à côté de l'argent de départ) ; la ligne de départ seulement si elle est proche
+  const v1=pts.map(p=>p[1]),a=Math.min(...v1),b=Math.max(...v1),s1=Math.max(b-a,Math.abs(b)*0.002,0.01),v2=pts.map(p=>p[2]).filter(x=>x!=null),showInv=v2.length&&v2.every(x=>x>=a-s1*1.5&&x<=b+s1*1.5);
+  const vs=showInv?v1.concat(v2):v1,mn0=Math.min(...vs),mx0=Math.max(...vs),mid=(mn0+mx0)/2,half=Math.max((mx0-mn0)/2,s1/2),mn=mid-half,mx=mid+half,sp=mx-mn;
   const X=i=>pad+(W-2*pad)*i/(pts.length-1),Y=v=>H-pad-(H-2*pad)*(v-mn)/sp;
   const upAll=pts[pts.length-1][1]>=pts[0][1],col=upAll?'#22c55e':'#ef4444',gid='g'+Math.random().toString(36).slice(2,7);
   let seg='';for(let i=1;i<pts.length;i++){const u=pts[i][1]>=pts[i-1][1];
     seg+=`<line x1="${X(i-1).toFixed(1)}" y1="${Y(pts[i-1][1]).toFixed(1)}" x2="${X(i).toFixed(1)}" y2="${Y(pts[i][1]).toFixed(1)}" stroke="${u?'#22c55e':'#ef4444'}" stroke-width="2.5" stroke-linecap="round"/>`}
   const line=pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
   const area=`${X(0).toFixed(1)},${H} ${line} ${X(pts.length-1).toFixed(1)},${H}`;
-  const inv=pts[0][2]==null?'':pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p[2]).toFixed(1)}`).join(' ');
+  const inv=pts[0][2]==null||!showInv?'':pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p[2]).toFixed(1)}`).join(' ');
   const lx=X(pts.length-1),ly=Y(pts[pts.length-1][1]);
   let grid='';for(let k=1;k<4;k++)grid+=`<line x1="0" x2="${W}" y1="${(H*k/4).toFixed(1)}" y2="${(H*k/4).toFixed(1)}" stroke="#26262b" stroke-dasharray="2 4"/>`;
   return `<div class="chartbox" data-ch="${cid}" data-h="${H}"><div class="ctip"></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible" role="img" aria-label="Courbe de la valeur : vert quand ça monte, rouge quand ça descend. Touche la courbe pour voir le montant."><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${grid}<polygon points="${area}" fill="url(#${gid})"/>${inv?`<polyline points="${inv}" fill="none" stroke="#71717a" stroke-dasharray="4 4" stroke-width="1.2"/>`:''}${seg}<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="9" fill="${col}" opacity=".25"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="#fff"/><line class="cx" x1="0" x2="0" y1="0" y2="${H}" stroke="#a1a1aa" stroke-width="1" stroke-dasharray="3 3" style="display:none"/><circle class="cd" r="5" fill="#fff" stroke="#000" stroke-width="2" style="display:none"/></svg></div>`;
@@ -351,6 +358,7 @@ async function drawChart(){
     {const first=Math.min(...S.tx.map(x=>x.ts));pts=pts.filter(p=>p[0]>first);
      if(!pts.length||Date.now()-first<=(RANGES[range][1]?RANGES[range][1]*IV[iv]:Infinity)){const st=stateAt(first);pts.unshift([first,valueOf(st.q,txPrices(S.tx,first)),st.inv])}}
     if(pts.length&&prices.BTC){const st=stateAt(Date.now());pts.push([Date.now(),valueOf(st.q,prices),st.inv])}
+    pts=clipFrom(pts,rangeFrom(range));
     if(document.getElementById('chart'))document.getElementById('chart').innerHTML=chart(pts);
   }catch(e){el.innerHTML='<p class="muted">Courbe indisponible (les prix ne répondent pas). Rien n’est inventé.</p>'}
 }
@@ -1003,6 +1011,7 @@ async function drawPChart(){
     let pts=(await pSeries(iv,lim)).filter(p=>p[0]>first);
     if(!pts.length||Date.now()-first<=(RANGES[pRange][1]?RANGES[pRange][1]*IV[iv]:Infinity)){const st=pState(first),tp=txPrices(S.paper.tx,first);let v=st.cash;for(const c in st.q)v+=st.q[c]*(tp[c]||0);pts.unshift([first,v,pCap(first)])}
     if(allPAt){const s=pSum(pPrice);if(!s.miss)pts.push([Date.now(),s.val,pCap()])}
+    pts=clipFrom(pts,rangeFrom(pRange));
     const e2=document.getElementById('pchart');if(e2)e2.innerHTML=pts.length>=2?chart(pts):'<p class="muted">La courbe apparaît après quelques minutes.</p>';
   }catch(e){el.innerHTML='<p class="muted">Courbe indisponible (les prix ne répondent pas). Rien n’est inventé.</p>'}
 }
@@ -1435,9 +1444,7 @@ async function drawBChart(){
     const cs=[...new Set(ops.map(o=>o.coin))],data={};for(const k of cs)data[k]=new Map(await candles(k,iv,lim).catch(()=>[]));
     const pts=[[first,c.cap,c.cap]];
     if(cs.length){const F=ffill(data);for(const t of F.times){const end=t+IV[iv];if(end<=first||end>now)continue;const st=at(end),L=F.at(t);let v=st.cash;for(const k in st.q)v+=st.q[k]*(L[k]!=null?L[k]:st.px[k]);pts.push([end,v,c.cap])}}
-    const from=RANGES[bRange][1]?now-RANGES[bRange][1]*IV[iv]:0;
-    let P=pts.filter(p=>p[0]>=from);if(!P.length||P[0][0]>from&&from>first){const b=pts.filter(p=>p[0]<from).pop();if(b)P.unshift([from,b[1],b[2]])}
-    P.push([now,R.val,c.cap]);
+    pts.push([now,R.val,c.cap]);const P=clipFrom(pts,rangeFrom(bRange));
     const e2=document.getElementById('bchart');if(e2)e2.innerHTML=P.length>=2?chart(P):'<p class="muted">La courbe apparaît après quelques minutes.</p>';
   }catch(e){const e2=document.getElementById('bchart');if(e2)e2.innerHTML='<p class="muted">Courbe indisponible (les prix ne répondent pas). Rien n’est inventé.</p>'}
 }
