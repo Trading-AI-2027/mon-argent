@@ -205,6 +205,12 @@
       }
       cand.sort((x, y) => (y.score ?? y.mom) - (x.score ?? x.mom));
       pending = cfg.intraEntry ? cand : cand.slice(0, free);
+      // rotation : une crypto détenue qui n'est plus parmi les rankExit plus fortes hausses (sur momLen jours) est vendue à la clôture, pour racheter plus fort
+      if (cfg.rankExit > 0 && Object.keys(pos).length) {
+        const rk = coins.map(k => { const A = data[k], i = idx[k].get(t); return i != null && i > cfg.momLen ? [k, A[i].c / A[i - cfg.momLen].c - 1] : null; }).filter(Boolean).sort((x, y) => y[1] - x[1]).slice(0, cfg.rankExit).map(x => x[0]);
+        for (const k of Object.keys(pos)) { const i = idx[k].get(t); if (i == null || rk.includes(k) || Math.round((t + BAR - pos[k].t) / BAR) < (cfg.rankMinBars || 3)) continue;
+          sell(k, t + BAR - 1, data[k][i].c, 'plus parmi les ' + cfg.rankExit + ' plus fortes hausses : il la remplace par une plus forte'); }
+      }
       // minimum de positions : s'il en a moins que minPos, il achète à l'ouverture suivante les meilleures cryptos du moment
       // (d'abord celles en tendance haussière, puis la plus forte hausse sur 20 jours), même sans cassure
       const need = cfg.minPos - Object.keys(pos).length;
