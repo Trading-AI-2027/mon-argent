@@ -177,11 +177,12 @@ if (S && Array.isArray(S.tx) && S.tx.length) {
 }
 
 // ---------- robot « Vague » (argent fictif) : notification à chaque achat, vente, pause ou arrêt ----------
-let bot = null, bot2 = null;
+let bot = null, bot2 = null, bot3 = null;
 // deux robots : « bot » (achète à 1 h) et « bot2 » (achète dans la journée, dès que le prix passe son seuil)
-for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2']]) {
+for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2'], ['bot3', '🚀 Robot 3']]) {
   if (!(S && S[BKEY] && S[BKEY].on && S[BKEY].start)) continue;
-  if (BKEY === 'bot2') S.bot2.intra = true;
+  if (BKEY !== 'bot') S[BKEY].intra = true;
+  if (BKEY === 'bot3') S.bot3.rocket = true;
   try {
     const b = S[BKEY], cap = +b.cap || 200;
     let list = b.all !== false ? ['BTC', 'ETH', ...top50.map((x) => x.c)].filter((k, i, a) => a.indexOf(k) === i && !MEME.has(k)).slice(0, 50) : ['BTC', ...(b.coins || [])];
@@ -195,8 +196,8 @@ for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2']]) {
     let news = []; try { news = JSON.parse(fs.readFileSync('actus/actus.json', 'utf8')).items || []; } catch (e) {}
     const st0 = b.fresh && !b.intra ? Math.ceil(b.start / 864e5) * 864e5 : Math.floor(b.start / 864e5) * 864e5;
     const R = BotEngine.run(data, { start: st0, now: Date.now(), cfg, live, pauses: b.pauses || [], news, startExact: b.intra ? b.start : 0, px0: b.px0 });
-    const sum = { val: R.val, cap, open: R.open.length }; if (BKEY === 'bot') bot = sum; else bot2 = sum;
-    const IK = BKEY === 'bot' ? 'botInit' : 'bot2Init', K2 = BKEY === 'bot' ? 'botK2' : 'bot2K4'; // K3 : règle « sans attendre le Bitcoin » du robot 2, pas de notifications pour les achats rejoués
+    const sum = { val: R.val, cap, open: R.open.length }; if (BKEY === 'bot') bot = sum; else if (BKEY === 'bot2') bot2 = sum; else bot3 = sum;
+    const IK = BKEY + 'Init', K2 = BKEY === 'bot' ? 'botK2' : BKEY === 'bot2' ? 'bot2K4' : 'bot3K1'; // K3 : règle « sans attendre le Bitcoin » du robot 2, pas de notifications pour les achats rejoués
     const first = !st[IK] || st[IK] !== String(b.start) || !st[K2];
     st[IK] = String(b.start); st[K2] = 1;
     const nm = (k) => (price[k] && price[k].n) || k;

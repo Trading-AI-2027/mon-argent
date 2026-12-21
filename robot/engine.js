@@ -323,6 +323,8 @@
     if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
     c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
     if (s.intra) { c.dayGoalEur = +s.dayGoalEur || 100; c.dayLossEur = +s.dayLossEur || 50; c.maxLossEur = 0; } // robot 2 : +100 € / −50 € par jour, recommence chaque jour
+    // robot 3 « Fusée » : tout son argent sur UNE crypto, la plus forte hausse sur 7 jours, quand la météo du Bitcoin est bonne ; vend dès −8 %
+    if (s.rocket) Object.assign(c, { intraEntry: true, regimeLen: 50, momLen: 7, btc200: false, minPos: 1, maxPos: 1, maxWeightPct: 100, riskPct: 100, stopMin: 8, stopMax: 8, monthLossPct: 0, dayLossPct: 0, dayGoalEur: 0, dayLossEur: 0, maxLossEur: 0 });
     delete c.stopLossTotalPct; return c;
   }
 

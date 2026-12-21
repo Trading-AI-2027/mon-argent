@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='101';
+window.__APPV='102';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -133,7 +133,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});})();
 </script>
 <script src="intro.js?v=6"></script>
-<script src="bot/engine.js?v=22"></script>
+<script src="bot/engine.js?v=23"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button id="setbtn" data-v="more" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></button>
@@ -172,7 +172,7 @@ for(const x of S.tx||[])if(x.coin&&!COINS[x.coin])COINS[x.coin]={n:x.coin,c:'#52
 const PLAT={bitvavo:{n:'Bitvavo',f:0.25},krakenl:{n:'Kraken Pro (ordre limite)',f:0.40},krakenm:{n:'Kraken Pro (ordre au marché)',f:0.80}};
 const platKey=()=>'krakenl';// l’appli suit Kraken Pro (ordre limite 0,40 %)
 let FEE=PLAT[platKey()].f/100;
-for(const k of ['bot','bot2'])if(S[k]&&S[k].feePct!==PLAT[platKey()].f)S[k].feePct=PLAT[platKey()].f;
+for(const k of ['bot','bot2','bot3'])if(S[k]&&S[k].feePct!==PLAT[platKey()].f)S[k].feePct=PLAT[platKey()].f;
 let save=function(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let marketAll=[], mkQ='', fType='ligne', lastP={}, viewAnim=false, market=null, marketAt=0, marketErr='', marketLoading=false, names={}, coinSel=null, mkSort='vol', hist={}, histAt=0, histLoading=false, ficheHtml={};
 let prices={}, priceAt=0, priceErr='', view='home', range='1j', candleCache={}, msg='';
@@ -476,7 +476,7 @@ function checkRules(f){
 }
 function localInput(ts){const d=new Date(ts);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
 
-function setPlat(k){if(!PLAT[k])return;S.platform=k;FEE=PLAT[k].f/100;for(const b of ['bot','bot2'])if(S[b])S[b].feePct=PLAT[k].f;RAD=null;radErr="";}
+function setPlat(k){if(!PLAT[k])return;S.platform=k;FEE=PLAT[k].f/100;for(const b of ['bot','bot2','bot3'])if(S[b])S[b].feePct=PLAT[k].f;RAD=null;radErr="";}
 function more(){
   const st=S.settings;
   return `<h1>Réglages</h1>
@@ -895,6 +895,8 @@ async function getAllP(){
     allP=p;allPAt=Date.now();allPErr='';checkPA();
     // robot 2 : relancé une fois avec les prix du moment (correction : l'achat FRAX du 21/12 utilisait un prix d'avant son lancement)
     if(S.bot2&&S.bot2.on&&!S.bot2.m92){S.bot2=Object.assign({},S.bot2,{start:Date.now(),fresh:true,pauses:[],m92:true,px0:snapPx()});save();btData=null;}
+    // robot 3 « Fusée » : lancé une fois avec 500 € fictifs (demande du 21/12)
+    if(!S.bot3){S.bot3={v:2,on:true,cap:500,profile:'risque',intra:true,rocket:true,start:Date.now(),fresh:true,pauses:[],px0:snapPx(),feePct:PLAT[platKey()].f};save();}
     for(const c in COINS)if(p[c])prices[c]=p[c];
   }catch(e){allPErr='Prix indisponibles pour le moment ('+e.message+'). Rien n’est inventé : réessaie plus tard.'}
 }
@@ -973,7 +975,7 @@ function fictifMe(){
    ${s.miss?'<div class="muted" style="margin-top:8px">Prix en cours de chargement…</div>':''}
    ${(S.paper.deps||[]).length?`<div class="muted" style="margin-top:8px">${eur(S.paper.capital)} au départ + ${eur(pCap()-S.paper.capital)} ajoutés. L’argent ajouté ne compte pas comme un gain.</div>`:''}
    <form id="pdep" style="display:flex;gap:8px;margin-top:10px"><input name="amt" inputmode="decimal" placeholder="Montant (€)" style="flex:1;min-width:0"><button class="main" style="flex:none">➕ Ajouter de l’argent</button></form>
-   ${(S.bot&&S.bot.on)||(S.bot2&&S.bot2.on)?`<button data-ftab="robot" style="width:100%;margin-top:10px;min-height:40px">🤖 Voir le robot (son argent est à part) →</button>`:''}</section>
+   ${(S.bot&&S.bot.on)||(S.bot2&&S.bot2.on)||(S.bot3&&S.bot3.on)?`<button data-ftab="robot" style="width:100%;margin-top:10px;min-height:40px">🤖 Voir le robot (son argent est à part) →</button>`:''}</section>
   <section class="card"><div class="tabs">${Object.keys(RANGES).map(r=>`<button class="${r===pRange?'sel':''}" data-pr="${r}">${r==='1j'?'1 j':r==='7j'?'7 j':r==='30j'?'30 j':'Tout'}</button>`).join('')}</div>
    <div id="pchart" style="margin-top:16px"><p class="muted">${S.paper.tx.length?'Courbe en chargement…':'Fais ton premier achat fictif pour voir ta courbe.'}</p></div>
    <div class="muted" style="margin-top:10px"><span class="up">━</span> monte · <span class="down">━</span> descend · ┄ argent de départ</div></section>
@@ -1458,7 +1460,7 @@ const snapPx=()=>{const o={};for(const k in allP)if(allP[k]>0)o[k]=+(+allP[k]).t
 function botCfg(){const o=S[BK]||{};
   const src=Object.assign({},o.v===2?o:{on:o.on,cap:o.cap,start:o.start,all:o.all,coins:o.coins,pauses:o.pauses});
   for(const k of Object.keys(src))if(src[k]===undefined)delete src[k];
-  const c=Object.assign({intra:BK==='bot2',on:false,cap:200,start:BK==='bot2'?Date.now():(S.paper&&S.paper.start)||Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},src);
+  const c=Object.assign({intra:BK!=='bot',rocket:BK==='bot3',on:false,cap:200,start:BK!=='bot'?Date.now():(S.paper&&S.paper.start)||Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},src);
   // même liste que le serveur des notifications : les 50 cryptos les plus échangées sur Bitvavo (hors stablecoins), puis sans memecoins
   c.list=c.all?[...new Set(['BTC','ETH',...(bvTop||(market||[]).map(o=>o.c).filter(k=>!STABLE.has(k)).slice(0,50))])].filter(k=>!MEME.has(k)).slice(0,50):[...new Set(['BTC',...c.coins])];
   return Object.assign({on:false,cap:200,start:Date.now(),riskPct:1,maxPos:3,stopMode:'vol',targetR:0,all:true,coins:['BTC','ETH','SOL']},c)}
@@ -1540,9 +1542,9 @@ function botStatsCard(S2,R){if(!S2)return '';
   return `<div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Sharpe / Sortino</small><div class="big">${S2.trades?f2(S2.sharpe)+' / '+f2(S2.sortino):'—'}</div><div class="s">rendement par unité de risque</div></div><div class="tile"><small class="muted">Profit factor</small><div class="big">${S2.trades?f2(S2.pf):'—'}</div><div class="s">gains ÷ pertes (au-dessus de 1 = gagnant)</div></div></div><div class="two" style="margin-top:10px"><div class="tile"><small class="muted">Ventes gagnantes</small><div class="big">${S2.trades?Math.round(S2.win)+' %':'—'}</div><div class="s">${S2.trades} vente${S2.trades>1?'s':''}</div></div><div class="tile"><small class="muted">Pire baisse</small><div class="big down">${pctS(S2.mdd)}</div><div class="s">du plus haut au plus bas</div></div></div>`}
 function robotView(){
   const c=botCfg(),sub=(!c.on||botEdit)&&botSub==='suivi'?'reglages':botSub;
-  const head=`<div class="tabs mtabs" style="margin-top:8px">${[['bot','🤖 Robot 1 · à 1 h'],['bot2','⚡ Robot 2 · journée']].map(([k,t])=>`<button class="${BK===k?'sel':''}" data-bk="${k}">${t}</button>`).join('')}</div>
-  <div class="muted" style="font-size:12px;margin:6px 4px 0">${BK==='bot2'?'Robot 2 : achète dans la journée, dès que le prix dépasse son plus haut des 20 derniers jours (vérifié toutes les 10 à 30 min). Il choisit les cryptos qui montent le plus vite (hausse sur 7 jours). Il n’achète que quand la météo du marché est bonne (Bitcoin au-dessus de sa moyenne 50 jours) : quand elle est mauvaise, il garde son argent. Par beau temps, il garde entre 3 et 5 cryptos (20 % de son argent chacune) : quand il en vend une et qu’il lui en reste moins de 3, il en rachète une autre à l’ouverture suivante (1 h du matin), parmi les plus fortes du moment. Chaque crypto est vendue au plus tard à −10 %. Chaque jour, il vise +100 € : dès que c’est atteint, il vend tout et reprend le lendemain. Il ne doit pas perdre plus de 50 € par jour : il réduit ses achats pour que, même si tous ses stops sont touchés, la journée reste au-dessus de −50 €, et il vend tout si elle les perd. Son argent est à part.':'Robot 1 : décide ses achats une fois par jour, à 1 h du matin. Son argent est à part.'}</div>
-  <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">${BK==='bot2'?'⚡ Robot 2':'🤖 Robot 1'}</h1><span class="muted">${c.on?esc(PNAME[profK(c)])+' · '+eur(c.cap):'pas lancé'}</span></div>
+  const head=`<div class="tabs mtabs" style="margin-top:8px">${[['bot','🤖 Robot 1'],['bot2','⚡ Robot 2'],['bot3','🚀 Robot 3']].map(([k,t])=>`<button class="${BK===k?'sel':''}" data-bk="${k}">${t}</button>`).join('')}</div>
+  <div class="muted" style="font-size:12px;margin:6px 4px 0">${BK==='bot3'?'🚀 Robot 3 « Fusée » : tout son argent sur UNE seule crypto, celle qui monte le plus vite (hausse sur 7 jours), seulement quand la météo du marché est bonne (Bitcoin au-dessus de sa moyenne 50 jours). Il vend dès qu’elle perd 8 % (ou plus tard avec le stop suiveur quand elle monte), puis saute sur la nouvelle plus forte. Test 2020-2026 : x2 en un mois environ 1 mois sur 25, mais pire baisse −85 %. Très risqué : son argent est à part.':BK==='bot2'?'Robot 2 : achète dans la journée, dès que le prix dépasse son plus haut des 20 derniers jours (vérifié toutes les 10 à 30 min). Il choisit les cryptos qui montent le plus vite (hausse sur 7 jours). Il n’achète que quand la météo du marché est bonne (Bitcoin au-dessus de sa moyenne 50 jours) : quand elle est mauvaise, il garde son argent. Par beau temps, il garde entre 3 et 5 cryptos (20 % de son argent chacune) : quand il en vend une et qu’il lui en reste moins de 3, il en rachète une autre à l’ouverture suivante (1 h du matin), parmi les plus fortes du moment. Chaque crypto est vendue au plus tard à −10 %. Chaque jour, il vise +100 € : dès que c’est atteint, il vend tout et reprend le lendemain. Il ne doit pas perdre plus de 50 € par jour : il réduit ses achats pour que, même si tous ses stops sont touchés, la journée reste au-dessus de −50 €, et il vend tout si elle les perd. Son argent est à part.':'Robot 1 : décide ses achats une fois par jour, à 1 h du matin. Son argent est à part.'}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">${BK==='bot3'?'🚀 Robot 3':BK==='bot2'?'⚡ Robot 2':'🤖 Robot 1'}</h1><span class="muted">${c.on?esc(PNAME[profK(c)])+' · '+eur(c.cap):'pas lancé'}</span></div>
   <div class="tabs" style="margin-top:10px">${[['suivi','Suivi'],['reglages','Réglages'],['test','Test'],['comment','Règles']].map(([k,t])=>`<button class="${sub===k||(k==='reglages'&&sub==='reel')?'sel':''}" data-bsub="${k}">${t}</button>`).join('')}</div>`;
   if(sub==='test')return head+backtestView();
   if(sub==='comment')return head+`<section class="card"><p class="muted" style="margin:0">Il suit les tendances : il achète une crypto qui part à la hausse, coupe vite les pertes et laisse courir les gains. Il achète et vend <b>tout seul</b>, avec de l’argent <b>fictif</b>, sur les vrais prix. C’est une simulation : pas un conseil, aucun gain garanti. <a href="robot/" target="_blank" style="color:var(--soft)">Version séparée du robot ↗</a></p></section>`+howView();
@@ -1647,10 +1649,10 @@ function backtestView(){
   `+statsTable();
 }
 // tableau année par année du robot affiché (Robot 1 selon son profil, ou Robot 2), test sur les vrais prix 2020-2026, frais Kraken Pro 0,40 %
-const BT_YEARS={agressif:{y:[20,107,0,32,11,-3,6],tot:287,mdd:-26.2,n:129,win:38},calme:{y:[16,22,0,16,0,5,2],tot:73,mdd:-10.9,n:135,win:58},risque:{y:[73,339,-34,62,35,-4,34],tot:2544,mdd:-62.9,n:256,win:29},r2:{y:[102,192,-35,121,40,-13,12],tot:261,mdd:-37,n:342,win:29},btc:{y:[206,60,-64,156,121,-6,-32],tot:531,mdd:-77}};
+const BT_YEARS={agressif:{y:[20,107,0,32,11,-3,6],tot:287,mdd:-26.2,n:129,win:38},calme:{y:[16,22,0,16,0,5,2],tot:73,mdd:-10.9,n:135,win:58},risque:{y:[73,339,-34,62,35,-4,34],tot:2544,mdd:-62.9,n:256,win:29},r2:{y:[102,192,-35,121,40,-13,12],tot:261,mdd:-37,n:342,win:29},r3:{y:[41,686,-60,492,-49,-32,56],tot:1233,mdd:-84.7,n:121,win:21},btc:{y:[206,60,-64,156,121,-6,-32],tot:531,mdd:-77}};
 function statsTable(){
-  const c=botCfg(),k=BK==='bot2'?'r2':profK(c),R=BT_YEARS[k],B=BT_YEARS.btc,yrs=['2020*','2021','2022','2023','2024','2025','2026*'];
-  const nm=BK==='bot2'?'⚡ Robot 2 (achats dans la journée, toujours 3 à 5 cryptos)':'🤖 Robot 1 · profil '+PNAME[k];
+  const c=botCfg(),k=BK==='bot3'?'r3':BK==='bot2'?'r2':profK(c),R=BT_YEARS[k],B=BT_YEARS.btc,yrs=['2020*','2021','2022','2023','2024','2025','2026*'];
+  const nm=BK==='bot3'?'🚀 Robot 3 « Fusée » (tout sur 1 crypto, vend à −8 %)':BK==='bot2'?'⚡ Robot 2 (achats dans la journée, toujours 3 à 5 cryptos)':'🤖 Robot 1 · profil '+PNAME[k];
   const cell=v=>`<td style="text-align:right" class="${v>0?'up':v<0?'down':''}">${v>0?'+':''}${v} %</td>`;
   return `<section class="card wide"><h2 style="margin:0 0 4px">Ses chiffres, année par année</h2><div class="muted" style="font-size:13px">${esc(nm)}. Rejoué sur les vrais prix (20 grandes cryptos), 200 € au départ chaque année, frais Kraken Pro 0,40 %.</div>
    <table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:10px"><tr class="muted" style="font-size:13px"><td>Année</td><td style="text-align:right">Ce robot</td><td style="text-align:right">Garder du Bitcoin</td></tr>
