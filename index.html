@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='91';
+window.__APPV='92';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1609,21 +1609,20 @@ function backtestView(){
   return `<section class="card"><h2 style="margin:0 0 6px">Rejouer le robot sur le passé</h2>
    <div class="tabs">${per.map(([d,t])=>`<button class="${btDays===d?'sel':''}" data-btd="${d}">${t}</button>`).join('')}</div>
    <div style="margin-top:12px">${res||'<button id="btgo" class="main" style="width:100%">Lancer le test</button>'}</div></section>
-  <section class="card"><h2 style="margin:0 0 6px">Avec 200 €, combien par semaine ?</h2><div class="muted" style="font-size:13px">Grand test, 339 semaines (juin 2020 → nov. 2026), 200 € au départ de chaque semaine.</div>
-   <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px"><tr class="muted" style="font-size:12px"><td style="text-align:left">Résultat de la semaine</td><td style="text-align:right">Semaines</td><td style="text-align:right">Fréquence</td></tr>
-   ${[['Perte de plus de 10 €',4,'1 %','down'],['Perte de 5 à 10 €',16,'5 %','down'],['Perte de 1 à 5 €',39,'12 %','down'],['Entre −1 € et +1 €',211,'62 %',''],['Gain de 1 à 5 €',32,'9 %','up'],['Gain de 5 à 10 €',16,'5 %','up'],['Gain de 10 à 20 €',16,'5 %','up'],['Gain de plus de 20 €',5,'1,5 %','up']].map(([a,b,c,k])=>`<tr><td style="padding:5px 0" class="${k}">${a}</td><td style="text-align:right">${b}</td><td style="text-align:right">${c}</td></tr>`).join('')}</table>
-   <div class="muted" style="font-size:12px;margin-top:8px">Moyenne +0,91 € par semaine. Meilleure semaine +39 €, pire −19 €. Plus d’une semaine sur deux, il ne fait rien (météo mauvaise). Le passé ne garantit rien.</div></section>
-  <section class="card"><h2 style="margin:0 0 6px">Mon grand test : juin 2020 → novembre 2026</h2>
-   <div class="muted" style="font-size:13px">20 grandes cryptos, bougies de Binance (en dollars), 200 € au départ, frais 0,25 % + glissement 0,05 %.</div>
-   <table style="width:100%;border-collapse:collapse;font-size:14px;text-align:right;margin-top:8px">
-    <tr class="muted" style="font-size:12px"><td style="text-align:left">Année</td><td>Robot</td><td>Robot<br>stop 3–6 %</td><td>Garder<br>Bitcoin</td></tr>
-    ${BOT_LONG.years.map((y,i)=>`<tr><td style="text-align:left;padding:5px 0">${y}</td>${['vague','regles','btc'].map(k=>{const v=BOT_LONG[k][i];return `<td class="${v>=0?'up':'down'}">${(v>0?'+':'')+Math.round(v)} %</td>`}).join('')}</tr>`).join('')}
-   </table>
-   <div class="row"><div><b>Robot (recommandé)</b><div class="s">127 ventes · 40 % gagnantes · pire baisse −25,6 % · Sharpe 1,02</div></div><b class="up" style="white-space:nowrap">+307 %</b></div>
-   <div class="row"><div><b>Robot, stop 3–6 %</b><div class="s">191 ventes · 24 % gagnantes · pire baisse −38,7 % · Sharpe 1,04</div></div><b class="up" style="white-space:nowrap">+572 %</b></div>
-   <div class="row"><div><b>Garder du Bitcoin</b><div class="s">pire baisse −77 % · Sharpe 0,79</div></div><b class="up" style="white-space:nowrap">+531 %</b></div>
-   <div class="muted" style="font-size:12px;margin-top:8px">* 2020 à partir de juin, 2026 jusqu’à fin novembre. En %. Le robot gagne moins que garder du Bitcoin quand tout monte, mais il perd beaucoup moins dans les grosses chutes (2022 : 0 % contre −64 %, il est resté en euros). La plupart des ventes sont de petites pertes ; quelques grosses hausses font tout le résultat.</div></section>`;
+  `+statsTable();
 }
+// tableau année par année du robot affiché (Robot 1 selon son profil, ou Robot 2), test sur les vrais prix 2020-2026, frais Kraken Pro 0,40 %
+const BT_YEARS={agressif:{y:[20,107,0,32,11,-3,6],tot:287,mdd:-26.2,n:129,win:38},calme:{y:[16,22,0,16,0,5,2],tot:73,mdd:-10.9,n:135,win:58},risque:{y:[49,341,-33,59,5,-5,41],tot:1792,mdd:-62.8,n:257,win:29},r2:{y:[119,367,-46,58,-26,-8,-17],tot:542,mdd:-72.8,n:208,win:32},btc:{y:[206,60,-64,156,121,-6,-32],tot:531,mdd:-77}};
+function statsTable(){
+  const c=botCfg(),k=BK==='bot2'?'r2':profK(c),R=BT_YEARS[k],B=BT_YEARS.btc,yrs=['2020*','2021','2022','2023','2024','2025','2026*'];
+  const nm=BK==='bot2'?'⚡ Robot 2 (achats dans la journée, tout investi sur 3 cryptos)':'🤖 Robot 1 · profil '+PNAME[k];
+  const cell=v=>`<td style="text-align:right" class="${v>0?'up':v<0?'down':''}">${v>0?'+':''}${v} %</td>`;
+  return `<section class="card wide"><h2 style="margin:0 0 4px">Ses chiffres, année par année</h2><div class="muted" style="font-size:13px">${esc(nm)}. Rejoué sur les vrais prix (20 grandes cryptos), 200 € au départ chaque année, frais Kraken Pro 0,40 %.</div>
+   <table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:10px"><tr class="muted" style="font-size:13px"><td>Année</td><td style="text-align:right">Ce robot</td><td style="text-align:right">Garder du Bitcoin</td></tr>
+   ${yrs.map((y,i)=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${y}</td>${cell(R.y[i])}${cell(B.y[i])}</tr>`).join('')}</table>
+   <div class="two" style="margin-top:12px"><div class="tile"><small>Total 6 ans</small><div class="big ${R.tot>=0?'up':'down'}">${R.tot>0?'+':''}${R.tot.toLocaleString('fr-BE')} %</div></div><div class="tile"><small>Pire baisse</small><div class="big down">${String(R.mdd).replace('.',',')} %</div></div></div>
+   <div class="muted" style="margin-top:8px">${R.n} ventes, ${R.win} % gagnantes. Garder du Bitcoin : +${B.tot} % sur 6 ans, pire baisse ${B.mdd} %.</div>
+   <div class="muted" style="font-size:12px;margin-top:6px">* 2020 à partir de juin, 2026 jusqu’à fin novembre. Prix en dollars (Binance). Le passé ne garantit rien.${BK==='bot2'?' Les règles détaillées plus bas sont celles de la méthode de base : le Robot 2 achète en plus dans la journée, n’attend pas le Bitcoin, investit tout son argent sur 3 cryptos maximum et vend au plus tard à −10 % par crypto.':''}</div></section>`}
 function howView(){
   const st=[
    ['☀️','Météo du marché','Il n’achète que si le Bitcoin est au-dessus de sa moyenne des 50 jours ET de sa moyenne des 200 jours. Quand le Bitcoin chute, presque tout chute : il reste alors en euros (en 2022, il n’a rien acheté de l’année).'],
@@ -1633,7 +1632,7 @@ function howView(){
    ['🔒','Protéger le gain','Dès que la crypto a gagné autant que le risque pris, le stop remonte au prix d’achat : ce trade ne peut plus perdre. Ensuite le stop suit la hausse (plus haut − 3 fois l’agitation).'],
    ['⏸️','Freins','Après une perte, il laisse la crypto tranquille 3 jours. Si une journée perd 3 %, pas de nouvel achat le lendemain. Si le mois perd 7,5 %, pause jusqu’au mois suivant. S’il perd 7,5 % au total (15 € sur 200 €), il s’arrête : tes règles.'],
    ['🔔','Notifications','Le service GitHub (toutes les 30 minutes) rejoue le robot avec ta sauvegarde et t’envoie une notification ntfy à chaque achat, vente, pause ou arrêt.']];
-  return (BK==='bot2'?`<div class="warn" style="margin-top:10px"><b>⚡ Robot 2 :</b> les règles et les tableaux ci-dessous sont ceux de la méthode de base (Robot 1). Le Robot 2 est différent : il achète dans la journée, n’attend pas le Bitcoin, investit tout son argent sur 3 cryptos maximum et vend au plus tard à −10 % par crypto. Rejoué sur les vrais prix depuis mi-2025 : environ −20 %, pire baisse −29 %.</div>`:'')+`<section class="card wide"><h2 style="margin:0 0 4px">Ses règles, une par une</h2>${st.map(([i,t,d])=>`<div class="row" style="align-items:flex-start"><div style="display:flex;gap:12px"><span style="font-size:24px">${i}</span><div><b>${t}</b><div class="s" style="white-space:normal">${d}</div></div></div></div>`).join('')}
+  return statsTable()+`<section class="card wide"><h2 style="margin:0 0 4px">Ses règles, une par une</h2>${st.map(([i,t,d])=>`<div class="row" style="align-items:flex-start"><div style="display:flex;gap:12px"><span style="font-size:24px">${i}</span><div><b>${t}</b><div class="s" style="white-space:normal">${d}</div></div></div></div>`).join('')}
    <div class="muted" style="font-size:12px;margin-top:8px">Pourquoi ces choix ? Les études sur la crypto montrent que suivre la tendance avec une moyenne (50 jours par exemple) réduit beaucoup les grosses chutes. Les robots qui achètent et vendent très souvent se font manger par les frais. Celui-ci fait 2 à 3 achats par mois.</div></section>`;
 }
 document.getElementById('app').addEventListener('click',e=>{
