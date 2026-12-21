@@ -317,14 +317,14 @@
     if (k === 'agressif') { if (s.riskPct) c.riskPct = Math.min(1, +s.riskPct); if (s.maxPos) c.maxPos = Math.min(3, +s.maxPos); }
     // robot 2 : achète dans la journée dès que le prix dépasse le seuil, et regarde chaque crypto pour elle-même (n'attend pas le Bitcoin)
     // + tout son argent investi, réparti sur 3 cryptos (34 % chacune), sans pause du mois ni du jour (demande de l'utilisateur, argent fictif)
-    if (s.intra) Object.assign(c, { intraEntry: true, regimeLen: 50, momLen: 7, btc200: false, stopMax: 10, minPos: 3, maxPos: 5, maxWeightPct: 20, riskPct: 100, monthLossPct: 0, dayLossPct: 0 });
+    if (s.intra) Object.assign(c, { intraEntry: true, regimeLen: 0, momLen: 7, btc200: false, stopMax: 10, minPos: 3, maxPos: 5, maxWeightPct: 20, riskPct: 100, monthLossPct: 0, dayLossPct: 0 });
     if (backtest && c.sizeFrom != null) c.sizeFrom = 0; // le test utilise la règle actuelle sur tout l'historique
     if (s.intra) delete c.sizeFrom;
     if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
     c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
     if (s.intra) { c.dayGoalEur = +s.dayGoalEur || 100; c.dayLossEur = +s.dayLossEur || 50; c.maxLossEur = 0; } // robot 2 : +100 € / −50 € par jour, recommence chaque jour
-    // robot 3 « Fusée » : tout son argent sur UNE crypto, la plus forte hausse sur 7 jours, quand la météo du Bitcoin est bonne ; vend dès −8 %
-    if (s.rocket) Object.assign(c, { intraEntry: true, regimeLen: 50, momLen: 7, btc200: false, minPos: 1, maxPos: 1, maxWeightPct: 100, riskPct: 100, stopMin: 8, stopMax: 8, monthLossPct: 0, dayLossPct: 0, dayGoalEur: 0, dayLossEur: 0, maxLossEur: 0 });
+    // robot 3 « Fusée » : tout son argent sur UNE crypto, la plus forte hausse sur 7 jours, sans attendre le Bitcoin ; vend dès −8 %
+    if (s.rocket) Object.assign(c, { intraEntry: true, regimeLen: 0, momLen: 7, btc200: false, minPos: 1, maxPos: 1, maxWeightPct: 100, riskPct: 100, stopMin: 8, stopMax: 8, monthLossPct: 0, dayLossPct: 0, dayGoalEur: 0, dayLossEur: 0, maxLossEur: 0 });
     delete c.stopLossTotalPct; return c;
   }
 
