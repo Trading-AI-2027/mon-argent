@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='95';
+window.__APPV='96';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -1015,6 +1015,8 @@ async function drawPChart(){
     if(!pts.length||Date.now()-first<=(RANGES[pRange][1]?RANGES[pRange][1]*IV[iv]:Infinity)){const st=pState(first),tp=txPrices(S.paper.tx,first);let v=st.cash;for(const c in st.q)v+=st.q[c]*(tp[c]||0);pts.unshift([first,v,pCap(first)])}
     if(allPAt){const s=pSum(pPrice);if(!s.miss)pts.push([Date.now(),s.val,pCap()])}
     pts=clipFrom(pts,rangeFrom(pRange));
+    // l'argent ajouté n'est pas un gain : on le compte depuis le début pour ne pas faire de saut
+    {const cN=pCap();pts=pts.map(p=>[p[0],p[1]+(cN-(p[2]||cN)),cN])}
     const e2=document.getElementById('pchart');if(e2)e2.innerHTML=pts.length>=2?chart(pts):'<p class="muted">La courbe apparaît après quelques minutes.</p>';
   }catch(e){el.innerHTML='<p class="muted">Courbe indisponible (les prix ne répondent pas). Rien n’est inventé.</p>'}
 }
