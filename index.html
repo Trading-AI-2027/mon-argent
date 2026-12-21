@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='89';
+window.__APPV='90';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -888,8 +888,10 @@ async function getAllP(){
 }
 const pPrice=c=>allP[c]||((marketAll.length?marketAll:market||[]).find(x=>x.c===c)||{}).p;
 // état du portefeuille fictif à l'instant t
+// argent fictif versé jusqu'à t : capital de départ + ajouts
+const pCap=(t=Infinity)=>S.paper.capital+(S.paper.deps||[]).filter(d=>d.ts<=t).reduce((a,d)=>a+d.eur,0);
 function pState(t){
-  const q={},cost={};let cash=S.paper.capital;
+  const q={},cost={};let cash=pCap(t);
   for(const x of S.paper.tx){if(x.ts>t)continue;
     if(x.type==='achat'){q[x.coin]=(q[x.coin]||0)+x.qty;cost[x.coin]=(cost[x.coin]||0)+x.eur;cash-=x.eur}
     else{const had=q[x.coin]||0,f=had>0?Math.min(1,x.qty/had):1;cost[x.coin]=(cost[x.coin]||0)*(1-f);q[x.coin]=Math.max(0,had-x.qty);cash+=x.eur}}
@@ -897,7 +899,7 @@ function pState(t){
   return {q,cost,cash};
 }
 function pSum(p){const st=pState(Date.now());let cv=0,miss=false;for(const c in st.q){const v=p(c);if(v)cv+=st.q[c]*v;else miss=true}
-  const val=st.cash+cv,gain=val-S.paper.capital;return {...st,cv,val,gain,gp:gain/S.paper.capital*100,miss}}
+  const val=st.cash+cv,cap=pCap(),gain=val-cap;return {...st,cv,val,gain,gp:gain/cap*100,miss}}
 const pCoinsUsed=()=>[...new Set(S.paper.tx.map(x=>x.coin))];
 const qtyF=v=>v.toLocaleString('fr-BE',{maximumSignificantDigits:6});
 async function pSeries(iv,lim){
@@ -906,7 +908,7 @@ async function pSeries(iv,lim){
   const F=ffill(data),out=[];
   for(const t of F.times){const end=t+IV[iv];if(end>Date.now())continue;const st=pState(end),p=Object.assign(txPrices(S.paper.tx,end),F.at(t));let v=st.cash,ok=true;
     for(const c in st.q){const pr=p[c];if(pr==null){ok=false;break}v+=st.q[c]*pr}
-    if(ok)out.push([end,v,S.paper.capital])}
+    if(ok)out.push([end,v,pCap(end)])}
   return out;
 }
 function fictif(){
@@ -953,9 +955,11 @@ function fictifMe(){
   ${msg?`<div class="warn ok" style="margin-top:10px">${esc(msg)}</div>`:''}
   <section class="card kpi"><small>Valeur totale (fictive)</small>
    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${allPAt||!held.length?eur(s.val):'…'}</span><span class="pill ${g}">${s.gain>=0?'↗':'↘'} ${pct(s.gp)}</span></div>
-   <div class="two" style="margin-top:14px"><div class="tile"><small>Argent de départ</small><div class="big">${eur(S.paper.capital)}</div></div><div class="tile"><small>Gain ou perte</small><div class="big ${g}">${sgn(s.gain)}</div></div></div>
+   <div class="two" style="margin-top:14px"><div class="tile"><small>${(S.paper.deps||[]).length?'Argent versé':'Argent de départ'}</small><div class="big">${eur(pCap())}</div></div><div class="tile"><small>Gain ou perte</small><div class="big ${g}">${sgn(s.gain)}</div></div></div>
    <div class="two" style="margin-top:8px"><div class="tile"><small>Euros disponibles</small><div class="big">${eur(s.cash)}</div></div><div class="tile"><small>En crypto</small><div class="big">${eur(s.cv)}</div></div></div>
    ${s.miss?'<div class="muted" style="margin-top:8px">Un prix manque : la valeur est incomplète.</div>':''}
+   ${(S.paper.deps||[]).length?`<div class="muted" style="margin-top:8px">${eur(S.paper.capital)} au départ + ${eur(pCap()-S.paper.capital)} ajoutés. L’argent ajouté ne compte pas comme un gain.</div>`:''}
+   <form id="pdep" style="display:flex;gap:8px;margin-top:10px"><input name="amt" inputmode="decimal" placeholder="Montant (€)" style="flex:1;min-width:0"><button class="main" style="flex:none">➕ Ajouter de l’argent</button></form>
    ${(S.bot&&S.bot.on)||(S.bot2&&S.bot2.on)?`<button data-ftab="robot" style="width:100%;margin-top:10px;min-height:40px">🤖 Voir le robot (son argent est à part) →</button>`:''}</section>
   <section class="card"><div class="tabs">${Object.keys(RANGES).map(r=>`<button class="${r===pRange?'sel':''}" data-pr="${r}">${r==='1j'?'1 j':r==='7j'?'7 j':r==='30j'?'30 j':'Tout'}</button>`).join('')}</div>
    <div id="pchart" style="margin-top:16px"><p class="muted">${S.paper.tx.length?'Courbe en chargement…':'Fais ton premier achat fictif pour voir ta courbe.'}</p></div>
@@ -995,8 +999,8 @@ async function drawPChart(){
   try{let [iv,lim]=RANGES[pRange];const first=Math.min(...S.paper.tx.map(x=>x.ts));
     if(!lim)lim=Math.min(1440,Math.max(2,Math.ceil((Date.now()-first)/864e5)+1));
     let pts=(await pSeries(iv,lim)).filter(p=>p[0]>first);
-    if(!pts.length||Date.now()-first<=(RANGES[pRange][1]?RANGES[pRange][1]*IV[iv]:Infinity)){const st=pState(first),tp=txPrices(S.paper.tx,first);let v=st.cash;for(const c in st.q)v+=st.q[c]*(tp[c]||0);pts.unshift([first,v,S.paper.capital])}
-    if(allPAt){const s=pSum(pPrice);if(!s.miss)pts.push([Date.now(),s.val,S.paper.capital])}
+    if(!pts.length||Date.now()-first<=(RANGES[pRange][1]?RANGES[pRange][1]*IV[iv]:Infinity)){const st=pState(first),tp=txPrices(S.paper.tx,first);let v=st.cash;for(const c in st.q)v+=st.q[c]*(tp[c]||0);pts.unshift([first,v,pCap(first)])}
+    if(allPAt){const s=pSum(pPrice);if(!s.miss)pts.push([Date.now(),s.val,pCap()])}
     const e2=document.getElementById('pchart');if(e2)e2.innerHTML=pts.length>=2?chart(pts):'<p class="muted">La courbe apparaît après quelques minutes.</p>';
   }catch(e){el.innerHTML='<p class="muted">Courbe indisponible (les prix ne répondent pas). Rien n’est inventé.</p>'}
 }
@@ -1010,16 +1014,16 @@ async function pReports(){
   const firstTx=Math.min(...S.paper.tx.map(x=>x.ts)),first=(f=>f<'2026-12-16'?'2026-12-16':f)(dayKey(Math.min(firstTx,S.paper.start||firstTx)));
   const valAt=t=>{const L=F.at(t),st=pState(t+36e5),tp=txPrices(S.paper.tx,t+36e5);let v=st.cash;const p={};
     for(const c in st.q){const pr=L[c]!=null?L[c]:tp[c];if(pr==null)return null;p[c]=pr;v+=st.q[c]*pr}return [v,st,p]};
-  const out=[];let prev=null,buf=[];
+  const out=[];let prev=null,prevBase=0,buf=[];
   for(const t of times){const end=t+36e5;if(end>Date.now())break;
-    const r=valAt(t);if(r&&dayKey(end)>=first)buf.push([end,r[0],S.paper.capital]);
+    const r=valAt(t);if(r&&dayKey(end)>=first)buf.push([end,r[0],pCap(end)]);
     if(hourOf(end)!==HOUR||dayKey(end)<first||!r)continue;const [v,st,p]=r;
     const hrs=buf.filter(x=>x[0]>end-864e5);buf=[];
     const dk=dayKey(end),dayTx=S.paper.tx.filter(x=>dayKey(x.ts)===dk);
     const pos=Object.keys(st.q).map(c=>({c,inv:st.cost[c],val:st.q[c]*p[c]}));
-    out.push({dk,end,v,dayGain:prev!=null?v-prev:v-S.paper.capital,hrs,dayTx,pos,cash:st.cash});prev=v}
+    const base=pCap(end);out.push({dk,end,v,base,dayGain:prev!=null?v-prev-(base-prevBase):v-base,hrs,dayTx,pos,cash:st.cash});prev=v;prevBase=base}
   // garder chaque rapport pour toujours (les prix horaires ne remontent qu'à 30 jours)
-  const keep=Object.assign({},S.paper.reps||{});for(const r of out)if(Date.now()-r.end>36e5)keep[r.dk]={dk:r.dk,end:r.end,v:r.v,dayGain:r.dayGain,dayTx:r.dayTx,pos:r.pos,cash:r.cash};
+  const keep=Object.assign({},S.paper.reps||{});for(const r of out)if(Date.now()-r.end>36e5)keep[r.dk]={dk:r.dk,end:r.end,v:r.v,base:r.base,dayGain:r.dayGain,dayTx:r.dayTx,pos:r.pos,cash:r.cash};
   if(JSON.stringify(keep)!==JSON.stringify(S.paper.reps||{})){S.paper.reps=keep;save()}
   const seen=new Set(out.map(r=>r.dk));const old=Object.values(keep).filter(r=>!seen.has(r.dk)&&r.dk>=first);
   return [...old,...out].sort((a,b)=>a.end-b.end).reverse();
@@ -1030,7 +1034,7 @@ async function drawPReports(){
   try{pRepCache=await pReports()}catch(e){el.innerHTML='<p class="muted">Rapports indisponibles : les prix ne répondent pas. Réessaie plus tard.</p>';return}
   const e2=document.getElementById('reps');if(!e2||repMode!=='fictif')return;
   if(!pRepCache.length){e2.innerHTML='<p class="muted">Le premier rapport fictif arrive ce soir à 20 h.</p>';return}
-  e2.innerHTML=pRepCache.slice(0,repMore?9999:7).map(r=>repCard({end:r.end,fictif:true,val:r.v,base:S.paper.capital,dayGain:r.dayGain,hrs:r.hrs,ops:r.dayTx,rows:r.pos,cash:r.cash})).join('')+(pRepCache.length>7&&!repMore?'<button id="more" style="width:100%">Voir les jours précédents</button>':'');
+  e2.innerHTML=pRepCache.slice(0,repMore?9999:7).map(r=>repCard({end:r.end,fictif:true,val:r.v,base:r.base||S.paper.capital,dayGain:r.dayGain,hrs:r.hrs,ops:r.dayTx,rows:r.pos,cash:r.cash})).join('')+(pRepCache.length>7&&!repMore?'<button id="more" style="width:100%">Voir les jours précédents</button>':'');
 }
 document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -1115,6 +1119,7 @@ document.getElementById('app').addEventListener('input',e=>{const f=e.target.for
 document.getElementById('app').addEventListener('change',e=>{const f=e.target.form;if(f&&f.id==='f')syncForm(f)});
 document.getElementById('app').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
+  if(f.id==='pdep'){const a=num(f.elements.amt.value);if(!(a>0)||a>1e6){toast('Mets un montant valide');return}if(!S.paper.deps)S.paper.deps=[];S.paper.deps.push({ts:Date.now(),eur:Math.round(a*100)/100});save();pRepCache=null;toast('➕ '+eur(a)+' fictifs ajoutés');render();return}
   if(f.id==='pstart'){const c=num(f.elements.cap.value);if(!(c>0))return;S.paper={capital:c,start:Date.now(),tx:[]};save();msg='C’est parti avec '+eur(c)+' fictifs.';render();return}
   if(f.id==='pf'){pTrade();return}
   if(f.id==='ftf'){ftSubmit(f);return}
@@ -1516,7 +1521,7 @@ function robotView(){
   const R=botRun();
   if(!R)return head+`<section class="card"><p class="muted">${botErr?'<b class="down">'+esc(botErr)+'</b> Tire la page vers le bas pour réessayer.':(!window.BotEngine?'Le moteur du robot n’a pas chargé. Ferme et rouvre l’app.':'Le robot rejoue les vrais prix…')}</p></section>`;
   const g=R.val-c.cap,gp=g/c.cap*100,cv=R.val-R.cash,cg=g>=0?'up':'down',openG=R.open.reduce((a,o)=>a+o.gain,0),realG=g-openG;
-  const me=S.paper?pSum(pPrice):null,meP=me?me.gain/S.paper.capital*100:null;
+  const me=S.paper?pSum(pPrice):null,meP=me?me.gain/pCap()*100:null;
   const sc=BotEngine.scan(botData.d,{cfg:engCfg(c),now:Date.now()});
   return head+`
   <div class="banner" style="margin-top:8px">Argent fictif : il achète et vend tout seul. Pas un conseil, aucun gain garanti.</div>
