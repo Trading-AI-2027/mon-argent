@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='87';
+window.__APPV='88';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -164,7 +164,9 @@ const RANGES={'1j':['15m',96],'7j':['1h',168],'30j':['4h',180],'Tout':['1d',null
 // ---------- données ----------
 const blank=()=>({v:1,settings:{capital:0,mode:'fictif',start:dayKey(Date.now()),email:''},tx:[]});
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.tx)return s}catch(e){}return blank()}
-let S=load();if(S.bot&&S.bot.on&&!S.bot.fresh&&!S.bot.m77){S.bot=Object.assign({},S.bot,{start:Date.now(),fresh:true,pauses:[],m77:true});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.__m77=1}if(S.bot&&S.bot.profile&&!['agressif','calme','risque'].includes(S.bot.profile))S.bot.profile='agressif';
+let S=load();if(S.bot&&S.bot.on&&!S.bot.fresh&&!S.bot.m77){S.bot=Object.assign({},S.bot,{start:Date.now(),fresh:true,pauses:[],m77:true});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.__m77=1}// robot 2 : repart du 21/12 (aujourd'hui), sans les achats rejoués des jours d'avant
+if(S.bot2&&S.bot2.on&&!S.bot2.m87){S.bot2=Object.assign({},S.bot2,{start:Date.now(),fresh:true,pauses:[],m87:true});try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.__m87=1}
+if(S.bot&&S.bot.profile&&!['agressif','calme','risque'].includes(S.bot.profile))S.bot.profile='agressif';
 for(const x of S.tx||[])if(x.coin&&!COINS[x.coin])COINS[x.coin]={n:x.coin,c:'#52525b'};
 // Plateforme où Nathan achète : change les frais utilisés partout (les prix et l’historique restent ceux de Bitvavo)
 const PLAT={bitvavo:{n:'Bitvavo',f:0.25},krakenl:{n:'Kraken Pro (ordre limite)',f:0.40},krakenm:{n:'Kraken Pro (ordre au marché)',f:0.80}};
@@ -1445,7 +1447,8 @@ async function botLoad(){
 }
 const botLive=d=>{const o={};for(const k in d){const v=pPrice(k);if(v)o[k]=v}return o};
 // « Maintenant » : il part vraiment de zéro, sans rejouer la journée en cours. Son premier achat possible est à la prochaine bougie (1 h du matin).
-const botStart0=c=>c.fresh?Math.ceil(c.start/864e5)*864e5:Math.floor(c.start/864e5)*864e5;
+// robot 2 (achats dans la journée) : il peut acheter dès le jour où il est lancé
+const botStart0=c=>c.fresh&&!c.intra?Math.ceil(c.start/864e5)*864e5:Math.floor(c.start/864e5)*864e5;
 function botRun(){
   const c=botCfg();if(!botData||!window.BotEngine)return null;
   const st0=botStart0(c);
@@ -1737,6 +1740,7 @@ document.addEventListener('touchend',async()=>{
   ptrHide();ptrBusy=false;ptrD=0});
 
 // ---------- démarrage ----------
+if(window.__m87)try{save()}catch(e){}
 render();
 getPrices().then(render);
 setInterval(()=>{if(document.visibilityState!=='visible'||document.activeElement.matches('input,select,textarea'))return;

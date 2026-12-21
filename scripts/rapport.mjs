@@ -193,10 +193,10 @@ for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2']]) {
     const cfg = BotEngine.profileCfg({ ...b, cap }, false);
     const live = Object.fromEntries(Object.keys(data).filter((k) => price[k]).map((k) => [k, price[k].p]));
     let news = []; try { news = JSON.parse(fs.readFileSync('actus/actus.json', 'utf8')).items || []; } catch (e) {}
-    const st0 = b.fresh ? Math.ceil(b.start / 864e5) * 864e5 : Math.floor(b.start / 864e5) * 864e5;
+    const st0 = b.fresh && !b.intra ? Math.ceil(b.start / 864e5) * 864e5 : Math.floor(b.start / 864e5) * 864e5;
     const R = BotEngine.run(data, { start: st0, now: Date.now(), cfg, live, pauses: b.pauses || [], news });
     const sum = { val: R.val, cap, open: R.open.length }; if (BKEY === 'bot') bot = sum; else bot2 = sum;
-    const IK = BKEY === 'bot' ? 'botInit' : 'bot2Init', K2 = BKEY === 'bot' ? 'botK2' : 'bot2K3'; // K3 : règle « sans attendre le Bitcoin » du robot 2, pas de notifications pour les achats rejoués
+    const IK = BKEY === 'bot' ? 'botInit' : 'bot2Init', K2 = BKEY === 'bot' ? 'botK2' : 'bot2K4'; // K3 : règle « sans attendre le Bitcoin » du robot 2, pas de notifications pour les achats rejoués
     const first = !st[IK] || st[IK] !== String(b.start) || !st[K2];
     st[IK] = String(b.start); st[K2] = 1;
     const nm = (k) => (price[k] && price[k].n) || k;
