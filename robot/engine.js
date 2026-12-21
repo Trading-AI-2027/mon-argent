@@ -205,6 +205,24 @@
       }
       cand.sort((x, y) => (y.score ?? y.mom) - (x.score ?? x.mom));
       pending = cfg.intraEntry ? cand : cand.slice(0, free);
+      // minimum de positions : s'il en a moins que minPos, il achète à l'ouverture suivante les meilleures cryptos du moment
+      // (d'abord celles en tendance haussière, puis la plus forte hausse sur 20 jours), même sans cassure
+      const need = cfg.minPos - Object.keys(pos).length;
+      if (need > 0) {
+        const all = [];
+        for (const k of coins) {
+          if (pos[k] || (cool[k] && t < cool[k])) continue;
+          const A = data[k], i = idx[k].get(t); if (i == null || i < Math.max(cfg.trendLen, cfg.momLen, cfg.atrLen) + 1) continue;
+          const c = A[i].c, mT = sma(A, i, cfg.trendLen), mom = (c / A[i - cfg.momLen].c - 1) * 100, a = atr(A, i, cfg.atrLen); if (!a || !mT) continue;
+          if (cfg.newsBlockDays > 0 && opts.news && k !== 'BTC' && k !== 'ETH' && t + BAR >= NEWS_FROM &&
+            opts.news.some(n => n.bad && n.coins && n.coins.includes(k) && Math.max(n.t, n.seen || 0) <= t + BAR && n.t > t + BAR - cfg.newsBlockDays * 864e5)) continue;
+          const up = c > mT;
+          all.push({ coin: k, mom, up, atr: a, stopPct: Math.min(cfg.stopMax, Math.max(cfg.stopMin, cfg.stopAtr * a / c * 100)),
+            why: 'il garde au moins ' + cfg.minPos + ' positions : une des plus fortes du moment (' + (mom >= 0 ? '+' : '') + mom.toFixed(1).replace('.', ',') + ' % sur ' + Math.round(cfg.momLen * cfg.bar / 24) + ' jours' + (up ? ', tendance haussière' : '') + ')' });
+        }
+        all.sort((x, y) => (y.up - x.up) || (y.mom - x.mom));
+        pending = all.slice(0, need).concat(pending);
+      }
     }
     // valeur actuelle (prix en direct si fourni)
     let inCrypto = 0;
@@ -293,7 +311,7 @@
     if (k === 'agressif') { if (s.riskPct) c.riskPct = Math.min(1, +s.riskPct); if (s.maxPos) c.maxPos = Math.min(3, +s.maxPos); }
     // robot 2 : achète dans la journée dès que le prix dépasse le seuil, et regarde chaque crypto pour elle-même (n'attend pas le Bitcoin)
     // + tout son argent investi, réparti sur 3 cryptos (34 % chacune), sans pause du mois ni du jour (demande de l'utilisateur, argent fictif)
-    if (s.intra) Object.assign(c, { intraEntry: true, regimeLen: 0, btc200: false, stopMax: 10, maxPos: 3, maxWeightPct: 34, riskPct: 100, monthLossPct: 0, dayLossPct: 0 });
+    if (s.intra) Object.assign(c, { intraEntry: true, regimeLen: 0, btc200: false, stopMax: 10, minPos: 3, maxPos: 5, maxWeightPct: 20, riskPct: 100, monthLossPct: 0, dayLossPct: 0 });
     if (backtest && c.sizeFrom != null) c.sizeFrom = 0; // le test utilise la règle actuelle sur tout l'historique
     if (s.intra) delete c.sizeFrom;
     if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
