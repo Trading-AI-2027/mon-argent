@@ -104,7 +104,12 @@
         const k = data[o.coin][i];
         // achat dans la journée : ordre déclenché dès que le prix dépasse le seuil (comme un ordre « stop » d'achat)
         if (o.trig && !(k.h >= o.trig)) continue;
-        const fill = (o.trig ? Math.max(k.o, o.trig) : k.o) * (1 + slip);
+        let f0 = o.trig ? Math.max(k.o, o.trig) : k.o;
+        // jour du lancement : le plus haut a pu être atteint AVANT le lancement. On part du prix au moment du lancement (px0) :
+        // s'il était déjà au-dessus du seuil, il achète à ce prix-là ; sinon au seuil. Sans prix de lancement, pas d'achat ce jour-là.
+        const SX = opts.startExact || 0, launchBar = o.trig && SX && t <= SX && SX < t + BAR;
+        if (launchBar) { const p0 = opts.px0 && opts.px0[o.coin]; if (!(p0 > 0)) continue; f0 = Math.max(o.trig, p0); }
+        const fill = f0 * (1 + slip);
         const eq = equityAt(t, false);
         const stopDist = o.stopPct / 100;
         let size = Math.min(eq * cfg.riskPct / 100 / stopDist, eq * cfg.maxWeightPct / 100, cash);
@@ -113,7 +118,7 @@
         cash -= size;
         pos[o.coin] = { t, intra: !!o.trig, px: fill, q, cost: size, stop, stop0: stop, risk: size * stopDist + size * fee * 2, hi: fill, last: fill, atr: o.atr, R: fill - stop,
           tgt: cfg.targetR > 0 ? fill + cfg.targetR * (fill - stop) : null, why: o.why };
-        ops.push({ t: o.trig ? Math.min(t + 12 * H, NOW) : t, type: 'achat', coin: o.coin, price: fill, eur: size, why: o.why, stop, tgt: pos[o.coin].tgt });
+        ops.push({ t: o.trig ? Math.min(NOW, Math.max(t + 12 * H, SX)) : t, type: 'achat', coin: o.coin, price: fill, eur: size, why: o.why, stop, tgt: pos[o.coin].tgt });
       }
       pending = [];
       if (t + BAR < start) continue; // la bougie qui se termine au départ compte : sa clôture peut décider un achat à l’ouverture suivante

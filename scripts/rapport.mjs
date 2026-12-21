@@ -194,7 +194,7 @@ for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2']]) {
     const live = Object.fromEntries(Object.keys(data).filter((k) => price[k]).map((k) => [k, price[k].p]));
     let news = []; try { news = JSON.parse(fs.readFileSync('actus/actus.json', 'utf8')).items || []; } catch (e) {}
     const st0 = b.fresh && !b.intra ? Math.ceil(b.start / 864e5) * 864e5 : Math.floor(b.start / 864e5) * 864e5;
-    const R = BotEngine.run(data, { start: st0, now: Date.now(), cfg, live, pauses: b.pauses || [], news });
+    const R = BotEngine.run(data, { start: st0, now: Date.now(), cfg, live, pauses: b.pauses || [], news, startExact: b.intra ? b.start : 0, px0: b.px0 });
     const sum = { val: R.val, cap, open: R.open.length }; if (BKEY === 'bot') bot = sum; else bot2 = sum;
     const IK = BKEY === 'bot' ? 'botInit' : 'bot2Init', K2 = BKEY === 'bot' ? 'botK2' : 'bot2K4'; // K3 : règle « sans attendre le Bitcoin » du robot 2, pas de notifications pour les achats rejoués
     const first = !st[IK] || st[IK] !== String(b.start) || !st[K2];
@@ -203,7 +203,8 @@ for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2']]) {
     for (const o of R.ops.filter((o) => o.t >= st0)) {
       // une vente pendant la journée en cours a l'heure « maintenant », qui change à chaque passage : on compte par jour
       const key = `${BKEY}:${o.type}:${o.coin}:${Math.floor(o.t / 864e5)}`;
-      if (first) { st.sent[key] = Date.now(); continue; }
+      // premier passage après un (re)lancement : on ne notifie pas ce qui a eu lieu avant le lancement, mais bien ce qui a eu lieu après
+      if (first && o.t < b.start) { st.sent[key] = Date.now(); continue; }
       if (!once(key)) continue;
       if (Date.now() - o.t > 2 * 864e5) continue;
       if (o.type === 'achat')
