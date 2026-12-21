@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='94';
+window.__APPV='95';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -332,7 +332,7 @@ function home(){
    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${p.BTC?eur(s.val):'…'}</span><span class="pill ${g}">${arrow} ${pct(s.gp)}</span></div>
    <div class="two" style="margin-top:14px">
     <div class="tile"><small>Argent investi</small><div class="big">${eur(s.inv)}</div></div>
-    <div class="tile"><small>Gain ou perte</small><div class="big ${g}">${sgn(s.gain)}</div></div>
+    <div class="tile"><small>Gain ou perte</small><div class="big ${s.miss?'':g}">${s.miss?'…':sgn(s.gain)}</div></div>
    </div>
   </section>
   <section class="card">
@@ -567,7 +567,9 @@ function krOHLC(coin,min){return new Promise((res,rej)=>{let ws,done=false;const
   ws.onerror=()=>fin(new Error('Kraken ne répond pas'))})}
 krStart();
 setInterval(()=>{if(!KR.dirty||document.visibilityState!=='visible')return;KR.dirty=false;if(!krApply())return;
-  if(view==='marche'&&!coinSel){const el=document.getElementById('mklist');if(el)el.innerHTML=mkRows()}},1500);
+  if(view==='marche'&&!coinSel){const el=document.getElementById('mklist');if(el)el.innerHTML=mkRows()}
+  // portefeuille fictif : un prix manquait au lancement → on réaffiche dès qu'il arrive
+  if(view==='fictif'&&pMiss&&S.paper&&!typing()){pSum(pPrice);if(!pMiss)render()}},1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')krStart()});
 async function getMarket(){
   if(krApply())return;
@@ -896,7 +898,7 @@ async function getAllP(){
     for(const c in COINS)if(p[c])prices[c]=p[c];
   }catch(e){allPErr='Prix indisponibles pour le moment ('+e.message+'). Rien n’est inventé : réessaie plus tard.'}
 }
-const pPrice=c=>allP[c]||((marketAll.length?marketAll:market||[]).find(x=>x.c===c)||{}).p;
+const pPrice=c=>(KR.tick[c]&&KR.tick[c].p)||allP[c]||((marketAll.length?marketAll:market||[]).find(x=>x.c===c)||{}).p;
 // état du portefeuille fictif à l'instant t
 // argent fictif versé jusqu'à t : capital de départ + ajouts
 const pCap=(t=Infinity)=>S.paper.capital+(S.paper.deps||[]).filter(d=>d.ts<=t).reduce((a,d)=>a+d.eur,0);
@@ -908,7 +910,8 @@ function pState(t){
   for(const c in q)if(q[c]<1e-12){delete q[c];delete cost[c]}
   return {q,cost,cash};
 }
-function pSum(p){const st=pState(Date.now());let cv=0,miss=false;for(const c in st.q){const v=p(c);if(v)cv+=st.q[c]*v;else miss=true}
+let pMiss=false;const BOOT=Date.now();
+function pSum(p){const st=pState(Date.now());let cv=0,miss=false,old=false;const tp=txPrices(S.paper.tx,Date.now());for(const c in st.q){const v=p(c);if(v)cv+=st.q[c]*v;else if(Date.now()-BOOT>20000&&tp[c]){cv+=st.q[c]*tp[c];old=true}else miss=true}pMiss=miss;
   const val=st.cash+cv,cap=pCap(),gain=val-cap;return {...st,cv,val,gain,gp:gain/cap*100,miss}}
 const pCoinsUsed=()=>[...new Set(S.paper.tx.map(x=>x.coin))];
 const qtyF=v=>v.toLocaleString('fr-BE',{maximumSignificantDigits:6});
@@ -964,10 +967,10 @@ function fictifMe(){
   ${allPErr?`<div class="stop">${esc(allPErr)}</div>`:''}
   ${msg?`<div class="warn ok" style="margin-top:10px">${esc(msg)}</div>`:''}
   <section class="card kpi"><small>Valeur totale (fictive)</small>
-   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${allPAt||!held.length?eur(s.val):'…'}</span><span class="pill ${g}">${s.gain>=0?'↗':'↘'} ${pct(s.gp)}</span></div>
+   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${(allPAt&&!s.miss)||!held.length?eur(s.val):'…'}</span>${s.miss?'':`<span class="pill ${g}">${s.gain>=0?'↗':'↘'} ${pct(s.gp)}</span>`}</div>
    <div class="two" style="margin-top:14px"><div class="tile"><small>${(S.paper.deps||[]).length?'Argent versé':'Argent de départ'}</small><div class="big">${eur(pCap())}</div></div><div class="tile"><small>Gain ou perte</small><div class="big ${g}">${sgn(s.gain)}</div></div></div>
-   <div class="two" style="margin-top:8px"><div class="tile"><small>Euros disponibles</small><div class="big">${eur(s.cash)}</div></div><div class="tile"><small>En crypto</small><div class="big">${eur(s.cv)}</div></div></div>
-   ${s.miss?'<div class="muted" style="margin-top:8px">Un prix manque : la valeur est incomplète.</div>':''}
+   <div class="two" style="margin-top:8px"><div class="tile"><small>Euros disponibles</small><div class="big">${eur(s.cash)}</div></div><div class="tile"><small>En crypto</small><div class="big">${s.miss?'…':eur(s.cv)}</div></div></div>
+   ${s.miss?'<div class="muted" style="margin-top:8px">Prix en cours de chargement…</div>':''}
    ${(S.paper.deps||[]).length?`<div class="muted" style="margin-top:8px">${eur(S.paper.capital)} au départ + ${eur(pCap()-S.paper.capital)} ajoutés. L’argent ajouté ne compte pas comme un gain.</div>`:''}
    <form id="pdep" style="display:flex;gap:8px;margin-top:10px"><input name="amt" inputmode="decimal" placeholder="Montant (€)" style="flex:1;min-width:0"><button class="main" style="flex:none">➕ Ajouter de l’argent</button></form>
    ${(S.bot&&S.bot.on)||(S.bot2&&S.bot2.on)?`<button data-ftab="robot" style="width:100%;margin-top:10px;min-height:40px">🤖 Voir le robot (son argent est à part) →</button>`:''}</section>
