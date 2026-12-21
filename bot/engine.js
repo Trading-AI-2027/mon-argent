@@ -266,9 +266,10 @@
     const c = Object.assign({}, BASE_DAY, P, { cap, stopMax: P.stopMax || (s.stopMode === 'regles' ? 6 : 15), targetR: P.targetR != null ? P.targetR : (+s.targetR || 0) });
     if (k === 'agressif') { if (s.riskPct) c.riskPct = Math.min(1, +s.riskPct); if (s.maxPos) c.maxPos = Math.min(3, +s.maxPos); }
     // robot 2 : achète dans la journée dès que le prix dépasse le seuil, et regarde chaque crypto pour elle-même (n'attend pas le Bitcoin)
-    if (s.intra) { c.intraEntry = true; c.regimeLen = 0; c.btc200 = false; }
+    // + tout son argent investi, réparti sur 3 cryptos (34 % chacune), sans pause du mois ni du jour (demande de l'utilisateur, argent fictif)
+    if (s.intra) Object.assign(c, { intraEntry: true, regimeLen: 0, btc200: false, stopMax: 10, maxPos: 3, maxWeightPct: 34, riskPct: 100, monthLossPct: 0, dayLossPct: 0 });
     if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
-    c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
+    c.maxLossEur = backtest ? 0 : Math.round(cap * (s.intra ? 50 : P.stopLossTotalPct)) / 100; // robot 2 : arrête d'acheter après −50 %
     delete c.stopLossTotalPct; return c;
   }
 
