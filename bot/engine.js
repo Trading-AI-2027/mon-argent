@@ -115,7 +115,9 @@
         const fill = f0 * (1 + slip);
         const eq = equityAt(t, false);
         const stopDist = o.stopPct / 100;
-        let size = Math.min(eq * cfg.riskPct / 100 / stopDist, eq * cfg.maxWeightPct / 100, cash);
+        // à partir de sizeFrom : taille fixe (chaque achat = maxWeight2 % du robot), sans toucher aux achats déjà faits
+        const big = cfg.sizeFrom != null && t >= cfg.sizeFrom, rp = big ? cfg.riskPct2 : cfg.riskPct, mw = big ? cfg.maxWeight2 : cfg.maxWeightPct;
+        let size = Math.min(eq * rp / 100 / stopDist, eq * mw / 100, cash);
         if (cfg.lossBudgetEur > 0) { // perte possible si tous les stops sont touchés = perte déjà faite + risque des positions ouvertes + ce nouvel achat
           let risk = -Math.min(0, realized); for (const k2 in pos) risk += Math.max(0, pos[k2].cost - pos[k2].q * pos[k2].stop * (1 - fee));
           size = Math.min(size, Math.max(0, cfg.lossBudgetEur - risk) / (stopDist + 2 * fee + slip)); }
@@ -273,7 +275,8 @@
     agressif: { riskPct: 1, maxPos: 3, maxWeightPct: 34, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 7.5 },
     calme: { riskPct: 1, maxPos: 3, maxWeightPct: 34, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 7.5, stopAtr: 4, stopMax: 25, targetR: 1.5 },
     // Risqué : regarde toutes les cryptos sans attendre le Bitcoin, 2 % de risque par achat, 5 positions
-    risque: { riskPct: 2, maxPos: 5, maxWeightPct: 25, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 25, regimeLen: 0, btc200: false, stopMax: 10 } // vend au plus tard à −10 %
+    risque: { riskPct: 2, maxPos: 5, maxWeightPct: 25, monthLossPct: 7.5, dayLossPct: 3, stopLossTotalPct: 25, regimeLen: 0, btc200: false, stopMax: 10,
+      sizeFrom: Date.UTC(2026, 11, 21, 14), riskPct2: 100, maxWeight2: 20 } // depuis le 21/12/2026 : chaque achat = 20 % du robot (5 positions = tout investi) // vend au plus tard à −10 %
   };
   const profKey = p => p === 'calme' || p === 'risque' ? p : 'agressif'; // anciens profils (prudent, dynamique, audacieux) → agressif
   // s = réglages de l'utilisateur {profile, cap, riskPct?, maxPos?, stopMode, targetR}; backtest = true → pas d'arrêt définitif
@@ -284,6 +287,8 @@
     // robot 2 : achète dans la journée dès que le prix dépasse le seuil, et regarde chaque crypto pour elle-même (n'attend pas le Bitcoin)
     // + tout son argent investi, réparti sur 3 cryptos (34 % chacune), sans pause du mois ni du jour (demande de l'utilisateur, argent fictif)
     if (s.intra) Object.assign(c, { intraEntry: true, regimeLen: 0, btc200: false, stopMax: 10, maxPos: 3, maxWeightPct: 34, riskPct: 100, monthLossPct: 0, dayLossPct: 0 });
+    if (backtest && c.sizeFrom != null) c.sizeFrom = 0; // le test utilise la règle actuelle sur tout l'historique
+    if (s.intra) delete c.sizeFrom;
     if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
     c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
     // robot 2 : vise +100 € au total et ne doit pas perdre plus de 50 € (demande de l'utilisateur, argent fictif)
