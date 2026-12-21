@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='86';
+window.__APPV='87';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -133,7 +133,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});})();
 </script>
 <script src="intro.js?v=6"></script>
-<script src="bot/engine.js?v=14"></script>
+<script src="bot/engine.js?v=15"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button id="setbtn" data-v="more" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></button>
@@ -1484,7 +1484,7 @@ function botMini(){
 const botSubTabs=()=>`<div class="tabs" style="margin-top:12px">${[['suivi','Suivi'],['reel','Écarts'],['test','Test passé'],['comment','Règles']].map(([k,t])=>`<button class="${botSub===k?'sel':''}" data-bsub="${k}">${t}</button>`).join('')}</div>`;
 function curveChart(curve,cap){const pts=curve.map(p=>[p.t,Math.round(p.eq*100)/100,cap]);return pts.length>1?chart(pts,150):'<p class="muted">Il vient de démarrer avec '+eur(cap)+(BK==='bot2'?'. Il surveille les prix toute la journée (toutes les 10 à 30 min) et achète dès qu’une crypto en tendance dépasse son plus haut des 20 derniers jours. La courbe démarre après sa première journée complète, cette nuit à 1 h.</p>':'. Il regarde le marché une fois par jour, à 1 h du matin (fin de la journée crypto). Son premier achat possible, et le début de la courbe, c’est cette nuit ou plus tard.</p>')}
 function weatherCard(sc){
-  const w=sc&&sc.weather;if(!w)return sc&&profK(botCfg())==='risque'?'<section class="card"><h2 style="margin:0 0 6px">Météo du marché</h2><p class="muted" style="margin:0">🎲 Profil Risqué : il n’attend pas le Bitcoin. Il achète dès qu’une crypto de sa liste casse son plus haut de 20 jours en tendance haussière, même si le marché baisse.</p></section>':'';
+  const w=sc&&sc.weather;if(!w)return sc&&(profK(botCfg())==='risque'||botCfg().intra)?'<section class="card"><h2 style="margin:0 0 6px">Météo du marché</h2><p class="muted" style="margin:0">'+(botCfg().intra?'⚡ Robot 2':'🎲 Profil Risqué')+' : il n’attend pas le Bitcoin. Il regarde chaque crypto pour elle-même et achète dès qu’une crypto de sa liste dépasse son plus haut de 20 jours en tendance haussière, même si le Bitcoin baisse.</p></section>':'';
   const near=sc.list.filter(x=>x.trend&&x.mom>0&&x.toBreak<25).sort((a,b)=>a.toBreak-b.toBreak).slice(0,5);
   return `<section class="card"><h2 style="margin:0 0 6px">Météo du marché</h2>
    <div style="display:flex;align-items:center;gap:12px"><span style="font-size:34px;flex:none">${w.ok?'☀️':'🌧️'}</span><div><b class="${w.ok?'up':'down'}">${w.ok?'Achats autorisés':'Achats en pause'}</b><div class="muted" style="font-size:13px">Bitcoin ${eurP(w.px)} : ${pctS(w.gap)} par rapport à sa moyenne 50 jours${w.avg200?`, ${pctS(w.gap200)} par rapport à sa moyenne 200 jours`:''}. Il faut être au-dessus des deux.</div></div></div>
@@ -1498,7 +1498,7 @@ function botStatsCard(S2,R){if(!S2)return '';
 function robotView(){
   const c=botCfg(),sub=(!c.on||botEdit)&&botSub==='suivi'?'reglages':botSub;
   const head=`<div class="tabs mtabs" style="margin-top:8px">${[['bot','🤖 Robot 1 · à 1 h'],['bot2','⚡ Robot 2 · journée']].map(([k,t])=>`<button class="${BK===k?'sel':''}" data-bk="${k}">${t}</button>`).join('')}</div>
-  <div class="muted" style="font-size:12px;margin:6px 4px 0">${BK==='bot2'?'Robot 2 : achète dans la journée, dès que le prix dépasse son plus haut des 20 derniers jours (vérifié toutes les 10 à 30 min). Son argent est à part.':'Robot 1 : décide ses achats une fois par jour, à 1 h du matin. Son argent est à part.'}</div>
+  <div class="muted" style="font-size:12px;margin:6px 4px 0">${BK==='bot2'?'Robot 2 : achète dans la journée, dès que le prix dépasse son plus haut des 20 derniers jours (vérifié toutes les 10 à 30 min). Il regarde chaque crypto pour elle-même, sans attendre le Bitcoin. Son argent est à part.':'Robot 1 : décide ses achats une fois par jour, à 1 h du matin. Son argent est à part.'}</div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">${BK==='bot2'?'⚡ Robot 2':'🤖 Robot 1'}</h1><span class="muted">${c.on?esc(PNAME[profK(c)])+' · '+eur(c.cap):'pas lancé'}</span></div>
   <div class="tabs" style="margin-top:10px">${[['suivi','Suivi'],['reglages','Réglages'],['test','Test'],['comment','Règles']].map(([k,t])=>`<button class="${sub===k||(k==='reglages'&&sub==='reel')?'sel':''}" data-bsub="${k}">${t}</button>`).join('')}</div>`;
   if(sub==='test')return head+backtestView();

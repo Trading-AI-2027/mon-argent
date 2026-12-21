@@ -265,7 +265,8 @@
     const k = profKey(s.profile), P = PROFILES[k], cap = +s.cap || 200;
     const c = Object.assign({}, BASE_DAY, P, { cap, stopMax: P.stopMax || (s.stopMode === 'regles' ? 6 : 15), targetR: P.targetR != null ? P.targetR : (+s.targetR || 0) });
     if (k === 'agressif') { if (s.riskPct) c.riskPct = Math.min(1, +s.riskPct); if (s.maxPos) c.maxPos = Math.min(3, +s.maxPos); }
-    if (s.intra) c.intraEntry = true; // robot 2 : achète dans la journée dès que le prix dépasse le seuil
+    // robot 2 : achète dans la journée dès que le prix dépasse le seuil, et regarde chaque crypto pour elle-même (n'attend pas le Bitcoin)
+    if (s.intra) { c.intraEntry = true; c.regimeLen = 0; c.btc200 = false; }
     if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
     c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
     delete c.stopLossTotalPct; return c;
