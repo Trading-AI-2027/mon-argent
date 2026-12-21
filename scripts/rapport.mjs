@@ -226,7 +226,7 @@ for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2']]) {
     for (const e of R.events) {
       const key = `${BKEY}ev:${e.type}:${Math.round(e.t / 6e4)}`;
       if (first) { st.sent[key] = Date.now(); continue; }
-      if (once(key)) await notify(e.type === 'arret' ? `${LBL} arrêté` : `${LBL} en pause`, e.msg + `\nValeur : ${money(R.val)}.`, ['no_entry']);
+      if (once(key)) await notify(e.type === 'objectif' ? `${LBL} : objectif atteint 🎯` : e.type === 'arret' ? `${LBL} arrêté` : `${LBL} en pause`, e.msg + `\nValeur : ${money(R.val)}.`, [e.type === 'objectif' ? 'dart' : 'no_entry']);
     }
   } catch (e) { console.log(LBL, ': calcul impossible.'); }
 }

@@ -45,6 +45,8 @@
     newsBlockDays: 7,    // pas d'achat si une mauvaise nouvelle grave (piratage, fraude, retrait de plateforme…) cite la crypto ces N derniers jours (en direct seulement)
     newsBoost: 0,        // bonus de classement par titre d'actu récent (max 3 titres)
     volMax: 0,           // filtre : pas d'achat si l'agitation du Bitcoin (ATR %) dépasse ce seuil (0 = sans)
+    goalEur: 0,          // si > 0 : objectif de gain total en € (gain encaissé + gain en cours) : on vend tout et on s'arrête
+    lossBudgetEur: 0,    // si > 0 : perte totale max en € : chaque achat est réduit pour que toutes les pertes possibles (stops) restent sous ce montant
     maxLossEur: 0        // si > 0 : arrêt définitif après cette perte réalisée (mode « mois fictif »)
   };
   const NAMES = {
@@ -73,7 +75,7 @@
     const times = [...new Set(coins.flatMap(k => data[k].map(x => x.t)))].filter(t => t >= start - BAR && t < end).sort((a, b) => a - b);
     const btc = data.BTC, bIdx = idx.BTC;
     const slip = cfg.slipPct / 100, fee = cfg.feePct / 100;
-    let cash = cfg.cap, realized = 0, halted = false, pauseMonth = null, monthStartEq = cfg.cap, curMonth = null;
+    let cash = cfg.cap, realized = 0, halted = false, goalHit = false, pauseMonth = null, monthStartEq = cfg.cap, curMonth = null;
     const pos = {}, ops = [], trades = [], curve = [], cool = {}, events = [], blocked = [];
     let pending = []; // ordres d'achat décidés à la clôture, exécutés à l'ouverture suivante
     let prevEq = null, dayBlock = false;
@@ -90,6 +92,7 @@
       trades.push({ coin: k, in: p.t, out: Math.min(t, NOW), pxIn: p.px, pxOut: fill, cost: p.cost, res, r: res / p.risk, why, bars: Math.round((t - p.t) / BAR) });
       if (res < 0) cool[k] = t + cfg.coolBars * BAR;
       delete pos[k];
+      if (cfg.goalEur > 0 && realized >= cfg.goalEur - 0.01 && !goalHit) { goalHit = halted = true; events.push({ t, type: 'objectif', msg: 'Objectif de +' + cfg.goalEur + ' € atteint : il vend tout et n’achète plus.' }); }
       if (cfg.maxLossEur > 0 && realized <= -cfg.maxLossEur && !halted) { halted = true; events.push({ t, type: 'arret', msg: 'Perte de ' + cfg.maxLossEur + ' € atteinte : plus de nouveaux achats.' }); }
     };
 
@@ -113,11 +116,14 @@
         const eq = equityAt(t, false);
         const stopDist = o.stopPct / 100;
         let size = Math.min(eq * cfg.riskPct / 100 / stopDist, eq * cfg.maxWeightPct / 100, cash);
+        if (cfg.lossBudgetEur > 0) { // perte possible si tous les stops sont touchés = perte déjà faite + risque des positions ouvertes + ce nouvel achat
+          let risk = -Math.min(0, realized); for (const k2 in pos) risk += Math.max(0, pos[k2].cost - pos[k2].q * pos[k2].stop * (1 - fee));
+          size = Math.min(size, Math.max(0, cfg.lossBudgetEur - risk) / (stopDist + 2 * fee + slip)); }
         if (size < 5) continue;
         const q = size * (1 - fee) / fill, stop = fill * (1 - stopDist);
         cash -= size;
         pos[o.coin] = { t, intra: !!o.trig, px: fill, q, cost: size, stop, stop0: stop, risk: size * stopDist + size * fee * 2, hi: fill, last: fill, atr: o.atr, R: fill - stop,
-          tgt: cfg.targetR > 0 ? fill + cfg.targetR * (fill - stop) : null, why: o.why };
+          tgt: cfg.goalEur > 0 ? (cfg.goalEur - realized + size) / (q * (1 - fee) * (1 - slip)) : cfg.targetR > 0 ? fill + cfg.targetR * (fill - stop) : null, why: o.why };
         ops.push({ t: o.trig ? Math.min(NOW, Math.max(t + 12 * H, SX)) : t, type: 'achat', coin: o.coin, price: fill, eur: size, why: o.why, stop, tgt: pos[o.coin].tgt });
       }
       pending = [];
@@ -126,10 +132,13 @@
       for (const k of Object.keys(pos)) {
         const i = idx[k].get(t); if (i == null) continue;
         const b = data[k][i], p = pos[k];
+        if (goalHit) { if (t + BAR <= NOW + 1) sell(k, t + BAR - 1, b.c, 'objectif de +' + cfg.goalEur + ' € atteint : il vend tout'); else p.last = b.c; continue; }
+        // objectif total : prix où cette crypto, à elle seule, ferait atteindre l'objectif
+        if (cfg.goalEur > 0) p.tgt = (cfg.goalEur - realized + p.cost) / (p.q * (1 - fee) * (1 - slip));
         // jour de l'achat dans la journée : on ne sait pas si le plus bas est venu avant ou après l'achat → on regarde la clôture
         if (p.intra && p.t === t) { if (b.c <= p.stop && t + BAR <= NOW + 1) { sell(k, t + BAR - 1, b.c, 'stop de protection'); continue; } p.last = b.c; p.hi = Math.max(p.hi, b.c); continue; }
         if (b.l <= p.stop) { sell(k, t + BAR - 1, Math.min(p.stop, b.o), p.stop >= p.px ? 'stop suiveur (gain protégé)' : 'stop de protection'); continue; }
-        if (p.tgt && b.h >= p.tgt) { sell(k, t + BAR - 1, Math.max(p.tgt, b.o), 'objectif atteint'); continue; }
+        if (p.tgt && b.h >= p.tgt) { sell(k, t + BAR - 1, Math.max(p.tgt, b.o), cfg.goalEur > 0 ? 'objectif de +' + cfg.goalEur + ' € atteint' : 'objectif atteint'); continue; }
         if (!live) { p.last = b.c; continue; }
         p.last = b.c; p.hi = Math.max(p.hi, b.c);
         const a = atr(data[k], i, cfg.atrLen) || p.atr;
@@ -143,6 +152,8 @@
       if (!live) continue;
       // 3. pause du mois
       const eqNow = equityAt(t, true);
+      if (cfg.goalEur > 0 && !goalHit && eqNow - cfg.cap >= cfg.goalEur) { goalHit = halted = true; events.push({ t: t + BAR, type: 'objectif', msg: 'Objectif de +' + cfg.goalEur + ' € atteint : il vend tout et n’achète plus.' });
+        for (const k of Object.keys(pos)) { const i = idx[k].get(t); sell(k, t + BAR - 1, i != null ? data[k][i].c : pos[k].last, 'objectif de +' + cfg.goalEur + ' € atteint : il vend tout'); } }
       if (cfg.monthLossPct > 0 && pauseMonth !== mk && (eqNow - monthStartEq) / monthStartEq * 100 <= -cfg.monthLossPct) {
         pauseMonth = mk; events.push({ t: t + BAR, type: 'pause', msg: 'Le mois perd plus de ' + cfg.monthLossPct + ' % : pause des achats jusqu’au mois prochain.' });
       }
@@ -192,7 +203,7 @@
       const lp = opts.live && opts.live[coin], px = lp && Math.abs(lp / p.last - 1) < 0.3 ? lp : p.last, v = p.q * px; inCrypto += v;
       return { coin, t: p.t, px: p.px, q: p.q, cost: p.cost, stop: p.stop, tgt: p.tgt, cur: px, val: v, gain: v - p.cost, why: p.why };
     });
-    return { cfg, cash, open, inCrypto, val: cash + inCrypto, realized, halted, paused: pauseMonth != null && pauseMonth === curMonth, ops, trades, curve, events, blocked, signals: pending };
+    return { cfg, cash, open, inCrypto, val: cash + inCrypto, realized, halted, goalHit, paused: pauseMonth != null && pauseMonth === curMonth, ops, trades, curve, events, blocked, signals: pending };
   }
 
   function stats(R, days) {
@@ -274,7 +285,9 @@
     // + tout son argent investi, réparti sur 3 cryptos (34 % chacune), sans pause du mois ni du jour (demande de l'utilisateur, argent fictif)
     if (s.intra) Object.assign(c, { intraEntry: true, regimeLen: 0, btc200: false, stopMax: 10, maxPos: 3, maxWeightPct: 34, riskPct: 100, monthLossPct: 0, dayLossPct: 0 });
     if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
-    c.maxLossEur = backtest ? 0 : Math.round(cap * (s.intra ? 50 : P.stopLossTotalPct)) / 100; // robot 2 : arrête d'acheter après −50 %
+    c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
+    // robot 2 : vise +100 € au total et ne doit pas perdre plus de 50 € (demande de l'utilisateur, argent fictif)
+    if (s.intra && !backtest) { c.goalEur = +s.goalEur || 100; c.lossBudgetEur = c.maxLossEur = +s.lossEur || 50; }
     delete c.stopLossTotalPct; return c;
   }
 
