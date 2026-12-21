@@ -115,7 +115,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='98';
+window.__APPV='99';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -133,7 +133,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});})();
 </script>
 <script src="intro.js?v=6"></script>
-<script src="bot/engine.js?v=19"></script>
+<script src="bot/engine.js?v=20"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <button id="setbtn" data-v="more" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></button>
@@ -1541,7 +1541,7 @@ function botStatsCard(S2,R){if(!S2)return '';
 function robotView(){
   const c=botCfg(),sub=(!c.on||botEdit)&&botSub==='suivi'?'reglages':botSub;
   const head=`<div class="tabs mtabs" style="margin-top:8px">${[['bot','🤖 Robot 1 · à 1 h'],['bot2','⚡ Robot 2 · journée']].map(([k,t])=>`<button class="${BK===k?'sel':''}" data-bk="${k}">${t}</button>`).join('')}</div>
-  <div class="muted" style="font-size:12px;margin:6px 4px 0">${BK==='bot2'?'Robot 2 : achète dans la journée, dès que le prix dépasse son plus haut des 20 derniers jours (vérifié toutes les 10 à 30 min). Il regarde chaque crypto pour elle-même, sans attendre le Bitcoin. Il répartit son argent sur 3 cryptos maximum, et chaque crypto est vendue au plus tard à −10 %. Il vise +100 € au total : dès que c’est atteint, il vend tout et s’arrête. Il ne doit pas perdre plus de 50 € : il réduit ses achats pour que, même si tous ses stops sont touchés, la perte reste sous 50 €, et il s’arrête s’il les a perdus. Son argent est à part.':'Robot 1 : décide ses achats une fois par jour, à 1 h du matin. Son argent est à part.'}</div>
+  <div class="muted" style="font-size:12px;margin:6px 4px 0">${BK==='bot2'?'Robot 2 : achète dans la journée, dès que le prix dépasse son plus haut des 20 derniers jours (vérifié toutes les 10 à 30 min). Il regarde chaque crypto pour elle-même, sans attendre le Bitcoin. Il répartit son argent sur 3 cryptos maximum, et chaque crypto est vendue au plus tard à −10 %. Chaque jour, il vise +100 € : dès que c’est atteint, il vend tout et reprend le lendemain. Il ne doit pas perdre plus de 50 € par jour : il réduit ses achats pour que, même si tous ses stops sont touchés, la journée reste au-dessus de −50 €, et il vend tout si elle les perd. Son argent est à part.':'Robot 1 : décide ses achats une fois par jour, à 1 h du matin. Son argent est à part.'}</div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">${BK==='bot2'?'⚡ Robot 2':'🤖 Robot 1'}</h1><span class="muted">${c.on?esc(PNAME[profK(c)])+' · '+eur(c.cap):'pas lancé'}</span></div>
   <div class="tabs" style="margin-top:10px">${[['suivi','Suivi'],['reglages','Réglages'],['test','Test'],['comment','Règles']].map(([k,t])=>`<button class="${sub===k||(k==='reglages'&&sub==='reel')?'sel':''}" data-bsub="${k}">${t}</button>`).join('')}</div>`;
   if(sub==='test')return head+backtestView();
@@ -1561,7 +1561,7 @@ function robotView(){
   return head+`
   <div class="banner" style="margin-top:8px">Argent fictif : il achète et vend tout seul. Pas un conseil, aucun gain garanti.</div>
   ${botPaused(c)?`<div class="warn no"><b>⏸️ Robot en pause</b> depuis le ${esc(shortDT(c.pauses[c.pauses.length-1][0]))} : il ne fait plus de nouvel achat. Ses positions restent protégées par leur stop.</div>`:''}
-  ${R.goalHit?`<div class="warn ok" style="margin-top:8px"><b>🎯 Objectif atteint :</b> +${R.cfg.goalEur} €. Il a tout vendu et n’achète plus. Relance-le pour un nouvel essai.</div>`:R.halted?`<div class="stop"><b>Robot arrêté :</b> il a perdu ${eur(R.cfg.maxLossEur)}. Il ne fait plus de nouveaux achats.</div>`:R.paused?'<div class="stop"><b>Pause :</b> ce mois perd plus de 7,5 %. Pas de nouvel achat avant le mois prochain.</div>':''}
+  ${R.halted?`<div class="stop"><b>Robot arrêté :</b> il a perdu ${eur(R.cfg.maxLossEur)}. Il ne fait plus de nouveaux achats.</div>`:R.paused?'<div class="stop"><b>Pause :</b> ce mois perd plus de 7,5 %. Pas de nouvel achat avant le mois prochain.</div>':''}
   <section class="card kpi"><small>Valeur totale du robot (fictive)</small>
    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span class="huge">${eur(R.val)}</span><span class="pill ${cg}">${g>=0?'↗':'↘'} ${pct(gp)}</span></div>
    <div class="two" style="margin-top:14px"><div class="tile"><small>Argent de départ</small><div class="big">${eur(c.cap)}</div></div><div class="tile"><small>Gain ou perte</small><div class="big ${cg}">${sgn(g)}</div></div></div>
@@ -1647,7 +1647,7 @@ function backtestView(){
   `+statsTable();
 }
 // tableau année par année du robot affiché (Robot 1 selon son profil, ou Robot 2), test sur les vrais prix 2020-2026, frais Kraken Pro 0,40 %
-const BT_YEARS={agressif:{y:[20,107,0,32,11,-3,6],tot:287,mdd:-26.2,n:129,win:38},calme:{y:[16,22,0,16,0,5,2],tot:73,mdd:-10.9,n:135,win:58},risque:{y:[73,339,-34,62,35,-4,34],tot:2544,mdd:-62.9,n:256,win:29},r2:{y:[119,367,-46,58,-26,-8,-17],tot:542,mdd:-72.8,n:208,win:32},btc:{y:[206,60,-64,156,121,-6,-32],tot:531,mdd:-77}};
+const BT_YEARS={agressif:{y:[20,107,0,32,11,-3,6],tot:287,mdd:-26.2,n:129,win:38},calme:{y:[16,22,0,16,0,5,2],tot:73,mdd:-10.9,n:135,win:58},risque:{y:[73,339,-34,62,35,-4,34],tot:2544,mdd:-62.9,n:256,win:29},r2:{y:[108,133,-46,30,-17,-7,-16],tot:255,mdd:-42.2,n:219,win:29},btc:{y:[206,60,-64,156,121,-6,-32],tot:531,mdd:-77}};
 function statsTable(){
   const c=botCfg(),k=BK==='bot2'?'r2':profK(c),R=BT_YEARS[k],B=BT_YEARS.btc,yrs=['2020*','2021','2022','2023','2024','2025','2026*'];
   const nm=BK==='bot2'?'⚡ Robot 2 (achats dans la journée, tout investi sur 3 cryptos)':'🤖 Robot 1 · profil '+PNAME[k];
@@ -1657,7 +1657,7 @@ function statsTable(){
    ${yrs.map((y,i)=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${y}</td>${cell(R.y[i])}${cell(B.y[i])}</tr>`).join('')}</table>
    <div class="two" style="margin-top:12px"><div class="tile"><small>Total 6 ans</small><div class="big ${R.tot>=0?'up':'down'}">${R.tot>0?'+':''}${R.tot.toLocaleString('fr-BE')} %</div></div><div class="tile"><small>Pire baisse</small><div class="big down">${String(R.mdd).replace('.',',')} %</div></div></div>
    <div class="muted" style="margin-top:8px">${R.n} ventes, ${R.win} % gagnantes. Garder du Bitcoin : +${B.tot} % sur 6 ans, pire baisse ${B.mdd} %.</div>
-   <div class="muted" style="font-size:12px;margin-top:6px">* 2020 à partir de juin, 2026 jusqu’à fin novembre. Prix en dollars (Binance). Le passé ne garantit rien.${BK==='bot2'?' Les règles détaillées plus bas sont celles de la méthode de base : le Robot 2 achète en plus dans la journée, n’attend pas le Bitcoin, investit son argent sur 3 cryptos maximum, vend au plus tard à −10 % par crypto, vise +100 € au total et limite sa perte totale à 50 €. Ces deux limites ne sont pas dans le tableau.':''}</div></section>`}
+   <div class="muted" style="font-size:12px;margin-top:6px">* 2020 à partir de juin, 2026 jusqu’à fin novembre. Prix en dollars (Binance). Le passé ne garantit rien.${BK==='bot2'?' Les règles détaillées plus bas sont celles de la méthode de base : le Robot 2 achète en plus dans la journée, n’attend pas le Bitcoin, investit son argent sur 3 cryptos maximum, vend au plus tard à −10 % par crypto, vise +100 € par jour et limite sa perte à 50 € par jour.':''}</div></section>`}
 function howView(){
   const st=[
    ['☀️','Météo du marché','Il n’achète que si le Bitcoin est au-dessus de sa moyenne des 50 jours ET de sa moyenne des 200 jours. Quand le Bitcoin chute, presque tout chute : il reste alors en euros (en 2022, il n’a rien acheté de l’année).'],
