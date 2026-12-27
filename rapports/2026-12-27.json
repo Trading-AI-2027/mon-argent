@@ -1,0 +1,439 @@
+{
+ "date": "2026-12-27",
+ "at": "2026-12-27T19:39:07.478Z",
+ "source": "Bitvavo",
+ "test": false,
+ "btc": {
+  "p": 46853,
+  "ch": 1.4331796237362258,
+  "v": "Plutôt mauvais signal",
+  "c7": 7.841918703678129,
+  "c30": -14.408111070515162
+ },
+ "eth": {
+  "p": 1501.46,
+  "ch": 1.7545761976727705,
+  "v": "Plutôt mauvais signal",
+  "c7": 4.079411621990707,
+  "c30": -1.1423417017270039
+ },
+ "ups": 31,
+ "downs": 14,
+ "best": {
+  "c": "LMWR",
+  "n": "LimeWire",
+  "ch": 29.862470862470847
+ },
+ "worst": {
+  "c": "ICNT",
+  "n": "Impossible Cloud Network",
+  "ch": -16.260958568822033
+ },
+ "good": [
+  "RAY"
+ ],
+ "conseil": "Signal plutôt bon pour : RAY. À vérifier avant tout trade : stop entre −3 et −6 %, objectif au moins 2× le risque, 3 positions max.",
+ "list": [
+  {
+   "c": "BTC",
+   "n": "Bitcoin",
+   "p": 46853,
+   "ch": 1.4331796237362258,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "XRP",
+   "n": "XRP",
+   "p": 0.753461,
+   "ch": 0.09924088033437045,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ETH",
+   "n": "Ethereum",
+   "p": 1501.46,
+   "ch": 1.7545761976727705,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "HYPE",
+   "n": "Hyperliquid",
+   "p": 65.827,
+   "ch": 0.7715506023912021,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "TAO",
+   "n": "Bittensor",
+   "p": 175.47,
+   "ch": 0.23993144815766207,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "SOL",
+   "n": "Solana",
+   "p": 57.092,
+   "ch": 1.4463911297487475,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ADA",
+   "n": "Cardano",
+   "p": 0.11822,
+   "ch": -0.8471022393692837,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "PUMP",
+   "n": "Pump.fun",
+   "p": 0.0031638,
+   "ch": 9.640975880232885,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "PEPE",
+   "n": "Pepe",
+   "p": 0.0000035856,
+   "ch": -0.9475399872924619,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "ONDO",
+   "n": "Ondo",
+   "p": 0.14553,
+   "ch": 0.8454022590257078,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "NEAR",
+   "n": "Near Protocol",
+   "p": 2.0954,
+   "ch": 0.798537617856453,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "UNI",
+   "n": "Uniswap",
+   "p": 4.3312,
+   "ch": 3.508268807953346,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "STRK",
+   "n": "Starknet Token",
+   "p": 0.057472,
+   "ch": 1.415210869948834,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "SUI",
+   "n": "Sui",
+   "p": 0.5368,
+   "ch": 0.4566210045662304,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "WLFI",
+   "n": "World Liberty Financial",
+   "p": 0.0062,
+   "ch": 1.3071895424836637,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ENA",
+   "n": "Ethena",
+   "p": 0.122463,
+   "ch": 2.2988697780488043,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "FET",
+   "n": "Fetch.ai",
+   "p": 0.074685,
+   "ch": 0.11394101876675837,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ALGO",
+   "n": "Algorand",
+   "p": 0.099638,
+   "ch": -1.0762296221282357,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "USELESS",
+   "n": "Useless",
+   "p": 0.113676,
+   "ch": -1.6703140813272572,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "BIGTIME",
+   "n": "Big Time",
+   "p": 0.0046714,
+   "ch": 23.880240791323022,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "THE",
+   "n": "THENA",
+   "p": 0.022235,
+   "ch": 16.279677857964653,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "BEL",
+   "n": "Bella Protocol",
+   "p": 0.075439,
+   "ch": 5.093127899363368,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "LINK",
+   "n": "Chainlink",
+   "p": 7.4174,
+   "ch": 1.3679909256146312,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "LMWR",
+   "n": "LimeWire",
+   "p": 0.0055711,
+   "ch": 29.862470862470847,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "QNT",
+   "n": "Quant",
+   "p": 111.66,
+   "ch": 1.0132078885471234,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "XAI",
+   "n": "Xai",
+   "p": 0.0042005,
+   "ch": -0.02855986862459986,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "PIXEL",
+   "n": "Pixels",
+   "p": 0.0024571,
+   "ch": 6.294341581588501,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "O",
+   "n": "o1.exchange",
+   "p": 0.1727,
+   "ch": -0.4151770268711789,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "DYM",
+   "n": "Dymension",
+   "p": 0.0082611,
+   "ch": -7.93790536474468,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "SPX",
+   "n": "SPX6900",
+   "p": 0.26086,
+   "ch": 6.62143382653478,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "ICNT",
+   "n": "Impossible Cloud Network",
+   "p": 0.18817,
+   "ch": -16.260958568822033,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "ZIL",
+   "n": "Zilliqa",
+   "p": 0.00105047,
+   "ch": 7.379277916342966,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "CAP",
+   "n": "Cap",
+   "p": 0.096743,
+   "ch": -4.7570760521781965,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "C",
+   "n": "Chainbase",
+   "p": 0.048531,
+   "ch": 1.045201857211259,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "CFG",
+   "n": "Centrifuge",
+   "p": 0.05694,
+   "ch": 5.2164754143799525,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "VVV",
+   "n": "Venice Token",
+   "p": 30.648,
+   "ch": -1.141861815366748,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "WLD",
+   "n": "Worldcoin",
+   "p": 0.23814,
+   "ch": -0.2722057037564436,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "ZEC",
+   "n": "Zcash",
+   "p": 772.53,
+   "ch": 2.7027386333421863,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "GWEI",
+   "n": "ETHGas",
+   "p": 0.0156609,
+   "ch": 0.3260730301088906,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "PROM",
+   "n": "Prom",
+   "p": 4.0982,
+   "ch": 11.194920772737147,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "DIA",
+   "n": "DIA",
+   "p": 0.13792,
+   "ch": -0.7341298402188144,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "CATI",
+   "n": "Catizen",
+   "p": 0.040864,
+   "ch": -7.137825247131019,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "EUL",
+   "n": "Euler",
+   "p": 0.66783,
+   "ch": 3.127026776614471,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "RAY",
+   "n": "Raydium",
+   "p": 1.2502,
+   "ch": 0.5630630630630546,
+   "v": "Plutôt bon signal",
+   "k": "up"
+  },
+  {
+   "c": "MON",
+   "n": "Monad",
+   "p": 0.008613,
+   "ch": 4.3873469882438645,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "DOGE",
+   "n": "Dogecoin",
+   "p": 0.045828,
+   "ch": -0.2090410243010166,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "HBAR",
+   "n": "Hedera",
+   "p": 0.044414,
+   "ch": 1.7456244845596967,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "STRN",
+   "n": "Saturn",
+   "p": 0.04583,
+   "ch": -4.97812610147001,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "VET",
+   "n": "VeChain Thor",
+   "p": 0.0040387,
+   "ch": -0.8445655643121833,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "LPT",
+   "n": "Livepeer",
+   "p": 0.64773,
+   "ch": -2.057942964284636,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  }
+ ],
+ "text": "BTC 46 853,00 € (+1,4 % sur 24 h) : Plutôt mauvais signal\nETH 1 501,46 € (+1,8 % sur 24 h) : Plutôt mauvais signal\nMarché : 31 en hausse, 14 en baisse sur 24 h.\nPlus forte hausse : LMWR +29,9 %. Plus forte baisse : ICNT −16,3 %.\nSignal plutôt bon pour : RAY. À vérifier avant tout trade : stop entre −3 et −6 %, objectif au moins 2× le risque, 3 positions max."
+}
