@@ -6,6 +6,7 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 // Liste des parties : cinq au maximum, pour rester dans le plan gratuit
 export class Registre extends DurableObject {
   constructor(ctx, env) { super(ctx, env); ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS parties(cle TEXT PRIMARY KEY, vu INTEGER)"); }
+  retire(cle) { this.ctx.storage.sql.exec("DELETE FROM parties WHERE cle = ?", cle); }
   place(cle) {
     const q = this.ctx.storage.sql, n = Date.now();
     q.exec("DELETE FROM parties WHERE vu < ?", n - ABSENT);
@@ -47,6 +48,7 @@ export class Caisse extends DurableObject {
     });
   }
   async cmd(c) { return this.seul(async () => { const m = this.ouvre(); if (!m) return { neuf: true }; const msg = await m.cmd(c); this.garde(m); return this.rep(0, { msg }); }); }
+  async fin() { return this.seul(async () => { this.m = null; await this.ctx.storage.deleteAlarm(); for (const t of ["etat", "ordres", "caisse"]) this.ctx.storage.sql.exec(`DELETE FROM ${t}`); return { fini: true }; }); }
   async bilan() { return this.lit("bilan"); }
   async alarm() {
     const n = Date.now(); if (n - (this.lit("vu") || n) > ABSENT) return;
@@ -74,6 +76,7 @@ export default {
     const c = env.CAISSE.getByName(q.id);
     try {
       if (q.op === "etat") return json(await c.etat(+q.r || 0));
+      if (q.op === "fin") { await env.REGISTRE.getByName("liste").retire(q.id); return json(await c.fin()); }
       if (q.op === "bilan") return json(await c.bilan());
       if (q.op === "cmd" && q.cmd && typeof q.cmd === "object") return json(await c.cmd(q.cmd));
       if (q.op === "creer" && typeof q.d === "string") { if (!(await env.REGISTRE.getByName("liste").place(q.id))) return json({ plein: true }); return json(await c.creer(q.d)); }
