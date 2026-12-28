@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # toujours la dernière version, même si ce passage a attendu : le Robot 4 repart de son vrai état
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -25,6 +27,24 @@ jobs:
           path: etat
           key: etat-${{ github.run_id }}
           restore-keys: etat-
+      - name: Robot 4 Multi-sources (argent fictif)
+        continue-on-error: true   # une panne du Robot 4 n'empêche jamais le rapport
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          COINMARKETCAP_API_KEY: ${{ secrets.COINMARKETCAP_API_KEY }}
+          ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+        run: node scripts/robot4.mjs
+      - name: Enregistrer le Robot 4 tout de suite
+        continue-on-error: true
+        run: |
+          [ -f robot4/robot4.json ] || exit 0
+          git config user.name "rapport-du-soir"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add robot4/*.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Robot 4 $(TZ=Europe/Brussels date '+%F %H:%M')"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q && exit 0; sleep 5; done
+          exit 1
       - name: Rapport et alertes
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}

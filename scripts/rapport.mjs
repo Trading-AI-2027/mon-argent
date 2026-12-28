@@ -246,6 +246,15 @@ if (S && Array.isArray(S.palerts)) {
   }
 }
 
+// ---------- Robot 4 « Multi-sources » : déjà calculé par scripts/robot4.mjs, on lit seulement son résultat ----------
+let robot4 = null;
+try {
+  const r = JSON.parse(fs.readFileSync('robot4/robot4.json', 'utf8'));
+  const dec = r.decisions.filter((d) => d.day === day).map((d) => d.why);
+  const list = Object.keys(r.pos);
+  robot4 = `${money(r.val)} (${pct((r.val / r.cap - 1) * 100)}), ${list.length ? 'il détient ' + list.join(' et ') : 'aucune crypto'}. ${dec.length ? dec.join(' ') : 'Pas de décision ce soir.'}`;
+} catch (e) { console.log('Robot 4 : pas encore de résultat.'); }
+
 // ---------- rapport du soir ----------
 if (evening) {
   const by = (c) => res.find((x) => x.c === c);
@@ -269,6 +278,7 @@ if (evening) {
   const market = [line(btc), line(eth), `Marché : ${ups} en hausse, ${downs} en baisse sur 24 h.`,
     best && worst ? `Plus forte hausse : ${best.c} ${pct(best.ch)}. Plus forte baisse : ${worst.c} ${pct(worst.ch)}.` : '', conseil].filter(Boolean).join('\n');
   report.text = market;
+  if (robot4) report.robot4 = robot4;
   fs.mkdirSync('rapports', { recursive: true });
   fs.writeFileSync(file, JSON.stringify(report, null, 1) + '\n');
   let idx = [];
@@ -281,7 +291,7 @@ if (evening) {
     : '';
   const meBot = (bot ? `🤖 Robot (fictif) : ${money(bot.val)} (${pct((bot.val / bot.cap - 1) * 100)}), ${bot.open} position(s) ouverte(s).\n` : '') + (bot2 ? `⚡ Robot 2 (fictif) : ${money(bot2.val)} (${pct((bot2.val / bot2.cap - 1) * 100)}), ${bot2.open} position(s) ouverte(s).\n` : '') + (bot || bot2 ? '\n' : '');
   const dateFr = new Intl.DateTimeFormat('fr-BE', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
-  await notify(`Rapport du ${dateFr}`, me + meBot + market, ['chart_with_upwards_trend']);
+  await notify(`Rapport du ${dateFr}`, me + meBot + (robot4 ? `🌐 Robot 4 (fictif) : ${robot4}\n\n` : '') + market, ['chart_with_upwards_trend']);
 }
 
 fs.mkdirSync('etat', { recursive: true });
