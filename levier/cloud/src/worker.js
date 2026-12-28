@@ -54,7 +54,7 @@ export class Caisse extends DurableObject {
     await this.seul(async () => {
       const m = this.ouvre(); if (!m) return; const b = this.lit("bilan") || { t: 0 }; b.t++;
       try {
-        Object.assign(b, await m.tour(b.t % 10 === 1)); if (b.t % 2 === 0) b.hist = await m.hist1();
+        Object.assign(b, await m.tour()); b.hist = await m.hist1();
         this.garde(m); if (b.t % 10 === 0) this.ecrit("bougies", m.mo());
         if (b.t % 5 === 0) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO caisse VALUES(?, ?)", n, m.total());
         b.ok = n; b.err = null;

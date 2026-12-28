@@ -37,7 +37,7 @@ function exec(o){const a=as(o.s),g=S.ag[o.w];let q;
  g.pos[o.s]=(g.pos[o.s]||0)+q;if(Math.abs(g.pos[o.s])<1e-6)delete g.pos[o.s];
  g.flow-=q*a.p+Math.abs(q*a.p)*FEE();S.n++;a.m.push({i:a.n,d:o.d,p:a.p});if(a.m.length>30)a.m.shift();
  say(o.w,(o.d>0?'Achat':'Vente')+' exécuté'+(o.d>0?'':'e')+' : '+eur(Math.abs(q*a.p))+' de '+o.s+' à '+px(a.p)+' '+PU()+'.')}
-function propose(o){if(o.d>0){const a=as(o.s);if(S.ag[o.w]?.pos[o.s]||lesson(S.ag[o.w],a,1)||opens>=2)return;const z=sizeP(a,1);if(z<.004)return;o.v=Math.min(eq()*z,room1(a),cash()-eq()*.05);if(o.v<MINI)return}let big=o.d>0&&o.v>eq()*.05&&!S.auto;if(big&&S.ask)return;
+function propose(o){if(o.d>0){const a=as(o.s);if(Date.now()-(a.vu||0)>9e5)return;if(S.ag[o.w]?.pos[o.s]||lesson(S.ag[o.w],a,1)||opens>=2)return;const z=sizeP(a,1);if(z<.004)return;o.v=Math.min(eq()*z,room1(a),cash()-eq()*.05);if(o.v<MINI)return}let big=o.d>0&&o.v>eq()*.05&&!S.auto;if(big&&S.ask)return;
  if(S.ag.marge.on&&o.d>0&&held(o.s)+o.v>eq()*.3){say(o.w,o.why);say('marge','Refusé : '+o.s+' dépasserait 30 % du fonds.');return}
  say(o.w,o.why);
  if(o.d>0&&o.v>eq()*.05){if(!council(o))return;big=big&&o.v>eq()*.05}
@@ -288,7 +288,7 @@ const PIC=.01,PIC0=.003,noPic=(o,a,d,m)=>{(o.bk||={})[a.s]=[d,m.en*(1+d*m.pk),cl
 function judge(m,a,d,want0){const g=d*(a.p/m.en-1),lim=stopOf(a,m),n=clk();m.pk=Math.max(m.pk||0,g);if(g<=-lim)return'stop';if(m.pk>=PIC0&&m.pk-g>=PIC)return'pic';if(g>lim){m.cf=0;return null}
  const bad=(want0===0||want0===-d)&&pnet(a,d)<=0;if(!bad){m.cf=0;return null}m.cf||=n;return n-m.cf>=H1/2&&n-(m.ot||0)>=H1?'signal':null}
 let opens=0;
-function act(x,a){if(S.real&&x.mo&&(!x.q||x.st))return mom(x,a);const q=Math.sign(x.q);if(q){x.en||=x.e;const w=judge(x,a,q,want(a,x));if(w){if(w==='pic')noPic(x,a,q,x);closeL(x,a.p,w)}return}if((x.pz||0)>clk()){x.w=0;return}const t=want(a,x);if(!t){x.w=0;return}if(lesson(x,a,t)){x.w=0;return}if(opens>=2)return;if(openL(x,a.p,t)){opens++;x.pk=0;x.cf=0;x.ti=0;x.ot=clk();x.cx=ctx(a,t)}}
+function act(x,a){if(!x.q&&Date.now()-(a.vu||0)>9e5)return;if(S.real&&x.mo&&(!x.q||x.st))return mom(x,a);const q=Math.sign(x.q);if(q){x.en||=x.e;const w=judge(x,a,q,want(a,x));if(w){if(w==='pic')noPic(x,a,q,x);closeL(x,a.p,w)}return}if((x.pz||0)>clk()){x.w=0;return}const t=want(a,x);if(!t){x.w=0;return}if(lesson(x,a,t)){x.w=0;return}if(opens>=2)return;if(openL(x,a.p,t)){opens++;x.pk=0;x.cf=0;x.ti=0;x.ot=clk();x.cx=ctx(a,t)}}
 function fund(){for(const[w,g]of Object.entries(S.ag)){if(w==='toi')continue;g.mt||={};for(const s of Object.keys(g.pos)){const a=as(s);if(!a)continue;const m=g.mt[s]||={en:a.p,ot:clk(),pk:0};const v=judge(m,a,1,pnet(a,1)<0?-1:1);if(v){if(v==='pic')noPic(g,a,1,m);exec({w,s,d:-1,r:v})}}}}
 function renderLe(){$('led').innerHTML=moHtml();const R1=Object.entries(S.rs||{}).sort((a,b)=>a[1][1]-b[1][1]);$('lea').innerHTML=R1.length?R1.map(([k,[n,e]])=>`<p class="lr"><span>${WHY[k]||k}<small>${pl(n,'vente')}</small></span><b class="${pcl(e/100)}">${sg2(e)}</b></p>`).join(''):'<p class="s">Aucune vente depuis cette mise à jour.</p>';
  $('leb').innerHTML=(S.lg||[]).slice().reverse().map(l=>`<p class="tl">${l.i===undefined?'':AV(l.i)}<span>${esc(l.t)}<br><time>${tm(l.h)}</time></span></p>`).join('')||'<p class="s">Aucune erreur retenue pour l’instant.</p>';
@@ -680,9 +680,19 @@ window.__N={plain,etat(){save();return{...JSON.parse(localStorage.getItem(SKEY))
  charge(j,mo){const d=typeof j==='string'?JSON.parse(j):j;if(!Array.isArray(d.as)||!Array.isArray(d.lab)||!d.ag)throw Error('partie illisible');S={...fresh(),...d,D:{st:'idle'},real:true};lag=0;setNames(Object.fromEntries(S.as.map(a=>[a.s,a.name])));lastOk=d.lastOk||Date.now();for(const k in moK)delete moK[k];if(mo)Object.assign(moK,mo);save()},
  mo(){return Object.fromEntries(Object.entries(moK).map(([k,m])=>[k,{at:m.at,C:m.C.slice(-200)}]))},
  // un tour : prix en direct, bougies, puis une décision
- async tour(cg){lastAg=Date.now();symMap();openB();openK();const m=moTick();await new Promise(r=>setTimeout(r,7001));await Promise.race([m,new Promise(r=>setTimeout(r,6001))]);const vus=QP.size,src=[...QP.values()].reduce((o,q)=>(o[q[1]]=(o[q[1]]||0)+1,o),{});lastAg=Date.now();flush();for(const w of[wsB,wsK])try{w?.close()}catch{}wsB=wsK=null;
-  let cgOk=null;if(cg||vus<20){const b=lastOk;await poll();cgOk=lastOk>b}else agents();save();return{vus,...src,bougies:Object.keys(moK).length,cgOk,avecHist:S.as.filter(a=>a.d).length}},
- async hist1(){const n=S.as.filter(a=>a.d).length;await hist();return S.as.filter(a=>a.d).length>n},
+ async tour(cg){lastAg=Date.now();symMap();openB();openK();const m=moTick();await new Promise(r=>setTimeout(r,7001));await Promise.race([m,new Promise(r=>setTimeout(r,6001))]);try{const L=await(await fetch('https://data-api.binance.vision/api/v3/ticker/price')).json();for(const t of L)if(t.symbol?.endsWith('USDT')){const a=bySym.get(t.symbol.slice(0,-4));if(a&&a.mkt==='c'&&!QP.has(a.s))put(a,+t.price,'b')}}catch{}
+  const vus=QP.size,src=[...QP.values()].reduce((o,q)=>(o[q[1]]=(o[q[1]]||0)+1,o),{});lastAg=Date.now();const n0=Date.now();for(const s of QP.keys())as(s).vu=n0;flush();for(const w of[wsB,wsK])try{w?.close()}catch{}wsB=wsK=null;
+  const vieux=()=>S.as.filter(a=>!a.stable&&n0-(a.vu||0)>5e5);let cgOk=null;
+  if(vieux().length)try{const L=await markets({ids:vieux().slice(0,100).map(a=>a.id)});for(const c of L){const a=S.as.find(a=>a.id===c.id),p=num(c.currentPrice);if(!a||!p||odd(a,p,1.5))continue;a.vu=n0;a.cap=num(c.marketCap)||a.cap;a.d24=+c.priceChangePercentage24h||0;step(a,p,false)}cgOk=true}catch{cgOk=false}
+  if(n0-(S.ct||0)>STEP){for(const a of S.as)step(a,a.p,true);S.ct=n0}if(vus>20)lastOk=n0;agents();save();return{vieux:vieux().length,vus,...src,bougies:Object.keys(moK).length,cgOk,avecHist:S.as.filter(a=>a.d).length}},
+ // historique de 90 jours : Binance pour les cryptos, Kraken pour les actions, CoinGecko sinon. Trois valeurs par tour
+ async hist1(){const n=Date.now(),L=S.as.filter(a=>!a.stable&&n-(a.hd||0)>432e5&&n-(a.hz||0)>36e5).sort((a,b)=>(a.hd||0)-(b.hd||0)).slice(0,3);let ok=0;symMap();
+  for(const a of L){a.hz=n;const k=[...bySym].find(([,v])=>v===a)?.[0];let P=null,f=a.lv?.f;
+   if(k&&a.mkt==='c')try{const x=await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${k}USDT&interval=4h&limit=540`);if(x.ok)P=(await x.json()).map(c=>+c[4])}catch{}
+   if(!P&&k)try{const x=await(await fetch(`https://api.kraken.com/0/public/OHLC?pair=${k}USD&interval=240${a.mkt==='b'?'&asset_class=tokenized_asset':''}`)).json();P=Object.entries(x.result||{}).find(e=>e[0]!=='last')?.[1]?.slice(-540).map(c=>+c[4])||null}catch{}
+   if(!P||P.length<200){f=1;try{P=(await ask3('get-coin-market-chart',{id:a.id,days:'90'})).prices}catch{P=null}}
+   if(!P||P.length<60)continue;f=a.p/P.at(-1);if(!(f>.9&&f<1.1))continue;setHist(a,cut(P.filter(num),120).map(v=>v*f));a.hd=n;ok++}
+  return[ok,L.length]},
  async neuf(){localStorage.removeItem(SKEY);await connect();return!!S.real},
  async cmd(c){msg='';if(c.c==='cap'){$('capv').value=String(Math.abs(+c.v||0));capital(c.v<0?-1:1)}else if(c.c==='dis')command(String(c.t||'').slice(0,200));else if(c.c==='auto'){S.auto=!S.auto;if(S.auto&&S.ask){const q=S.ask;S.ask=null;exec(q)}}
   else if(c.c==='pause'&&S.ag[c.k]&&A[c.k]){const g=S.ag[c.k];g.on=!g.on;say('toi',(g.on?'Reprends, ':'Pause, ')+A[c.k].n+'.')}
