@@ -733,7 +733,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(D.mk){if(D.mk!==mk){mk=D.mk;S.sel=S.as.find(inM)?.s||S.sel;netF=null;mkTabs();W3?.reset();if(!$('mkt').hidden)renderMk();go(view)}}else if(b.id==='btek'){$('tek').hidden=false;renderTek()}else if(b.id==='tekc')$('tek').hidden=true;});
 $('q').addEventListener('input',()=>{cands=null;findMsg='';renderMk()});$('qf').addEventListener('submit',e=>{e.preventDefault();find()});
 
-const VER='1798463170',newVer=async()=>{try{const v=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();return!!v.v&&+v.v>+VER}catch{return false}},liveAgain=()=>liveOn();
+const VER='1798463462',newVer=async()=>{try{const v=await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json();return!!v.v&&+v.v>+VER}catch{return false}},liveAgain=()=>liveOn();
+let verT=0;async function autoVer(){if(document.hidden||Date.now()-verT<6e4)return;verT=Date.now();if(!await newVer())return;if(S.D?.st==='run'||S.D?.st==='ask'||call||document.activeElement?.tagName==='INPUT')return;try{if(+sessionStorage.levierMaj>Date.now()-9e5)return;sessionStorage.levierMaj=Date.now()}catch{return}save();location.reload()}
+document.addEventListener('visibilitychange',()=>setTimeout(autoVer,800));setTimeout(autoVer,5e3);setInterval(autoVer,12e4);
 // ---------- Tirer pour recharger ----------
 {const P=$('ptr'),LIM=74;let y0=null,x0=0,box=null,d=0,on=false;const top0=()=>box===document.scrollingElement?scrollY:box.scrollTop,set=(v,a)=>{P.style.transition=a?'transform .25s,opacity .25s':'none';P.style.transform=`translate(-50%,${v}px)`;P.style.opacity=Math.min(1,v/40);if(box&&box!==document.scrollingElement){box.style.transition=a?'transform .25s':'none';box.style.transform=v?`translateY(${v*.8}px)`:''}};
  document.addEventListener('touchstart',e=>{y0=null;if(on||e.touches.length!==1)return;box=e.target.closest?.('#home,#defi,#mkt,#tk,#tek')||(view==='terminal'&&!e.target.closest?.('#log,#foot,#plus,#chart')?document.scrollingElement:null);if(!box||e.target.closest('input[type=range]')||top0()>0)return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;d=0},{passive:true});
