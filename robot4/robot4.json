@@ -5,22 +5,89 @@
  "cash": 500,
  "pos": {},
  "trades": [],
- "decisions": [],
- "curve": [],
+ "decisions": [
+  {
+   "id": "2026-12-28-BTC",
+   "day": "2026-12-28",
+   "t": 1798487169341,
+   "coin": "BTC",
+   "act": "rien",
+   "why": "Bitcoin est sous sa moyenne 50 jours (−9,7 %) : pas d’achat."
+  },
+  {
+   "id": "2026-12-28-ETH",
+   "day": "2026-12-28",
+   "t": 1798487169341,
+   "coin": "ETH",
+   "act": "rien",
+   "why": "Ethereum est sous sa moyenne 50 jours (−1,9 %) : pas d’achat."
+  }
+ ],
+ "curve": [
+  {
+   "t": 1798487169341,
+   "eq": 500,
+   "btc": 45456
+  }
+ ],
  "cool": {},
  "sources": {
   "kraken": {
    "etat": "ok",
    "msg": "Prix des achats et des ventes",
-   "t": 1798483869972,
-   "vu": 1798483869972
+   "t": 1798487169341,
+   "vu": 1798487169341
+  },
+  "bitvavo": {
+   "etat": "ok",
+   "msg": "Prix confirmé (écart de moins de 1 %)",
+   "t": 1798487169341,
+   "vu": 1798487169341
+  },
+  "coingecko": {
+   "etat": "ok",
+   "msg": "Prix confirmé (écart de moins de 1 %)",
+   "t": 1798487140000,
+   "vu": 1798487169341
+  },
+  "coinmarketcap": {
+   "etat": "ok",
+   "msg": "Sentiment et dominance du Bitcoin",
+   "t": 1798486690031,
+   "vu": 1798487169341
+  },
+  "alphavantage": {
+   "etat": "ok",
+   "msg": "SPY au-dessus de sa moyenne 50 jours",
+   "t": 1798146000000,
+   "vu": 1798487169341
   }
  },
- "lastCheck": 1798483869972,
+ "lastCheck": 1798487169341,
  "px": {
-  "BTC": 45413.3,
-  "ETH": 1443.95
+  "BTC": 45456,
+  "ETH": 1449.52
  },
  "val": 500,
- "at": 1798483869972
+ "at": 1798487169341,
+ "marche": {
+  "sentiment": 12,
+  "label": "Extreme fear",
+  "dominance": 55.49332197847,
+  "t": 1798486690031
+ },
+ "av": {
+  "day": "2026-12-28",
+  "n": 1
+ },
+ "spy": {
+  "day": "2026-12-24",
+  "close": 740.23,
+  "ma": 738.6098000000003
+ },
+ "lastDecision": "2026-12-28",
+ "btc0": {
+  "t": 1798487169341,
+  "px": 45456
+ }
 }
