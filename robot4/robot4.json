@@ -1,0 +1,26 @@
+{
+ "v": 1,
+ "start": 1798446736975,
+ "cap": 500,
+ "cash": 500,
+ "pos": {},
+ "trades": [],
+ "decisions": [],
+ "curve": [],
+ "cool": {},
+ "sources": {
+  "kraken": {
+   "etat": "ok",
+   "msg": "Prix des achats et des ventes",
+   "t": 1798446736975,
+   "vu": 1798446736975
+  }
+ },
+ "lastCheck": 1798446736975,
+ "px": {
+  "BTC": 44894.1,
+  "ETH": 1432.08
+ },
+ "val": 500,
+ "at": 1798446736975
+}
