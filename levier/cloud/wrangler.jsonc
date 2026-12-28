@@ -1,0 +1,12 @@
+{
+  // Levier Capital : les traders fictifs tournent ici 24 h/24. Généré par srv.py, déployé par Cloudflare à chaque push.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "levier-capital",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "CAISSE", "class_name": "Caisse" }, { "name": "REGISTRE", "class_name": "Registre" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Caisse", "Registre"] }],
+  "observability": { "enabled": true }
+}
