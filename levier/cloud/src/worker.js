@@ -59,7 +59,7 @@ export class Caisse extends DurableObject {
         if (b.t % 5 === 0) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO caisse VALUES(?, ?)", n, m.total());
         b.ok = n; b.err = null;
       } catch (e) { b.err = String(e?.stack || e).slice(0, 400); this.m = null; }
-      b.ms = Date.now() - n; this.ecrit("bilan", b);
+      b.ms = Date.now() - n; this.ecrit("bilan", b); console.log("bilan " + JSON.stringify({ ...b, total: this.m?.total(), ordres: this.m?.mv().length }));
     });
   }
 }
