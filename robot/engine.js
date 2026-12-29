@@ -106,7 +106,9 @@
       const H1 = h1i[k] && h1i[k].get(t), fine = !!(H1 && H1.length), L = fine ? H1 : [b], D = fine ? H : BAR;
       let inside = !(p.intra && p.t === t); // jour de l'achat : on ne regarde qu'après l'heure de l'achat
       for (const x of L) {
-        if (!inside) { if (x.h >= p.px / (1 + slip) * (1 - 1e-9)) inside = true; if (fine || !inside) continue; if (x.t >= cfg.lockFrom && x.t + D <= NOW + 1) { p.pk = Math.max(p.pk || p.px, x.c); raise(p); } continue; }
+        if (!inside) {
+          if (x.t >= (fine ? p.from : 0) && (p.mkt || x.h >= p.px / (1 + slip) * (1 - 1e-9))) inside = true; if (!inside) continue;
+          if (!(fine && p.mkt)) { if (!fine && x.t >= cfg.lockFrom && x.t + D <= NOW + 1) { p.pk = Math.max(p.pk || p.px, x.c); raise(p); } continue; } } // acheté au prix du lancement : cette heure compte déjà en entier
         if (x.t < cfg.lockFrom) { p.pk = Math.max(p.pk || p.px, x.h); if (x.l <= p.stop) return null; continue; }
         if (p.pk) raise(p); // plus haut déjà atteint avant l'heure d'effet : la règle s'applique tout de suite
         const s = stopOf(p);
@@ -153,8 +155,8 @@
         let f0 = o.trig ? Math.max(k.o, o.trig) : k.o;
         // jour du lancement : le plus haut a pu être atteint AVANT le lancement. On part du prix au moment du lancement (px0) :
         // s'il était déjà au-dessus du seuil, il achète à ce prix-là ; sinon au seuil. Sans prix de lancement, pas d'achat ce jour-là.
-        const SX = opts.startExact || 0, launchBar = o.trig && SX && t <= SX && SX < t + BAR;
-        if (launchBar) { const p0 = opts.px0 && opts.px0[o.coin]; if (!(p0 > 0)) continue; f0 = Math.max(o.trig, p0); }
+        const SX = opts.startExact || 0, launchBar = SX && t <= SX && SX < t + BAR;
+        if (launchBar) { const p0 = opts.px0 && opts.px0[o.coin]; if (!(p0 > 0)) continue; f0 = o.trig ? Math.max(o.trig, p0) : p0; } // jamais le prix d'ouverture : il date d'avant le lancement
         const fill = f0 * (1 + slip);
         const eq = equityAt(t, false);
         const stopDist = o.stopPct / 100;
@@ -167,9 +169,9 @@
         if (size < 5) continue;
         const q = size * (1 - fee) / fill, stop = fill * (1 - stopDist);
         cash -= size;
-        pos[o.coin] = { t, intra: !!o.trig, px: fill, q, cost: size, stop, stop0: stop, risk: size * stopDist + size * fee * 2, hi: fill, last: fill, atr: o.atr, R: fill - stop,
+        pos[o.coin] = { t, intra: !!o.trig || !!launchBar, from: launchBar ? SX : 0, mkt: !!launchBar && f0 === opts.px0[o.coin], px: fill, q, cost: size, stop, stop0: stop, risk: size * stopDist + size * fee * 2, hi: fill, last: fill, atr: o.atr, R: fill - stop,
           tgt: cfg.dayGoalEur > 0 ? fill + cfg.dayGoalEur / (q * (1 - fee)) : cfg.targetR > 0 ? fill + cfg.targetR * (fill - stop) : null, why: o.why };
-        ops.push({ t: o.trig ? Math.min(NOW, Math.max(t + 12 * H, SX)) : t, type: 'achat', coin: o.coin, price: fill, eur: size, why: o.why, stop, tgt: pos[o.coin].tgt });
+        ops.push({ t: o.trig ? Math.min(NOW, Math.max(t + 12 * H, SX)) : launchBar ? SX : t, type: 'achat', coin: o.coin, price: fill, eur: size, why: o.why, stop, tgt: pos[o.coin].tgt });
       }
       pending = [];
       if (t + BAR < start) continue; // la bougie qui se termine au départ compte : sa clôture peut décider un achat à l’ouverture suivante
@@ -384,10 +386,12 @@
     if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
     c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
     if (s.intra) { c.dayGoalEur = +s.dayGoalEur || 100; c.dayLossEur = +s.dayLossEur || 50; c.maxLossEur = 0;
-      if (!s.rocket) Object.assign(c, { lockTrail: 10, lockFrom: backtest ? 0 : LOCK_FROM }); } // robot 2 : +100 € / −50 € par jour, recommence chaque jour
+    } // robot 2 : +100 € / −50 € par jour, recommence chaque jour
     // robot 3 « Fusée » : tout son argent sur UNE crypto, la plus forte hausse sur 7 jours, sans attendre le Bitcoin ; vend dès −8 %
     if (s.rocket) Object.assign(c, { intraEntry: true, regimeLen: 0, momLen: 7, btc200: false, minPos: 1, maxPos: 1, maxWeightPct: 100, riskPct: 100, stopMin: 8, stopMax: 8, monthLossPct: 0, dayLossPct: 0, dayGoalEur: 0, dayLossEur: 0, maxLossEur: 0,
-      lockTrail: 5, lockGain: true, lockCool: true, lockFrom: backtest ? 0 : LOCK_FROM }); // une fois en gain : vend dès que le prix perd 5 % depuis son plus haut, puis prend une autre crypto
+    });
+    // les 3 robots (demande de l'utilisateur, 29/12/2026) : une fois en gain, vend dès que le prix perd 5 % depuis son plus haut, puis prend une autre crypto
+    Object.assign(c, { lockTrail: 5, lockGain: true, lockCool: true, lockFrom: backtest ? 0 : LOCK_FROM });
     delete c.stopLossTotalPct; return c;
   }
 

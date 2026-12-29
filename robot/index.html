@@ -24,7 +24,7 @@ input,select{background:var(--card2);color:var(--txt);border:1px solid var(--lin
 .warn{border-radius:14px;padding:10px 12px;margin-top:12px}.warn.no{background:#ef44441a;color:#fca5a5}.warn.ok{background:#22c55e1a;color:#86efac}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 0;text-align:right}td:first-child{text-align:left}
 </style></head><body><main id="app"><p class="muted">Chargement…</p></main>
-<script src="engine.js?v=26"></script>
+<script src="engine.js?v=27"></script>
 <script>
 'use strict';
 // Robot « Vague » autonome : simulation uniquement, aucun ordre réel. Prix publics Bitvavo.
@@ -48,16 +48,17 @@ async function coins(){const [t,a]=await Promise.all([getJ('/ticker/24h'),getJ('
   const L=t.map(o=>({c:(/^([A-Z0-9]+)-EUR$/.exec(o.market)||[])[1],p:+o.last,v:+o.volumeQuote||0})).filter(o=>o.c&&o.p>0);for(const o of L)live[o.c]=o.p;
   return [...new Set(['BTC','ETH',...L.filter(o=>!STABLE.has(o.c)&&!MEME.has(o.c)).sort((a,b)=>b.v-a.v).map(o=>o.c)])].slice(0,50)}
 async function candles(list,from){const out={};for(let i=0;i<list.length;i+=8)await Promise.all(list.slice(i,i+8).map(async k=>{try{out[k]=(await getJ(`/${k}-EUR/candles?interval=1d&start=${from}&end=${Date.now()}&limit=1440`)).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).sort((a,b)=>a.t-b.t)}catch(e){if(k==='BTC')throw e}}));return out}
-async function refresh(){if(busy)return;busy=true;render();try{const L=await coins();data=await candles(L,C.start-230*864e5);err=''}catch(e){err=e.message}busy=false;render()}
+async function refresh(){if(busy)return;busy=true;render();try{const L=await coins();const D=await candles(L,C.start-230*864e5);h1=await BotEngine.needH1(h=>play(D,h),ecfg(),async(k,a,b)=>(await getJ(`/${k}-EUR/candles?interval=1h&start=${a}&end=${b}&limit=1440`)).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).sort((x,y)=>x.t-y.t),null,Date.now());data=D;err=''}catch(e){err=e.message}busy=false;render()}
 let news=[];fetch('../actus/actus.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){news=j.items||[];render()}}).catch(()=>{});
-function run(){if(!data)return null;const R=BotEngine.run(data,{start:Math.floor(C.start/864e5)*864e5,now:Date.now(),cfg:ecfg(),live,pauses:C.pauses||[],news});R.ops=R.ops.filter(o=>o.t>=C.start-864e5).reverse();return R}
+let h1=null;const play=(d,h)=>BotEngine.run(d,{start:Math.floor(C.start/864e5)*864e5,now:Date.now(),cfg:ecfg(),live,pauses:C.pauses||[],news,h1:h});
+function run(){if(!data)return null;const R=play(data,h1);R.ops=R.ops.filter(o=>o.t>=C.start-864e5).reverse();return R}
 function curve(pts,cap){if(pts.length<2)return '<p class="s">La courbe apparaîtra après le premier jour.</p>';const W=340,H=130,v=pts.map(p=>p.eq),mn=Math.min(...v,cap),mx=Math.max(...v,cap),sp=mx-mn||1,X=i=>4+(W-8)*i/(pts.length-1),Y=x=>H-6-(H-12)*(x-mn)/sp;
   const col=v.at(-1)>=cap?'#22c55e':'#ef4444';return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px"><line x1="0" x2="${W}" y1="${Y(cap)}" y2="${Y(cap)}" stroke="#52525b" stroke-dasharray="3 4"/><polyline fill="none" stroke="${col}" stroke-width="2.5" points="${v.map((x,i)=>X(i).toFixed(1)+','+Y(x).toFixed(1)).join(' ')}"/></svg>`}
 function tabs(){return `<div class="tabs">${[['suivi','Suivi'],['ecarts','Écarts'],['test','Test passé'],['regles','Règles']].map(([k,t])=>`<button class="${tab===k?'sel':''}" data-tab="${k}">${t}</button>`).join('')}</div>`}
 function form(){return `<section class="card"><h2>${C.on?'Changer les réglages':'Lancer le robot'}</h2><form id="f">
  <div class="two"><label>Argent fictif (€)<input name="cap" inputmode="decimal" value="${C.cap}"></label><label>Départ<select name="from"><option value="keep">${C.on?'Garder le départ du '+dt(C.start):'Maintenant'}</option><option value="now">Repartir de maintenant</option></select></label></div>
  <label>Profil<select name="profile"><option value="agressif" ${C.profile!=='calme'&&C.profile!=='risque'?'selected':''}>🔥 Agressif : laisse courir les gains</option><option value="calme" ${C.profile==='calme'?'selected':''}>🌿 Calme : stop large, vend à 1,5 × le risque</option><option value="risque" ${C.profile==='risque'?'selected':''}>🎲 Risqué : toutes les cryptos, sans attendre le Bitcoin</option></select></label>
- <p class="s">Test sur 6 ans (frais Kraken Pro 0,40 %). Agressif : +287 %, 38 % de ventes gagnantes, pire baisse −26 %. Calme : +73 %, 58 % de ventes gagnantes, pire baisse −11 %. Les deux : 1 % de risque par achat, 3 positions max.</p>
+ <p class="s">Test sur 6 ans (frais Kraken Pro 0,40 %). Agressif : +287 %, 38 % de ventes gagnantes, pire baisse −26 %. Calme : +73 %, 58 % de ventes gagnantes, pire baisse −11 %. Les deux : 1 % de risque par achat, 3 positions max. Depuis le 29/12 à 14 h, une fois en gain, il vend dès que le prix perd 5 % depuis son plus haut. Ces chiffres datent d’avant cette règle.</p>
  <div class="two"><label>Risque par achat (Prudent)<select name="risk"><option value="1" ${C.riskPct==1?'selected':''}>1 %</option><option value="0.5" ${C.riskPct==0.5?'selected':''}>0,5 %</option></select></label><label>Positions max<select name="maxpos">${[1,2,3].map(n=>`<option ${C.maxPos==n?'selected':''}>${n}</option>`).join('')}</select></label></div>
  <label>Stop<select name="stop"><option value="vol" ${C.stopMode!=='regles'?'selected':''}>Recommandé : selon l’agitation (3 à 15 %)</option><option value="regles" ${C.stopMode==='regles'?'selected':''}>Strict : 3 à 6 %</option></select></label>
  <label>Vente<select name="tgt"><option value="0" ${!C.targetR?'selected':''}>Laisser courir (stop suiveur)</option><option value="2" ${C.targetR==2?'selected':''}>2 × le risque</option><option value="3" ${C.targetR==3?'selected':''}>3 × le risque</option></select></label>

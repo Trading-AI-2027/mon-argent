@@ -196,19 +196,20 @@ for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2'], ['bot
     const live = Object.fromEntries(Object.keys(data).filter((k) => price[k]).map((k) => [k, price[k].p]));
     let news = []; try { news = JSON.parse(fs.readFileSync('actus/actus.json', 'utf8')).items || []; } catch (e) {}
     const st0 = b.fresh && !b.intra ? Math.ceil(b.start / 864e5) * 864e5 : Math.floor(b.start / 864e5) * 864e5;
-    const T = Date.now(), play = (h1) => BotEngine.run(data, { start: st0, now: T, cfg, live, pauses: b.pauses || [], news, startExact: b.intra ? b.start : 0, px0: b.px0, h1, uni });
-    // robot 2 : prix par heure des cryptos détenues (règle « vendre à 10 % sous le plus haut »). S'ils manquent, pas de calcul : jamais de fausse alerte de vente.
+    const T = Date.now(), play = (h1) => BotEngine.run(data, { start: st0, now: T, cfg, live, pauses: b.pauses || [], news, startExact: b.intra && b.fresh ? b.start : 0, px0: b.px0, h1, uni });
+    // prix par heure des cryptos détenues (règle « vendre à 5 % sous le plus haut »). S'ils manquent, pas de calcul : jamais de fausse alerte de vente.
     const R = play(await BotEngine.needH1(play, cfg, async (k, from, to) => (await get(`/${k}-EUR/candles?interval=1h&start=${from}&end=${to}&limit=1440`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((x, y) => x.t - y.t), null, T));
     const sum = { val: R.val, cap, open: R.open.length }; if (BKEY === 'bot') bot = sum; else if (BKEY === 'bot2') bot2 = sum; else bot3 = sum;
-    const IK = BKEY + 'Init', K2 = BKEY === 'bot' ? 'botK2' : BKEY === 'bot2' ? 'bot2K4' : 'bot3K1'; // K3 : règle « sans attendre le Bitcoin » du robot 2, pas de notifications pour les achats rejoués
+    const IK = BKEY + 'Init', K2 = BKEY === 'bot' ? 'botK2' : BKEY === 'bot2' ? 'bot2K5' : 'bot3K2'; // K5 et K2 : vrai prix de départ, l'historique recalculé n'est pas notifié ; K3 : règle « sans attendre le Bitcoin » du robot 2, pas de notifications pour les achats rejoués
     const first = !st[IK] || st[IK] !== String(b.start) || !st[K2];
+    const recalc = first && st[IK] === String(b.start); // même robot, historique recalculé
     st[IK] = String(b.start); st[K2] = 1;
     const nm = (k) => (price[k] && price[k].n) || k;
     for (const o of R.ops.filter((o) => o.t >= st0)) {
       // une vente pendant la journée en cours a l'heure « maintenant », qui change à chaque passage : on compte par jour
       const key = `${BKEY}:${o.type}:${o.coin}:${Math.floor(o.t / 864e5)}`;
       // premier passage après un (re)lancement : on ne notifie pas ce qui a eu lieu avant le lancement, mais bien ce qui a eu lieu après
-      if (first && o.t < b.start) { st.sent[key] = Date.now(); continue; }
+      if ((recalc && o.t < BotEngine.LOCK_FROM) || (first && o.t < b.start)) { st.sent[key] = Date.now(); continue; }
       if (!once(key)) continue;
       if (Date.now() - o.t > 2 * 864e5) continue;
       if (o.type === 'achat')
