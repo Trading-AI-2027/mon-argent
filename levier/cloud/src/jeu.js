@@ -6,6 +6,9 @@ const jour = (t) => new Date(t).toISOString().slice(0, 10);
 export const px = (p) => p.toLocaleString("fr-FR", { maximumFractionDigits: p >= 1000 ? 0 : p >= 1 ? 2 : p >= 0.01 ? 4 : 8 }) + "\u00a0$";
 const lire = async (u) => { const r = await fetch(u, { headers: { "user-agent": "levier-capital" } }); if (!r.ok) throw Error(r.status + " " + new URL(u).pathname); return r.json(); };
 
+// noms des cryptos chez Kraken
+const paire = (s) => ({ BTC: "XBT", DOGE: "XDG" }[s] || s) + "USD";
+const devine = (k) => VALEURS.c.map((v) => v[0]).find((s) => { const p = paire(s); return k === p || k === "X" + p.slice(0, -3) + "ZUSD"; });
 export function neuf(total = MISE, dep = 0, t0 = Date.now(), hs = []) {
   const tr = {}; for (const v of VILLES) for (const [s] of VALEURS[v]) tr[s] = { q: 0, m: 0, en: 0, pic: 0, blk: false, g: 0, n: 0, w: 0, ot: 0, why: "Première analyse en cours.", r: "attend" };
   return { v: 3, t0, dep, villes: { c: { cash: total / 2, mise: total / 2, fait: "" }, b: { cash: total / 2, mise: total / 2, fait: "" } }, tr, px: {}, mv: [], hs, neufLe: Date.now() };
@@ -13,19 +16,19 @@ export function neuf(total = MISE, dep = 0, t0 = Date.now(), hs = []) {
 export async function prix(g) {
   const n = Date.now(), pose = (s, p, d) => { if (!num(p)) return; const o = g.px[s]; if (o && n - o.t < 36e5 && (p / o.p > 1.5 || p / o.p < 0.66)) return; g.px[s] = { p: sig(p), d: Number.isFinite(d) ? +d.toFixed(2) : o?.d || 0, t: n }; };
   const C = VALEURS.c.map((v) => v[0]), B = VALEURS.b.map((v) => v[0]);
-  const a = lire("https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI&symbols=" + encodeURIComponent(JSON.stringify(C.map((s) => s + "USDT")))).then((L) => { for (const t of L) pose(t.symbol.slice(0, -4), +t.lastPrice, (t.lastPrice / t.openPrice - 1) * 100); });
-  const b = lire("https://api.kraken.com/0/public/Ticker?asset_class=tokenized_asset&pair=" + B.map((s) => s + "xUSD").join(",")).then((o) => { for (const [k, t] of Object.entries(o.result || {})) { const s = k.slice(0, -4), c = g.clot?.[s], h = c && c.at(-1); pose(s, +t.c[0], h ? (t.c[0] / h - 1) * 100 : 0); } });
+  const hier = (s, p) => { const h = g.clot?.[s]?.at(-1); return h ? (p / h - 1) * 100 : 0; };
+  const a = lire("https://api.kraken.com/0/public/Ticker?pair=" + C.map(paire).join(",")).then((o) => { for (const [k, t] of Object.entries(o.result || {})) { const s = devine(k); if (s) pose(s, +t.c[0], hier(s, +t.c[0])); } });
+  const b = lire("https://api.kraken.com/0/public/Ticker?asset_class=tokenized_asset&pair=" + B.map((s) => s + "xUSD").join(",")).then((o) => { for (const [k, t] of Object.entries(o.result || {})) { const s = k.slice(0, -4); pose(s, +t.c[0], hier(s, +t.c[0])); } });
   const R = await Promise.allSettled([a, b]); return R.map((x) => (x.status === "fulfilled" ? "ok" : String(x.reason).slice(0, 80)));
 }
 // clôtures journalières terminées ; pour la bourse, jours de semaine seulement
 export async function clotures(g, v) {
   const n = Date.now(), out = {};
-  await Promise.all(VALEURS[v].map(async ([s]) => {
-    let L;
-    if (v === "c") L = (await lire(`https://data-api.binance.vision/api/v3/klines?symbol=${s}USDT&interval=1d&limit=420`)).filter((k) => k[0] + J <= n).map((k) => [k[0], +k[4]]);
-    else L = (Object.entries((await lire(`https://api.kraken.com/0/public/OHLC?pair=${s}xUSD&interval=1440&asset_class=tokenized_asset`)).result || {}).find((e) => e[0] !== "last")?.[1] || []).map((k) => [k[0] * 1e3, +k[4]]).filter((k) => k[0] + J <= n && ![0, 6].includes(new Date(k[0]).getUTCDay()));
-    L = L.filter((k) => num(k[1])); if (L.length < 130 || n - L.at(-1)[0] > 6 * J) throw Error("clôtures " + s + " " + L.length); out[s] = L.map((k) => sig(k[1]));
-  }));
+  for (const [s] of VALEURS[v]) {
+    const u = v === "c" ? paire(s) : `${s}xUSD&asset_class=tokenized_asset`;
+    let L = (Object.entries((await lire(`https://api.kraken.com/0/public/OHLC?interval=1440&pair=${u}`)).result || {}).find((e) => e[0] !== "last")?.[1] || []).map((k) => [k[0] * 1e3, +k[4]]).filter((k) => k[0] + J <= n && (v === "c" || ![0, 6].includes(new Date(k[0]).getUTCDay())));
+    L = L.filter((k) => num(k[1])); if (L.length < 130 || n - L.at(-1)[0] > 6 * J) throw Error("clôtures " + s + " " + L.length); out[s] = L.slice(-420).map((k) => sig(k[1]));
+  }
   g.clot = { ...g.clot, ...out };
 }
 export const val = (g, s) => { const x = g.tr[s]; return x.q ? x.q * (g.px[s]?.p || x.en) : 0; };
