@@ -185,7 +185,8 @@ for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2'], ['bot
   if (BKEY === 'bot3') S.bot3.rocket = true;
   try {
     const b = S[BKEY], cap = +b.cap || 200;
-    let list = b.all !== false ? ['BTC', 'ETH', ...top50.map((x) => x.c)].filter((k, i, a) => a.indexOf(k) === i && !MEME.has(k)).slice(0, 50) : ['BTC', ...(b.coins || [])];
+    const uni = b.all !== false ? S.uni || BotEngine.UNI0 : undefined; // liste datée, la même que dans l'appli
+    let list = uni ? Object.keys(uni) : ['BTC', ...(b.coins || [])];
     const data = {};
     for (const k of list) {
       if (!daily[k]) try { daily[k] = (await get(`/${k}-EUR/candles?interval=1d&limit=1000`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((a, b) => a.t - b.t); } catch (e) {}
@@ -195,7 +196,7 @@ for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2'], ['bot
     const live = Object.fromEntries(Object.keys(data).filter((k) => price[k]).map((k) => [k, price[k].p]));
     let news = []; try { news = JSON.parse(fs.readFileSync('actus/actus.json', 'utf8')).items || []; } catch (e) {}
     const st0 = b.fresh && !b.intra ? Math.ceil(b.start / 864e5) * 864e5 : Math.floor(b.start / 864e5) * 864e5;
-    const T = Date.now(), play = (h1) => BotEngine.run(data, { start: st0, now: T, cfg, live, pauses: b.pauses || [], news, startExact: b.intra ? b.start : 0, px0: b.px0, h1 });
+    const T = Date.now(), play = (h1) => BotEngine.run(data, { start: st0, now: T, cfg, live, pauses: b.pauses || [], news, startExact: b.intra ? b.start : 0, px0: b.px0, h1, uni });
     // robot 2 : prix par heure des cryptos détenues (règle « vendre à 10 % sous le plus haut »). S'ils manquent, pas de calcul : jamais de fausse alerte de vente.
     const R = play(await BotEngine.needH1(play, cfg, async (k, from, to) => (await get(`/${k}-EUR/candles?interval=1h&start=${from}&end=${to}&limit=1440`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((x, y) => x.t - y.t), null, T));
     const sum = { val: R.val, cap, open: R.open.length }; if (BKEY === 'bot') bot = sum; else if (BKEY === 'bot2') bot2 = sum; else bot3 = sum;

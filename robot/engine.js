@@ -20,6 +20,15 @@
   const H = 36e5;
   const NEWS_FROM = Date.UTC(2026, 11, 19, 15); // filtre des mauvaises nouvelles actif à partir du 19/12/2026
   const LOCK_FROM = Date.UTC(2026, 11, 29, 13); // robot 2 : vendre à 10 % sous le plus haut, à partir du 29/12/2026 à 14 h (Bruxelles)
+  // les 43 cryptos surveillées le 29/12/2026 : point de départ de la liste datée
+  const UNI0 = Object.fromEntries('BTC ETH XRP HYPE SOL ADA ICNT TAO HOME ONDO NEAR FRAX SUI UNI BANANA LINK VVV WLFI FET ALGO ZEC HBAR EDEN BEL ENA QNT CC AAVE LTC XLM O CAP MON STRK RAY DIA RENDER KMNO BNB ACH HUMA WLD AEVO'.split(' ').map(k => [k, [[0, 0]]]));
+  // met la liste datée à jour avec la liste du moment (l'appelant l'enregistre)
+  function uniNext(uni, list, now) {
+    const u = {}; for (const k in uni) u[k] = uni[k].map(x => x.slice());
+    const S = new Set(list); for (const k of S) { const a = u[k] || (u[k] = []); if (!a.length || a[a.length - 1][1]) a.push([now, 0]); }
+    for (const k in u) { const x = u[k][u[k].length - 1]; if (!S.has(k) && !x[1]) x[1] = now; }
+    return u;
+  }
   const DEFAULTS = {
     cap: 200,            // argent fictif de départ (€)
     riskPct: 1,          // % du capital risqué par position
@@ -49,6 +58,8 @@
     dayGoalEur: 0,       // si > 0 : objectif de gain PAR JOUR en € : dès qu'il est atteint, il vend tout et n'achète plus ce jour-là
     dayLossEur: 0,       // si > 0 : perte max PAR JOUR en € : les achats sont réduits pour que, même si tous les stops sont touchés, la journée ne perde pas plus ; il vend tout si la journée perd ce montant
     lockTrail: 0,        // si > 0 : vend dès que le prix passe ce % sous son plus haut depuis l'achat (10 : monté à 160 → vendu à 144)
+    lockGain: false,     // true : seulement quand cette vente garde un gain, frais compris ; avant, le stop habituel reste seul
+    lockCool: false,     // true : après cette vente, il attend coolBars bougies avant de racheter la même crypto (il en prend une autre)
     lockFrom: 0,         // heure d'effet de cette règle : avant, rien ne change (les trades déjà faits restent les mêmes)
     maxLossEur: 0        // si > 0 : arrêt définitif après cette perte réalisée (mode « mois fictif »)
   };
@@ -83,6 +94,9 @@
     let cash = cfg.cap, realized = 0, halted = false, dayDone = null, dayEq0 = cfg.cap, pauseMonth = null, monthStartEq = cfg.cap, curMonth = null;
     const pos = {}, ops = [], trades = [], curve = [], cool = {}, events = [], blocked = [];
     const h1i = {}; if (cfg.lockTrail > 0 && opts.h1) for (const k in opts.h1) { const m = h1i[k] = new Map(); for (const x of opts.h1[k] || []) { const d = Math.floor(x.t / BAR) * BAR; if (!m.has(d)) m.set(d, []); m.get(d).push(x); } }
+    // liste datée : { COIN: [[début, fin ou 0], …] }. Une crypto n'est achetée que si elle était dans la liste au moment de la décision,
+    // pour que les trades déjà faits ne changent plus quand la liste des plus échangées change.
+    const inUni = (k, T) => !opts.uni || (opts.uni[k] || []).some(x => T >= x[0] && (!x[1] || T < x[1]));
     const stopOf = p => Math.max(p.stop, p.lock || 0);
     // vendre à lockTrail % sous le plus haut : renvoie { t, px } si la position est vendue par cette règle pendant la bougie t
     const lockStep = (k, p, t, b) => {
@@ -104,7 +118,7 @@
       }
       return null;
     };
-    const raise = p => { if (p.pk > p.px) p.lock = Math.max(p.lock || 0, p.pk * (1 - cfg.lockTrail / 100)); };
+    const raise = p => { if (cfg.lockGain ? p.pk * (1 - cfg.lockTrail / 100) >= p.px * (1 + 2 * fee + slip) : p.pk > p.px) p.lock = Math.max(p.lock || 0, p.pk * (1 - cfg.lockTrail / 100)); };
     let pending = []; // ordres d'achat décidés à la clôture, exécutés à l'ouverture suivante
     let prevEq = null, dayBlock = false;
 
@@ -167,7 +181,7 @@
         // objectif du jour : prix où cette crypto, à elle seule, gagne l'objectif depuis le début de la journée
         if (cfg.dayGoalEur > 0) p.tgt = (p.t === t ? p.px : b.o) + cfg.dayGoalEur / (p.q * (1 - fee));
         const lk = lockStep(k, p, t, b);
-        if (lk) { sell(k, lk.t, lk.px, 'le prix a perdu ' + cfg.lockTrail + ' % depuis son plus haut (' + (p.pk >= p.px ? '+' : '') + ((p.pk / p.px - 1) * 100).toFixed(1).replace('.', ',') + ' % depuis l’achat)'); continue; }
+        if (lk) { sell(k, lk.t, lk.px, 'le prix a perdu ' + cfg.lockTrail + ' % depuis son plus haut (' + (p.pk >= p.px ? '+' : '') + ((p.pk / p.px - 1) * 100).toFixed(1).replace('.', ',') + ' % depuis l’achat)'); if (cfg.lockCool) cool[k] = t + cfg.coolBars * BAR; continue; }
         // jour de l'achat dans la journée : on ne sait pas si le plus bas est venu avant ou après l'achat → on regarde la clôture
         if (p.intra && p.t === t) { if (b.c <= p.stop && t + BAR <= NOW + 1) { sell(k, t + BAR - 1, b.c, 'stop de protection'); continue; } p.last = b.c; p.hi = Math.max(p.hi, b.c); continue; }
         if (b.l <= p.stop) { sell(k, t + BAR - 1, Math.min(p.stop, b.o), p.stop >= p.px ? 'stop suiveur (gain protégé)' : 'stop de protection'); continue; }
@@ -213,7 +227,7 @@
       // 5. chercher les cassures en tendance
       const cand = [];
       for (const k of coins) {
-        if (pos[k] || (cool[k] && t < cool[k])) continue;
+        if (pos[k] || (cool[k] && t < cool[k]) || !inUni(k, t + BAR)) continue;
         const A = data[k], i = idx[k].get(t); if (i == null || i < Math.max(cfg.trendLen, cfg.breakLen, cfg.momLen, cfg.atrLen) + 1) continue;
         const c = A[i].c, mT = sma(A, i, cfg.trendLen), mF = sma(A, i, cfg.fastLen);
         if (!(c > mT && mF > mT)) continue;
@@ -247,7 +261,7 @@
       if (need > 0) {
         const all = [];
         for (const k of coins) {
-          if (pos[k] || (cool[k] && t < cool[k])) continue;
+          if (pos[k] || (cool[k] && t < cool[k]) || !inUni(k, t + BAR)) continue;
           const A = data[k], i = idx[k].get(t); if (i == null || i < Math.max(cfg.trendLen, cfg.momLen, cfg.atrLen) + 1) continue;
           const c = A[i].c, mT = sma(A, i, cfg.trendLen), mom = (c / A[i - cfg.momLen].c - 1) * 100, a = atr(A, i, cfg.atrLen); if (!a || !mT) continue;
           if (cfg.newsBlockDays > 0 && opts.news && k !== 'BTC' && k !== 'ETH' && t + BAR >= NEWS_FROM &&
@@ -372,9 +386,10 @@
     if (s.intra) { c.dayGoalEur = +s.dayGoalEur || 100; c.dayLossEur = +s.dayLossEur || 50; c.maxLossEur = 0;
       if (!s.rocket) Object.assign(c, { lockTrail: 10, lockFrom: backtest ? 0 : LOCK_FROM }); } // robot 2 : +100 € / −50 € par jour, recommence chaque jour
     // robot 3 « Fusée » : tout son argent sur UNE crypto, la plus forte hausse sur 7 jours, sans attendre le Bitcoin ; vend dès −8 %
-    if (s.rocket) Object.assign(c, { intraEntry: true, regimeLen: 0, momLen: 7, btc200: false, minPos: 1, maxPos: 1, maxWeightPct: 100, riskPct: 100, stopMin: 8, stopMax: 8, monthLossPct: 0, dayLossPct: 0, dayGoalEur: 0, dayLossEur: 0, maxLossEur: 0 });
+    if (s.rocket) Object.assign(c, { intraEntry: true, regimeLen: 0, momLen: 7, btc200: false, minPos: 1, maxPos: 1, maxWeightPct: 100, riskPct: 100, stopMin: 8, stopMax: 8, monthLossPct: 0, dayLossPct: 0, dayGoalEur: 0, dayLossEur: 0, maxLossEur: 0,
+      lockTrail: 5, lockGain: true, lockCool: true, lockFrom: backtest ? 0 : LOCK_FROM }); // une fois en gain : vend dès que le prix perd 5 % depuis son plus haut, puis prend une autre crypto
     delete c.stopLossTotalPct; return c;
   }
 
-  return { DEFAULTS, NAMES, PROFILES, LOCK_FROM, needH1, profKey, profileCfg, run, stats, scan, group, sma, atr };
+  return { DEFAULTS, NAMES, PROFILES, LOCK_FROM, UNI0, uniNext, needH1, profKey, profileCfg, run, stats, scan, group, sma, atr };
 });
