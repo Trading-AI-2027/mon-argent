@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr" data-ville="c"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#080618">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Levier">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><title>Levier Capital</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap"><style>/*CSS*/</style></head><body>
+<canvas id="st" hidden aria-label="Vue 3D. Fais glisser pour tourner, pince pour zoomer."></canvas><div id="lb" aria-hidden="true"></div>
+<header><div class="tl"><h1>Levier Capital</h1><span class="bad">Argent fictif</span></div><div class="seg"><button data-ville="c"><b>Crypto</b><span id="sc">…</span></button><button data-ville="b"><b>Bourse</b><span id="sb">…</span></button></div></header>
+<div id="pt" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="40 17"/></svg></div>
+<main>
+<section class="v" id="v-argent"><p class="big" id="tot">…</p><p id="dt"></p><svg id="co" preserveAspectRatio="none" aria-hidden="true"></svg><p class="s" id="cl"></p>
+<h2 id="cn"></h2><div class="li"><b id="cv"></b><b id="cg"></b></div><div class="bar"><i id="cb"></i></div><div class="li s"><span id="ci"></span><span id="cf"></span></div>
+<div class="st"><b id="mt"></b><p id="mx"></p><p class="s" id="mn" style="margin-top:6px"></p></div>
+<h2>Placements</h2><div id="pl"></div><h2>Derniers ordres</h2><div id="or"></div>
+<h2>Ajouter ou retirer</h2><p class="s" id="cw"></p><div class="cap"><button data-cap="-1">Retirer</button><input id="ca" type="number" inputmode="decimal" min="1" value="100" aria-label="Montant en euros"><span>€</span><button class="go" data-cap="1">Ajouter</button></div></section>
+<section class="v" id="v-traders" hidden><h2 id="tn" style="margin-top:4px"></h2><p class="s">Un trader par valeur. Chacun peut décider une fois par jour, et la plupart du temps il ne fait rien.</p><div id="tr"></div></section>
+<section class="v" id="v-preuves" hidden><h2 style="margin-top:4px">Pourquoi ces règles</h2><!--PREUVES--><h2>Réglages</h2><button id="rz" style="width:100%">Repartir à 500 €</button></section>
+</main><div id="ti" hidden><h2></h2><p></p></div><div id="fi" hidden></div><div id="to" role="status" hidden></div>
+<nav aria-label="Pages"><button data-p="argent">Argent</button><button data-p="ville">Ville</button><button data-p="salle">Salle</button><button data-p="traders">Traders</button><button data-p="preuves">Preuves</button></nav>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" defer></script>
+<script>/*JS*/</script></body></html>

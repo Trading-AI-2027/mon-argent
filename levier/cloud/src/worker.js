@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import { moteur } from "./moteur.js";
-const SITE = "https://trading-ai-2027.github.io", MAX = 5, MIN = 60e3, ABSENT = 14 * 864e5;
+import { neuf, tour, commande, vue, total, MISE, VILLES } from "./jeu.js";
+const SITE = "https://trading-ai-2027.github.io", MAX = 5, MIN = 3e5, ABSENT = 14 * 864e5;
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json", "access-control-allow-origin": SITE, vary: "origin", "cache-control": "no-store" } });
 
 // Liste des parties : cinq au maximum, pour rester dans le plan gratuit
@@ -19,49 +19,41 @@ export class Registre extends DurableObject {
 // Une partie : sa base de données et ses traders
 export class Caisse extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.m = null; this.file = Promise.resolve();
+    super(ctx, env); this.g = null; this.file = Promise.resolve();
     for (const s of ["CREATE TABLE IF NOT EXISTS etat(k TEXT PRIMARY KEY, v TEXT)", "CREATE TABLE IF NOT EXISTS ordres(id INTEGER PRIMARY KEY AUTOINCREMENT, h INTEGER, trader TEXT, valeur TEXT, achat INTEGER, montant REAL, gain REAL, raison TEXT)", "CREATE TABLE IF NOT EXISTS caisse(h INTEGER PRIMARY KEY, total REAL)"]) ctx.storage.sql.exec(s);
   }
   lit(k) { const r = this.ctx.storage.sql.exec("SELECT v FROM etat WHERE k = ?", k).toArray()[0]; return r ? JSON.parse(r.v) : null; }
-  ecrit(k, v) { this.ctx.storage.sql.exec("INSERT INTO etat VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, typeof v === "string" ? v : JSON.stringify(v)); }
+  ecrit(k, v) { this.ctx.storage.sql.exec("INSERT INTO etat VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, JSON.stringify(v)); }
   // une chose à la fois : un ordre du téléphone n'arrive jamais au milieu d'un tour
   seul(f) { const p = this.file.then(f, f); this.file = p.catch(() => {}); return p; }
-  ouvre() { if (this.m) return this.m; const s = this.lit("partie"); if (!s) return null; const m = moteur(); m.charge(s, this.lit("bougies")); return this.m = m; }
-  garde(m) {
-    const q = this.ctx.storage.sql, d = this.lit("dernier") || 0, N = m.mv().filter((o) => o.h > d);
-    for (const o of N) q.exec("INSERT INTO ordres(h, trader, valeur, achat, montant, gain, raison) VALUES(?, ?, ?, ?, ?, ?, ?)", o.h, o.n, o.s, o.b ? 1 : 0, o.v || 0, o.g || 0, o.w || "");
-    if (N.length) this.ecrit("dernier", Math.max(...N.map((o) => o.h)));
-    const r = Date.now(); this.ecrit("partie", m.plain()); this.ecrit("vue", { r, d: m.etat() });
-    return r;
+  ouvre() {
+    if (this.g) return this.g; let g = this.lit("jeu");
+    if (!g) { // reprise de l'ancienne version : même mise, même total, tout est vendu puis partagé entre les deux villes
+      const q = this.ctx.storage.sql, v = this.lit("vue"); if (!v?.d?.ag) return null;
+      const H = q.exec("SELECT h, total FROM caisse ORDER BY h").toArray(), t = H.length ? H.at(-1).total * 0.999 : MISE + (v.d.dep || 0), pas = Math.max(1, Math.ceil(H.length / 200));
+      g = neuf(t, v.d.dep || 0, v.d.t0 || Date.now(), H.filter((_, i) => i % pas === 0).map((x) => [x.h, x.total])); g.avant = { total: t, mise: MISE + (v.d.dep || 0) };
+      this.g = g; this.garde(g); this.ecrit('avant_v3', v); q.exec("DELETE FROM etat WHERE k IN ('partie', 'bougies', 'vue', 'dernier')");
+    }
+    return this.g = g;
   }
-  rep(r, extra) {
-    const v = this.lit("vue"); if (!v) return { neuf: true };
-    const n = this.ctx.storage.sql.exec("SELECT max(id) AS c FROM ordres").one().c || 0;
-    return { r: v.r, h: v.d.h, n, ...(r === v.r ? {} : { d: v.d }), ...extra };
+  garde(g) {
+    const q = this.ctx.storage.sql, d = g.ecrit || 0;
+    for (const o of g.mv) if (o.h > d) q.exec("INSERT INTO ordres(h, trader, valeur, achat, montant, gain, raison) VALUES(?, ?, ?, ?, ?, ?, ?)", o.h, o.n, o.s, o.b, o.e, o.g ?? 0, o.r);
+    if (g.mv.length) g.ecrit = g.mv.at(-1).h; g.mv = g.mv.slice(-60); g.r = Date.now(); this.ecrit("jeu", g);
   }
-  async vu() { const n = Date.now(); if (n - (this.lit("vu") || 0) > 36e5) this.ecrit("vu", n); if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(n + 2e3); }
-  async etat(r) { if (this.lit("vue")) await this.vu(); return this.rep(r); }
-  async creer(d) {
-    return this.seul(async () => {
-      if (!this.lit("vue")) { const m = moteur(); m.charge(d); this.ecrit("dernier", Math.max(0, ...m.mv().map((o) => o.h))); this.m = m; this.garde(m); }
-      await this.vu(); return this.rep(0);
-    });
-  }
-  async cmd(c) { return this.seul(async () => { const m = this.ouvre(); if (!m) return { neuf: true }; const msg = await m.cmd(c); this.garde(m); return this.rep(0, { msg }); }); }
-  async fin() { return this.seul(async () => { this.m = null; await this.ctx.storage.deleteAlarm(); for (const t of ["etat", "ordres", "caisse"]) this.ctx.storage.sql.exec(`DELETE FROM ${t}`); return { fini: true }; }); }
+  rep(g, r, extra) { return { r: g.r, h: g.r, ...(r === g.r ? {} : { d: vue(g) }), ...extra }; }
+  async vu() { const n = Date.now(); if (n - (this.lit("vu") || 0) > 36e5) this.ecrit("vu", n); if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(n + 1e3); }
+  async etat(r) { return this.seul(async () => { const g = this.ouvre(); if (!g) return { neuf: true }; await this.vu(); return this.rep(g, r); }); }
+  async creer() { return this.seul(async () => { let g = this.ouvre(); if (!g) { g = this.g = neuf(); await tour(g); this.garde(g); } await this.vu(); return this.rep(g, 0); }); }
+  async cmd(c) { return this.seul(async () => { const g = this.ouvre(); if (!g) return { neuf: true }; const msg = commande(g, c); if (VILLES.some((v) => !g.villes[v].fait)) await tour(g); this.garde(g); return this.rep(g, 0, { msg }); }); }
   async bilan() { return this.lit("bilan"); }
+  async fin() { return this.seul(async () => { this.g = null; await this.ctx.storage.deleteAlarm(); for (const t of ["etat", "ordres", "caisse"]) this.ctx.storage.sql.exec(`DELETE FROM ${t}`); return { fini: true }; }); }
   async alarm() {
     const n = Date.now(); if (n - (this.lit("vu") || n) > ABSENT) return;
     await this.ctx.storage.setAlarm(n + MIN);
     await this.seul(async () => {
-      const m = this.ouvre(); if (!m) return; const b = this.lit("bilan") || { t: 0 }; b.t++;
-      try {
-        Object.assign(b, await m.tour()); b.hist = await m.hist1();
-        this.garde(m); if (b.t % 10 === 0) this.ecrit("bougies", m.mo());
-        if (b.t % 5 === 0) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO caisse VALUES(?, ?)", n, m.total());
-        b.ok = n; b.err = null;
-      } catch (e) { b.err = String(e?.stack || e).slice(0, 400); this.m = null; }
-      b.ms = Date.now() - n; this.ecrit("bilan", b); console.log("bilan " + JSON.stringify({ ...b, total: this.m?.total(), ordres: this.m?.mv().length }));
+      let b = {}; try { const g = this.ouvre(); if (!g) return; b = await tour(g); this.garde(g); b.total = Math.round(total(g) * 100) / 100; b.n = g.mv.length; } catch (e) { b.err = String(e?.stack || e).slice(0, 400); this.g = null; }
+      b.t = n; b.ms = Date.now() - n; this.ecrit("bilan", b); console.log("bilan " + JSON.stringify(b));
     });
   }
 }
@@ -79,7 +71,7 @@ export default {
       if (q.op === "fin") { await env.REGISTRE.getByName("liste").retire(q.id); return json(await c.fin()); }
       if (q.op === "bilan") return json(await c.bilan());
       if (q.op === "cmd" && q.cmd && typeof q.cmd === "object") return json(await c.cmd(q.cmd));
-      if (q.op === "creer" && typeof q.d === "string") { if (!(await env.REGISTRE.getByName("liste").place(q.id))) return json({ plein: true }); return json(await c.creer(q.d)); }
+      if (q.op === "creer") { if (!(await env.REGISTRE.getByName("liste").place(q.id))) return json({ plein: true }); return json(await c.creer()); }
     } catch (e) { console.error(e?.stack || e); return json({ err: "interne" }, 500); }
     return json({ err: "demande" }, 400);
   },
