@@ -117,7 +117,7 @@ html:has(body.intro-on),body.intro-on{overflow:hidden;height:100%;overscroll-beh
 <body>
 <script>
 /* Version de l'appli + décide si la cinématique de mise à jour doit jouer (avant l'intro). */
-window.__APPV='104';
+window.__APPV='105';
 (function(){try{
   var A=+window.__APPV,vu=+(localStorage.getItem('versionVue')||0);
   /* page en cache plus ancienne que la dernière version vue : on recharge la bonne, sans cinématique */
@@ -135,7 +135,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();last=n},{passive:false});})();
 </script>
 <script src="intro.js?v=6"></script>
-<script src="bot/engine.js?v=23"></script>
+<script src="bot/engine.js?v=24"></script>
 <script src="robot4/engine.js?v=1"></script>
 <main id="app"><p>Chargement…</p></main>
 <button id="menubtn" aria-label="Ouvrir le menu" aria-controls="nav" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -1086,7 +1086,7 @@ function render(){
   if(view==='reports'){if(repMode==='fictif')drawPReports();else drawReports();drawAuto()}
   if(view==='fictif'&&fTab==='robot'&&botSub==='suivi')drawBChart();
   if(view==='fictif'&&BK==='bot4')r4Tick();
-  if(view==='fictif'){const c=botCfg();if(c.on&&!botBusy&&!(botErr&&Date.now()-botErrAt<30000)&&(!botData||botData.key!==botKey(c)||Date.now()-botAt>300000))botLoad().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()})}
+  if(view==='fictif'){const c=botCfg();if(c.on&&!botBusy&&!(botErr&&Date.now()-botErrAt<30000)&&(!botData||botData.key!==botKey(c)||(BK==='bot2'&&botData.bk!==BK)||Date.now()-botAt>300000))botLoad().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()})}
   if(view==='fictif'&&fTab!=='robot'&&pDet)drawPCoin();
   if(view==='fictif'&&fTab!=='robot'){if(S.paper&&!pDet){drawPChart();pPreview()}if(!market&&!marketLoading)getMarket().then(()=>{if(view==='fictif'&&!document.activeElement.matches('input,select'))render()});if(!allPAt)getAllP().then(()=>{if(view==='fictif')render()})}
   if(view==='add'){const f=document.getElementById('f');f.elements.ts.value=localInput(Date.now());syncForm(f)}
@@ -1487,8 +1487,11 @@ async function bvTopLoad(){if(bvTop&&Date.now()-bvTopAt<36e5)return;try{const r=
   const t=L.filter(x=>!STABLE.has(x.c)).sort((a,b)=>b.vq-a.vq).slice(0,50).map(x=>x.c);if(t.length>=10){bvTop=t;bvTopAt=Date.now()}}catch(e){}}
 async function botLoad(){
   if(botBusy)return;botBusy=true;
-  try{await withTimeout((async()=>{await bvTopLoad();const c0=botCfg();if(c0.all&&!market&&!bvTop)await withTimeout(getMarket(),12000,'Marché trop lent').catch(()=>{});const c=botCfg();
-    botData={key:botKey(c),d:await botFetch(c.list,c.start-230*864e5)};botAt=Date.now();botErr='';})(),45000,'Les prix mettent trop de temps à arriver (connexion lente).')
+  try{await withTimeout((async()=>{await bvTopLoad();const c0=botCfg();if(c0.all&&!market&&!bvTop)await withTimeout(getMarket(),12000,'Marché trop lent').catch(()=>{});const c=botCfg(),bk=BK;
+    const d=await botFetch(c.list,c.start-230*864e5),now=Date.now(),ec=engCfg(c),old=botData&&botData.key===botKey(c)&&botData.bk===bk?botData.h1:null;
+    // robot 2 : prix par heure des cryptos qu'il détient, pour la règle « garder la moitié du plus haut gain »
+    const h1=await BotEngine.needH1(h=>botPlay(c,ec,d,h,now),ec,async(k,a,b)=>{const r=await tfetch(`${API}/${k}-EUR/candles?interval=1h&start=${a}&end=${b}&limit=1440`,{cache:'no-store'});if(r.status===400||r.status===404)return[];if(!r.ok)throw new Error('Les prix par heure ne répondent pas ('+r.status+')');return (await r.json()).map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]})).sort((x,y)=>x.t-y.t)},old,now);
+    botData={key:botKey(c),bk,d,h1};botAt=Date.now();botErr='';})(),45000,'Les prix mettent trop de temps à arriver (connexion lente).')
   }catch(e){botErr=e.message;botErrAt=Date.now()}
   botBusy=false;
 }
@@ -1496,10 +1499,11 @@ const botLive=d=>{const o={};for(const k in d){const v=pPrice(k);if(v)o[k]=v}ret
 // « Maintenant » : il part vraiment de zéro, sans rejouer la journée en cours. Son premier achat possible est à la prochaine bougie (1 h du matin).
 // robot 2 (achats dans la journée) : il peut acheter dès le jour où il est lancé
 const botStart0=c=>c.fresh&&!c.intra?Math.ceil(c.start/864e5)*864e5:Math.floor(c.start/864e5)*864e5;
+const botPlay=(c,ec,d,h1,now)=>BotEngine.run(d,{start:botStart0(c),now,cfg:ec,live:botLive(d),pauses:c.pauses||[],news:actus?actus.items:[],startExact:c.intra?c.start:0,px0:c.px0,h1});
 function botRun(){
-  const c=botCfg();if(!botData||!window.BotEngine)return null;
+  const c=botCfg();if(!botData||!window.BotEngine||(BK==='bot2'&&botData.bk!==BK))return null;
   const st0=botStart0(c);
-  const R=BotEngine.run(botData.d,{start:st0,now:Date.now(),cfg:engCfg(c),live:botLive(botData.d),pauses:c.pauses||[],news:actus?actus.items:[],startExact:c.intra?c.start:0,px0:c.px0});
+  const R=botPlay(c,engCfg(c),botData.d,botData.h1,Date.now());
   R.ops=R.ops.filter(o=>o.t>=st0).reverse();R.cfg=Object.assign(R.cfg,{cap:c.cap});return R;
 }
 const botPaused=c=>!!(c.pauses&&c.pauses.length&&!c.pauses[c.pauses.length-1][1]);
@@ -1550,7 +1554,7 @@ function robotView(){
   if(BK==='bot4')return robot4View();
   const c=botCfg(),sub=(!c.on||botEdit)&&botSub==='suivi'?'reglages':botSub;
   const head=`<div class="tabs mtabs r4tabs" style="margin-top:8px">${[['bot','🤖 Robot 1'],['bot2','⚡ Robot 2'],['bot3','🚀 Robot 3'],['bot4','🌐 Robot 4']].map(([k,t])=>`<button class="${BK===k?'sel':''}" data-bk="${k}">${t}</button>`).join('')}</div>
-  <div class="muted" style="font-size:12px;margin:6px 4px 0">${BK==='bot3'?'🚀 Robot 3 « Fusée » : tout son argent sur UNE seule crypto, celle qui monte le plus vite (hausse sur 7 jours), sans attendre le Bitcoin. Il vend dès qu’elle perd 8 % (ou plus tard avec le stop suiveur quand elle monte), puis saute sur la nouvelle plus forte. Test 2020-2026 : x2 en un mois environ 1 mois sur 25, mais pire baisse −85 %. Très risqué : son argent est à part.':BK==='bot2'?'Robot 2 : achète dans la journée, dès que le prix dépasse son plus haut des 20 derniers jours (vérifié toutes les 10 à 30 min). Il choisit les cryptos qui montent le plus vite (hausse sur 7 jours). Il n’achète que quand la météo du marché est bonne (Bitcoin au-dessus de sa moyenne 50 jours) : quand elle est mauvaise, il garde son argent. Par beau temps, il garde entre 3 et 5 cryptos (20 % de son argent chacune) : quand il en vend une et qu’il lui en reste moins de 3, il en rachète une autre à l’ouverture suivante (1 h du matin), parmi les plus fortes du moment. Chaque crypto est vendue au plus tard à −10 %. Chaque jour, il vise +100 € : dès que c’est atteint, il vend tout et reprend le lendemain. Il ne doit pas perdre plus de 50 € par jour : il réduit ses achats pour que, même si tous ses stops sont touchés, la journée reste au-dessus de −50 €, et il vend tout si elle les perd. Son argent est à part.':'Robot 1 : décide ses achats une fois par jour, à 1 h du matin. Son argent est à part.'}</div>
+  <div class="muted" style="font-size:12px;margin:6px 4px 0">${BK==='bot3'?'🚀 Robot 3 « Fusée » : tout son argent sur UNE seule crypto, celle qui monte le plus vite (hausse sur 7 jours), sans attendre le Bitcoin. Il vend dès qu’elle perd 8 % (ou plus tard avec le stop suiveur quand elle monte), puis saute sur la nouvelle plus forte. Test 2020-2026 : x2 en un mois environ 1 mois sur 25, mais pire baisse −85 %. Très risqué : son argent est à part.':BK==='bot2'?'Robot 2 : achète dans la journée, dès que le prix dépasse son plus haut des 20 derniers jours (vérifié toutes les 10 à 30 min). Il choisit les cryptos qui montent le plus vite (hausse sur 7 jours). Il n’achète que quand la météo du marché est bonne (Bitcoin au-dessus de sa moyenne 50 jours) : quand elle est mauvaise, il garde son argent. Par beau temps, il garde entre 3 et 5 cryptos (20 % de son argent chacune) : quand il en vend une et qu’il lui en reste moins de 3, il en rachète une autre à l’ouverture suivante (1 h du matin), parmi les plus fortes du moment. Chaque crypto est vendue au plus tard à −10 %. Chaque jour, il vise +100 € : dès que c’est atteint, il vend tout et reprend le lendemain. Il ne doit pas perdre plus de 50 € par jour : il réduit ses achats pour que, même si tous ses stops sont touchés, la journée reste au-dessus de −50 €, et il vend tout si elle les perd. Depuis le 29/12 à 14 h, dès qu’une crypto a gagné 10 %, il la vend au plus tard quand elle reperd la moitié de son plus haut gain (+20 % puis retour à +10 % : il vend). Son argent est à part.':'Robot 1 : décide ses achats une fois par jour, à 1 h du matin. Son argent est à part.'}</div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 4px 0"><h1 style="margin:0">${BK==='bot3'?'🚀 Robot 3':BK==='bot2'?'⚡ Robot 2':'🤖 Robot 1'}</h1><span class="muted">${c.on?esc(PNAME[profK(c)])+' · '+eur(c.cap):'pas lancé'}</span></div>
   <div class="tabs" style="margin-top:10px">${[['suivi','Suivi'],['reglages','Réglages'],['test','Test'],['comment','Règles']].map(([k,t])=>`<button class="${sub===k||(k==='reglages'&&sub==='reel')?'sel':''}" data-bsub="${k}">${t}</button>`).join('')}</div>`;
   if(sub==='test')return head+backtestView();
@@ -1581,7 +1585,7 @@ function robotView(){
    <div class="muted" style="margin-top:10px"><span class="up">━</span> monte · <span class="down">━</span> descend · ┄ argent de départ</div>
    <div class="muted" style="font-size:12px;margin-top:6px">Depuis le ${esc(shortDT(c.start))} · surveille ${Object.keys(botData.d).length} cryptos</div></section>
   <button class="main" data-bsub="reglages" style="width:100%;margin:4px 0 0">⚙️ Réglages du robot</button>
-  <section class="card"><h2>Ses cryptos</h2>${R.open.length?R.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(o.gain)}">${o.gain>0?'▲':o.gain<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(o.coin)}</b> <span class="s">${esc(fullName(o.coin))}</span><div class="s">payé ${eur(o.cost)} à ${eurP(o.px)} · stop ${eurP(o.stop)}${o.tgt?' · objectif '+eurP(o.tgt):''}</div></div></div><div class="r"><b>${eur(o.val)}</b><div class="chg ${cls(o.gain)}">${sgn(o.gain)} (${pct(o.gain/o.cost*100)})</div></div></div>`).join(''):'<p class="muted">Aucune crypto pour le moment. Il attend un signal.</p>'}</section>
+  <section class="card"><h2>Ses cryptos</h2>${R.open.length?R.open.map(o=>`<div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="arw ${cls(o.gain)}">${o.gain>0?'▲':o.gain<0?'▼':'■'}</span><div style="min-width:0"><b>${esc(o.coin)}</b> <span class="s">${esc(fullName(o.coin))}</span><div class="s">payé ${eur(o.cost)} à ${eurP(o.px)} · ${o.lock?'🔒 vend à':'stop'} ${eurP(o.stop)}${o.tgt?' · objectif '+eurP(o.tgt):''}</div></div></div><div class="r"><b>${eur(o.val)}</b><div class="chg ${cls(o.gain)}">${sgn(o.gain)} (${pct(o.gain/o.cost*100)})</div></div></div>`).join(''):'<p class="muted">Aucune crypto pour le moment. Il attend un signal.</p>'}</section>
   ${weatherCard(sc)}
   ${robotNewsCard(R)}${bourseCard()}
   <section class="card"><h2>Historique</h2>${R.ops.length?R.ops.slice(0,40).map(o=>`<div class="row"><div><b class="${o.type==='achat'?'up':'down'}">${o.type==='achat'?'Achat':'Vente'}</b> ${esc(o.coin)}<div class="s">${esc(shortDT(o.t))} · à ${eurP(o.price)} · ${esc(o.why)}</div></div><div class="r"><b>${eur(o.eur)}</b>${o.res!=null?`<div class="chg ${cls(o.res)}">${sgn(o.res)}</div>`:''}</div></div>`).join(''):'<p class="muted">Pas encore d’opération : aucun signal pour le moment.</p>'}
