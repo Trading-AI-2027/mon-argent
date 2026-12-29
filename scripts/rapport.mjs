@@ -196,7 +196,7 @@ for (const [BKEY, LBL] of [['bot', '🤖 Robot'], ['bot2', '⚡ Robot 2'], ['bot
     let news = []; try { news = JSON.parse(fs.readFileSync('actus/actus.json', 'utf8')).items || []; } catch (e) {}
     const st0 = b.fresh && !b.intra ? Math.ceil(b.start / 864e5) * 864e5 : Math.floor(b.start / 864e5) * 864e5;
     const T = Date.now(), play = (h1) => BotEngine.run(data, { start: st0, now: T, cfg, live, pauses: b.pauses || [], news, startExact: b.intra ? b.start : 0, px0: b.px0, h1 });
-    // robot 2 : prix par heure des cryptos détenues (règle « garder la moitié du plus haut gain »). S'ils manquent, pas de calcul : jamais de fausse alerte de vente.
+    // robot 2 : prix par heure des cryptos détenues (règle « vendre à 10 % sous le plus haut »). S'ils manquent, pas de calcul : jamais de fausse alerte de vente.
     const R = play(await BotEngine.needH1(play, cfg, async (k, from, to) => (await get(`/${k}-EUR/candles?interval=1h&start=${from}&end=${to}&limit=1440`)).map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).sort((x, y) => x.t - y.t), null, T));
     const sum = { val: R.val, cap, open: R.open.length }; if (BKEY === 'bot') bot = sum; else if (BKEY === 'bot2') bot2 = sum; else bot3 = sum;
     const IK = BKEY + 'Init', K2 = BKEY === 'bot' ? 'botK2' : BKEY === 'bot2' ? 'bot2K4' : 'bot3K1'; // K3 : règle « sans attendre le Bitcoin » du robot 2, pas de notifications pour les achats rejoués

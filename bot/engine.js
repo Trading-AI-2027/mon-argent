@@ -19,7 +19,7 @@
   'use strict';
   const H = 36e5;
   const NEWS_FROM = Date.UTC(2026, 11, 19, 15); // filtre des mauvaises nouvelles actif à partir du 19/12/2026
-  const LOCK_FROM = Date.UTC(2026, 11, 29, 13); // robot 2 : garder la moitié du plus haut gain, à partir du 29/12/2026 à 14 h (Bruxelles)
+  const LOCK_FROM = Date.UTC(2026, 11, 29, 13); // robot 2 : vendre à 10 % sous le plus haut, à partir du 29/12/2026 à 14 h (Bruxelles)
   const DEFAULTS = {
     cap: 200,            // argent fictif de départ (€)
     riskPct: 1,          // % du capital risqué par position
@@ -48,8 +48,7 @@
     volMax: 0,           // filtre : pas d'achat si l'agitation du Bitcoin (ATR %) dépasse ce seuil (0 = sans)
     dayGoalEur: 0,       // si > 0 : objectif de gain PAR JOUR en € : dès qu'il est atteint, il vend tout et n'achète plus ce jour-là
     dayLossEur: 0,       // si > 0 : perte max PAR JOUR en € : les achats sont réduits pour que, même si tous les stops sont touchés, la journée ne perde pas plus ; il vend tout si la journée perd ce montant
-    lockPct: 0,          // si > 0 : garde ce % du plus haut gain de la position (50 = la moitié), dès que le gain atteint lockStart %
-    lockStart: 10,
+    lockTrail: 0,        // si > 0 : vend dès que le prix passe ce % sous son plus haut depuis l'achat (10 : monté à 160 → vendu à 144)
     lockFrom: 0,         // heure d'effet de cette règle : avant, rien ne change (les trades déjà faits restent les mêmes)
     maxLossEur: 0        // si > 0 : arrêt définitif après cette perte réalisée (mode « mois fictif »)
   };
@@ -71,7 +70,7 @@
    * data : { COIN: [{t,o,h,l,c}] } bougies triées, de taille cfg.bar heures (t = ouverture, ms)
    * opts : { start, end, cfg, live:{COIN:prix}, h1:{COIN:[bougies 1 h]} }
    * h1 : prix par heure depuis cfg.lockFrom, pour savoir si le plus haut est venu avant ou après le plus bas d'une journée.
-   *      Sans eux, la règle « garder la moitié du gain » utilise les bougies de BAR heures, avec prudence.
+   *      Sans eux, la règle « vendre à 10 % sous le plus haut » utilise les bougies de BAR heures, avec prudence.
    */
   function run(data, opts) {
     const cfg = Object.assign({}, DEFAULTS, opts.cfg || {});
@@ -83,25 +82,29 @@
     const slip = cfg.slipPct / 100, fee = cfg.feePct / 100;
     let cash = cfg.cap, realized = 0, halted = false, dayDone = null, dayEq0 = cfg.cap, pauseMonth = null, monthStartEq = cfg.cap, curMonth = null;
     const pos = {}, ops = [], trades = [], curve = [], cool = {}, events = [], blocked = [];
-    const h1i = {}; if (cfg.lockPct > 0 && opts.h1) for (const k in opts.h1) { const m = h1i[k] = new Map(); for (const x of opts.h1[k] || []) { const d = Math.floor(x.t / BAR) * BAR; if (!m.has(d)) m.set(d, []); m.get(d).push(x); } }
+    const h1i = {}; if (cfg.lockTrail > 0 && opts.h1) for (const k in opts.h1) { const m = h1i[k] = new Map(); for (const x of opts.h1[k] || []) { const d = Math.floor(x.t / BAR) * BAR; if (!m.has(d)) m.set(d, []); m.get(d).push(x); } }
     const stopOf = p => Math.max(p.stop, p.lock || 0);
-    // garder la moitié du plus haut gain : renvoie { t, px } si la position est vendue par cette règle pendant la bougie t
+    // vendre à lockTrail % sous le plus haut : renvoie { t, px } si la position est vendue par cette règle pendant la bougie t
     const lockStep = (k, p, t, b) => {
-      if (!(cfg.lockPct > 0) || t + BAR <= cfg.lockFrom) return null;
+      if (!(cfg.lockTrail > 0)) return null;
+      // avant l'heure d'effet : on retient le plus haut depuis l'achat (le jour de l'achat : la clôture, car on ne sait pas ce qui a précédé l'achat), sans rien vendre
+      if (t + BAR <= cfg.lockFrom) { p.pk = Math.max(p.pk || p.px, p.t === t && p.intra ? b.c : b.h); return null; }
       const H1 = h1i[k] && h1i[k].get(t), fine = !!(H1 && H1.length), L = fine ? H1 : [b], D = fine ? H : BAR;
       let inside = !(p.intra && p.t === t); // jour de l'achat : on ne regarde qu'après l'heure de l'achat
       for (const x of L) {
         if (!inside) { if (x.h >= p.px / (1 + slip) * (1 - 1e-9)) inside = true; if (fine || !inside) continue; if (x.t >= cfg.lockFrom && x.t + D <= NOW + 1) { p.pk = Math.max(p.pk || p.px, x.c); raise(p); } continue; }
+        if (x.t < cfg.lockFrom) { p.pk = Math.max(p.pk || p.px, x.h); if (x.l <= p.stop) return null; continue; }
+        if (p.pk) raise(p); // plus haut déjà atteint avant l'heure d'effet : la règle s'applique tout de suite
         const s = stopOf(p);
         if (x.l <= s) return p.lock > p.stop ? { t: x.t + D - 1, px: Math.min(p.lock, x.o) } : null; // stop habituel : traité plus bas, comme avant
         if (p.tgt && x.h >= p.tgt) return null; // objectif du jour : idem
-        if (x.t < cfg.lockFrom || x.t + D > NOW + 1) continue; // heure pas terminée : son plus haut comptera à la fin de l'heure
+        if (x.t + D > NOW + 1) continue; // heure pas terminée : son plus haut comptera à la fin de l'heure
         p.pk = Math.max(p.pk || p.px, x.h); raise(p);
         if (p.lock > p.stop && x.c <= p.lock) return { t: x.t + D - 1, px: p.lock };
       }
       return null;
     };
-    const raise = p => { const g = p.q * p.pk / p.cost - 1; if (g >= cfg.lockStart / 100 - 1e-9) p.lock = Math.max(p.lock || 0, p.cost * (1 + g * cfg.lockPct / 100) / p.q); };
+    const raise = p => { if (p.pk > p.px) p.lock = Math.max(p.lock || 0, p.pk * (1 - cfg.lockTrail / 100)); };
     let pending = []; // ordres d'achat décidés à la clôture, exécutés à l'ouverture suivante
     let prevEq = null, dayBlock = false;
 
@@ -164,7 +167,7 @@
         // objectif du jour : prix où cette crypto, à elle seule, gagne l'objectif depuis le début de la journée
         if (cfg.dayGoalEur > 0) p.tgt = (p.t === t ? p.px : b.o) + cfg.dayGoalEur / (p.q * (1 - fee));
         const lk = lockStep(k, p, t, b);
-        if (lk) { sell(k, lk.t, lk.px, 'il a reperdu la moitié de son plus haut gain (' + ((p.q * p.pk / p.cost - 1) * 100).toFixed(1).replace('.', ',') + ' %) : il garde l’autre moitié'); continue; }
+        if (lk) { sell(k, lk.t, lk.px, 'le prix a perdu ' + cfg.lockTrail + ' % depuis son plus haut (' + (p.pk >= p.px ? '+' : '') + ((p.pk / p.px - 1) * 100).toFixed(1).replace('.', ',') + ' % depuis l’achat)'); continue; }
         // jour de l'achat dans la journée : on ne sait pas si le plus bas est venu avant ou après l'achat → on regarde la clôture
         if (p.intra && p.t === t) { if (b.c <= p.stop && t + BAR <= NOW + 1) { sell(k, t + BAR - 1, b.c, 'stop de protection'); continue; } p.last = b.c; p.hi = Math.max(p.hi, b.c); continue; }
         if (b.l <= p.stop) { sell(k, t + BAR - 1, Math.min(p.stop, b.o), p.stop >= p.px ? 'stop suiveur (gain protégé)' : 'stop de protection'); continue; }
@@ -301,7 +304,7 @@
   // prix par heure des cryptos que le robot a détenues depuis l'heure d'effet de la règle. get(coin, from, to) → bougies 1 h (ou [] si la crypto n'en a pas).
   // Rejoue le robot jusqu'à avoir les prix de toutes les cryptos concernées (une vente peut amener un nouvel achat).
   async function needH1(play, cfg, get, old, now) {
-    const h1 = {}; if (!(cfg.lockPct > 0) || now <= cfg.lockFrom) return h1;
+    const h1 = {}; if (!(cfg.lockTrail > 0) || now <= cfg.lockFrom) return h1;
     const S = Math.floor(cfg.lockFrom / (24 * H)) * 24 * H, STEP = 1000 * H;
     for (let n = 0; n < 60; n++) {
       const R = play(h1), todo = [...new Set([...R.open.map(o => o.coin), ...R.trades.filter(x => x.out >= S).map(x => x.coin)])].filter(k => !h1[k]);
@@ -367,7 +370,7 @@
     if (+s.feePct > 0) c.feePct = +s.feePct; // frais de la plateforme (Kraken Pro 0,40 %)
     c.maxLossEur = backtest ? 0 : Math.round(cap * P.stopLossTotalPct) / 100;
     if (s.intra) { c.dayGoalEur = +s.dayGoalEur || 100; c.dayLossEur = +s.dayLossEur || 50; c.maxLossEur = 0;
-      if (!s.rocket) Object.assign(c, { lockPct: 50, lockStart: 10, lockFrom: backtest ? 0 : LOCK_FROM }); } // robot 2 : +100 € / −50 € par jour, recommence chaque jour
+      if (!s.rocket) Object.assign(c, { lockTrail: 10, lockFrom: backtest ? 0 : LOCK_FROM }); } // robot 2 : +100 € / −50 € par jour, recommence chaque jour
     // robot 3 « Fusée » : tout son argent sur UNE crypto, la plus forte hausse sur 7 jours, sans attendre le Bitcoin ; vend dès −8 %
     if (s.rocket) Object.assign(c, { intraEntry: true, regimeLen: 0, momLen: 7, btc200: false, minPos: 1, maxPos: 1, maxWeightPct: 100, riskPct: 100, stopMin: 8, stopMax: 8, monthLossPct: 0, dayLossPct: 0, dayGoalEur: 0, dayLossEur: 0, maxLossEur: 0 });
     delete c.stopLossTotalPct; return c;
