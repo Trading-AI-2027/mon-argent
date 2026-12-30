@@ -37,6 +37,22 @@
    "coin": "ETH",
    "act": "rien",
    "why": "Ethereum est sous sa moyenne 50 jours (−1,4 %) : pas d’achat."
+  },
+  {
+   "id": "2026-12-30-BTC",
+   "day": "2026-12-30",
+   "t": 1798658909530,
+   "coin": "BTC",
+   "act": "rien",
+   "why": "Bitcoin est sous sa moyenne 50 jours (−9,9 %) : pas d’achat."
+  },
+  {
+   "id": "2026-12-30-ETH",
+   "day": "2026-12-30",
+   "t": 1798658909530,
+   "coin": "ETH",
+   "act": "rien",
+   "why": "Ethereum est sous sa moyenne 50 jours (−2,7 %) : pas d’achat."
   }
  ],
  "curve": [
@@ -49,6 +65,11 @@
    "t": 1798573906866,
    "eq": 500,
    "btc": 44943.5
+  },
+  {
+   "t": 1798658909530,
+   "eq": 500,
+   "btc": 45501.2
   }
  ],
  "cool": {},
@@ -56,57 +77,57 @@
   "kraken": {
    "etat": "ok",
    "msg": "Prix des achats et des ventes",
-   "t": 1798654424613,
-   "vu": 1798654424613
+   "t": 1798658909530,
+   "vu": 1798658909530
   },
   "bitvavo": {
    "etat": "ok",
    "msg": "Prix confirmé (écart de moins de 1 %)",
-   "t": 1798573906866,
-   "vu": 1798573906866
+   "t": 1798658909530,
+   "vu": 1798658909530
   },
   "coingecko": {
    "etat": "ok",
    "msg": "Prix confirmé (écart de moins de 1 %)",
-   "t": 1798573871000,
-   "vu": 1798573906866
+   "t": 1798658866000,
+   "vu": 1798658909530
   },
   "coinmarketcap": {
-   "etat": "panne",
-   "msg": "Sentiment ou dominance indisponible",
-   "t": null,
-   "vu": 1798573906866
+   "etat": "ok",
+   "msg": "Sentiment et dominance du Bitcoin",
+   "t": 1798658590118,
+   "vu": 1798658909530
   },
   "alphavantage": {
    "etat": "ok",
-   "msg": "SPY au-dessus de sa moyenne 50 jours",
-   "t": 1798491600000,
-   "vu": 1798573906866
+   "msg": "SPY sous sa moyenne 50 jours",
+   "t": 1798578000000,
+   "vu": 1798658909530
   }
  },
- "lastCheck": 1798654424613,
+ "lastCheck": 1798658909530,
  "px": {
-  "BTC": 45462,
-  "ETH": 1462.33
+  "BTC": 45501.2,
+  "ETH": 1465.96
  },
  "val": 500,
- "at": 1798654424613,
+ "at": 1798658909530,
  "marche": {
-  "sentiment": 12,
+  "sentiment": 13,
   "label": "Extreme fear",
-  "dominance": 55.49332197847,
-  "t": 1798486690031
+  "dominance": 55.32010734392,
+  "t": 1798658590118
  },
  "av": {
-  "day": "2026-12-29",
+  "day": "2026-12-30",
   "n": 1
  },
  "spy": {
-  "day": "2026-12-28",
-  "close": 738.58,
-  "ma": 737.9456000000002
+  "day": "2026-12-29",
+  "close": 736.27,
+  "ma": 737.4060000000002
  },
- "lastDecision": "2026-12-29",
+ "lastDecision": "2026-12-30",
  "btc0": {
   "t": 1798487169341,
   "px": 45456
