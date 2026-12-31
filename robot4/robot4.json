@@ -77,8 +77,8 @@
   "kraken": {
    "etat": "ok",
    "msg": "Prix des achats et des ventes",
-   "t": 1798682307921,
-   "vu": 1798682307921
+   "t": 1798689171351,
+   "vu": 1798689171351
   },
   "bitvavo": {
    "etat": "ok",
@@ -105,13 +105,13 @@
    "vu": 1798658909530
   }
  },
- "lastCheck": 1798682307921,
+ "lastCheck": 1798689171351,
  "px": {
-  "BTC": 47984,
-  "ETH": 1548.57
+  "BTC": 48216.5,
+  "ETH": 1552.94
  },
  "val": 500,
- "at": 1798682307921,
+ "at": 1798689171351,
  "marche": {
   "sentiment": 13,
   "label": "Extreme fear",
