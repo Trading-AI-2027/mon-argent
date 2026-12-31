@@ -53,6 +53,22 @@
    "coin": "ETH",
    "act": "rien",
    "why": "Ethereum est sous sa moyenne 50 jours (−2,7 %) : pas d’achat."
+  },
+  {
+   "id": "2026-12-31-BTC",
+   "day": "2026-12-31",
+   "t": 1798746289894,
+   "coin": "BTC",
+   "act": "rien",
+   "why": "Bitcoin est sous sa moyenne 50 jours (−5,3 %) : pas d’achat."
+  },
+  {
+   "id": "2026-12-31-ETH",
+   "day": "2026-12-31",
+   "t": 1798746289894,
+   "coin": "ETH",
+   "act": "rien",
+   "why": "Ethereum est au-dessus de sa moyenne 50 jours, mais CoinMarketCap ne répond pas : pas d’achat."
   }
  ],
  "curve": [
@@ -70,6 +86,11 @@
    "t": 1798658909530,
    "eq": 500,
    "btc": 45501.2
+  },
+  {
+   "t": 1798746289894,
+   "eq": 500,
+   "btc": 46769.8
   }
  ],
  "cool": {},
@@ -77,41 +98,41 @@
   "kraken": {
    "etat": "ok",
    "msg": "Prix des achats et des ventes",
-   "t": 1798742794348,
-   "vu": 1798742794348
+   "t": 1798746289894,
+   "vu": 1798746289894
   },
   "bitvavo": {
    "etat": "ok",
    "msg": "Prix confirmé (écart de moins de 1 %)",
-   "t": 1798658909530,
-   "vu": 1798658909530
+   "t": 1798746289894,
+   "vu": 1798746289894
   },
   "coingecko": {
    "etat": "ok",
    "msg": "Prix confirmé (écart de moins de 1 %)",
-   "t": 1798658866000,
-   "vu": 1798658909530
+   "t": 1798746263000,
+   "vu": 1798746289894
   },
   "coinmarketcap": {
-   "etat": "ok",
-   "msg": "Sentiment et dominance du Bitcoin",
-   "t": 1798658590118,
-   "vu": 1798658909530
+   "etat": "panne",
+   "msg": "Sentiment ou dominance indisponible",
+   "t": null,
+   "vu": 1798746289894
   },
   "alphavantage": {
    "etat": "ok",
    "msg": "SPY sous sa moyenne 50 jours",
-   "t": 1798578000000,
-   "vu": 1798658909530
+   "t": 1798664400000,
+   "vu": 1798746289894
   }
  },
- "lastCheck": 1798742794348,
+ "lastCheck": 1798746289894,
  "px": {
-  "BTC": 46539.5,
-  "ETH": 1497.96
+  "BTC": 46769.8,
+  "ETH": 1506.79
  },
  "val": 500,
- "at": 1798742794348,
+ "at": 1798746289894,
  "marche": {
   "sentiment": 13,
   "label": "Extreme fear",
@@ -119,15 +140,15 @@
   "t": 1798658590118
  },
  "av": {
-  "day": "2026-12-30",
+  "day": "2026-12-31",
   "n": 1
  },
  "spy": {
-  "day": "2026-12-29",
-  "close": 736.27,
-  "ma": 737.4060000000002
+  "day": "2026-12-30",
+  "close": 729.61,
+  "ma": 736.6686000000002
  },
- "lastDecision": "2026-12-30",
+ "lastDecision": "2026-12-31",
  "btc0": {
   "t": 1798487169341,
   "px": 45456
