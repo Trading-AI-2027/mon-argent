@@ -1,0 +1,438 @@
+{
+ "date": "2027-01-01",
+ "at": "2027-01-01T19:22:55.993Z",
+ "source": "Bitvavo",
+ "test": false,
+ "btc": {
+  "p": 46596,
+  "ch": -0.2098770720006853,
+  "v": "Plutôt mauvais signal",
+  "c7": -0.06434178355424011,
+  "c30": -14.208384732936866
+ },
+ "eth": {
+  "p": 1531.51,
+  "ch": 1.9932337937372677,
+  "v": "À vérifier",
+  "c7": 3.177148246707319,
+  "c30": 0.9411888770983945
+ },
+ "ups": 34,
+ "downs": 9,
+ "best": {
+  "c": "BICO",
+  "n": "Biconomy",
+  "ch": 37.538865365685986
+ },
+ "worst": {
+  "c": "TRIA",
+  "n": "Tria",
+  "ch": -11.003236245954694
+ },
+ "good": [],
+ "conseil": "Aucun signal clairement bon ce soir. « Aucun trade aujourd’hui » est un bon choix.",
+ "list": [
+  {
+   "c": "BTC",
+   "n": "Bitcoin",
+   "p": 46596,
+   "ch": -0.2098770720006853,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "HYPE",
+   "n": "Hyperliquid",
+   "p": 69.38,
+   "ch": 3.8856030545781226,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "ETH",
+   "n": "Ethereum",
+   "p": 1531.51,
+   "ch": 1.9932337937372677,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "SOL",
+   "n": "Solana",
+   "p": 57.641,
+   "ch": 2.392794969268486,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "XRP",
+   "n": "XRP",
+   "p": 0.712442,
+   "ch": 1.8188834025281784,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ADA",
+   "n": "Cardano",
+   "p": 0.121,
+   "ch": 2.961198093941454,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "PUMP",
+   "n": "Pump.fun",
+   "p": 0.0036067,
+   "ch": 4.089466089466084,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "NEAR",
+   "n": "Near Protocol",
+   "p": 2.5376,
+   "ch": 5.764181219522346,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "WLD",
+   "n": "Worldcoin",
+   "p": 0.2172,
+   "ch": 0.5695235449368009,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "FARTCOIN",
+   "n": "Fartcoin",
+   "p": 0.068333,
+   "ch": 19.40692330543276,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "USELESS",
+   "n": "Useless",
+   "p": 0.100379,
+   "ch": 6.750965107251855,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "TAO",
+   "n": "Bittensor",
+   "p": 143.31,
+   "ch": -3.4299191374663094,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ZEC",
+   "n": "Zcash",
+   "p": 972.02,
+   "ch": -0.5789215285164848,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "BANANA",
+   "n": "Banana Gun",
+   "p": 4.7638,
+   "ch": 20.954678176970926,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ONDO",
+   "n": "Ondo",
+   "p": 0.13375,
+   "ch": 4.077503696210407,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "TRIA",
+   "n": "Tria",
+   "p": 0.00275,
+   "ch": -11.003236245954694,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "STRK",
+   "n": "Starknet Token",
+   "p": 0.075293,
+   "ch": 5.971850809289228,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "PEPE",
+   "n": "Pepe",
+   "p": 0.0000034823,
+   "ch": -1.643835616438348,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "ENA",
+   "n": "Ethena",
+   "p": 0.124648,
+   "ch": 7.379266380661938,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "LINK",
+   "n": "Chainlink",
+   "p": 7.1447,
+   "ch": 1.5665647878314002,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "BICO",
+   "n": "Biconomy",
+   "p": 0.0088029,
+   "ch": 37.538865365685986,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "FLUID",
+   "n": "Fluid",
+   "p": 1.3828,
+   "ch": 11.579117243605257,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "TURBO",
+   "n": "Turbo",
+   "p": 0.00055007,
+   "ch": -0.4019627369678855,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "SUI",
+   "n": "Sui",
+   "p": 0.53109,
+   "ch": 2.060072640621087,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ACU",
+   "n": "Acurast",
+   "p": 0.110314,
+   "ch": 5.373057341267938,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "C98",
+   "n": "Coin98",
+   "p": 0.007655,
+   "ch": 12.235173374386045,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "FET",
+   "n": "Fetch.ai",
+   "p": 0.069722,
+   "ch": 3.3944804472587595,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "QNT",
+   "n": "Quant",
+   "p": 117.8,
+   "ch": 8.812118972843146,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "POPCAT",
+   "n": "Popcat",
+   "p": 0.029616,
+   "ch": 19.303899452143092,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "XLM",
+   "n": "Stellar",
+   "p": 0.10248,
+   "ch": 0.925743549340158,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "HBAR",
+   "n": "Hedera",
+   "p": 0.041483,
+   "ch": 1.2471932051156829,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "ICNT",
+   "n": "Impossible Cloud Network",
+   "p": 0.2425,
+   "ch": -2.3280167552763036,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "GROVE",
+   "n": "Grove",
+   "p": 0.0030175,
+   "ch": 11.346863468634687,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "WLFI",
+   "n": "World Liberty Financial",
+   "p": 0.00621,
+   "ch": 4.54545454545455,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "HOME",
+   "n": "Defi App",
+   "p": 0.0088698,
+   "ch": -8.797581590474426,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "KMNO",
+   "n": "Kamino Finance",
+   "p": 0.017808,
+   "ch": -3.3854166666666643,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "O",
+   "n": "o1.exchange",
+   "p": 0.142,
+   "ch": -4.028115706947838,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "VVV",
+   "n": "Venice Token",
+   "p": 36.439,
+   "ch": 10.280854669814172,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "C",
+   "n": "Chainbase",
+   "p": 0.050801,
+   "ch": 1.221407507770773,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "UNI",
+   "n": "Uniswap",
+   "p": 4.5768,
+   "ch": 0.40805581150454506,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "ALGO",
+   "n": "Algorand",
+   "p": 0.106201,
+   "ch": -0.3406403663526164,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "DRIFT",
+   "n": "Drift",
+   "p": 0.0061909,
+   "ch": 11.185143944972248,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "AVAX",
+   "n": "Avalanche",
+   "p": 5.3636,
+   "ch": 2.403726826660551,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "CC",
+   "n": "Canton",
+   "p": 0.095424,
+   "ch": 1.4048585577352126,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "AAVE",
+   "n": "Aave",
+   "p": 91.542,
+   "ch": 3.0866769518361274,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "CNPY",
+   "n": "Canopy",
+   "p": 0.060834,
+   "ch": 12.389151640555713,
+   "v": "À vérifier",
+   "k": "mid"
+  },
+  {
+   "c": "SPX",
+   "n": "SPX6900",
+   "p": 0.26235,
+   "ch": 2.228889841405916,
+   "v": "Exclu par tes règles",
+   "k": "down"
+  },
+  {
+   "c": "MON",
+   "n": "Monad",
+   "p": 0.008518,
+   "ch": 3.0860462301827427,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "DOT",
+   "n": "Polkadot",
+   "p": 0.50591,
+   "ch": 1.6618439032232022,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  },
+  {
+   "c": "CVC",
+   "n": "Civic",
+   "p": 0.009686,
+   "ch": 12.51016378208851,
+   "v": "Plutôt mauvais signal",
+   "k": "down"
+  }
+ ],
+ "text": "BTC 46 596,00 € (−0,2 % sur 24 h) : Plutôt mauvais signal\nETH 1 531,51 € (+2,0 % sur 24 h) : À vérifier\nMarché : 34 en hausse, 9 en baisse sur 24 h.\nPlus forte hausse : BICO +37,5 %. Plus forte baisse : TRIA −11,0 %.\nAucun signal clairement bon ce soir. « Aucun trade aujourd’hui » est un bon choix.",
+ "robot4": "500,00 € (0,0 %), aucune crypto. Bitcoin est sous sa moyenne 50 jours (−5,1 %) : pas d’achat. Ethereum est au-dessus de sa moyenne 50 jours, mais CoinMarketCap ne répond pas : pas d’achat."
+}
